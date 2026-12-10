@@ -45,10 +45,15 @@ export const enrolRelay = defineCommand({
         licenceId: licence.id,
         machine: licence.machine,
         onlineOrders: input.onlineOrders,
+        maintenanceUntil: licence.maintenanceUntil,
       })
       .onConflictDoUpdate({
         target: relayBox.licenceId,
-        set: { onlineOrders: input.onlineOrders, updatedAt: sql`now()` },
+        set: {
+          onlineOrders: input.onlineOrders,
+          maintenanceUntil: licence.maintenanceUntil,
+          updatedAt: sql`now()`,
+        },
       })
       .returning();
     return row!;

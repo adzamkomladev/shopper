@@ -17,7 +17,7 @@ const allowed: Record<string, Set<string>> = {
   ),
   "/relay/orders/events": new Set(["events", "open", "id", "status"]),
   "/relay/images": new Set(["sha256", "sizeBytes", "contentType"]),
-  "/relay/heartbeat": new Set(),
+  "/relay/heartbeat": new Set(["publishLagMs"]),
 };
 
 export function expectAllowed(requests: { path: string; body?: string }[], exercised: string[]) {

@@ -1,8 +1,10 @@
+import * as v from "valibot";
 import { and, eq, lt } from "drizzle-orm";
 import { org, relayBox, relayNonce, type ShopperDatabase } from "@shopper/db-pg";
 import { sha256 } from "@shopper/utils";
 import { verifySignedRequest, type Licence } from "../licence";
 import { fromBase64Url, toBase64Url } from "../licence/keys";
+import { relayHeartbeatBody } from "../schemas/relay";
 import type { RelayBox } from "./types";
 
 /** How long a used signature is remembered: a request is fresh for 5 minutes either side of its signing time. */
@@ -57,9 +59,21 @@ export async function isRelayOrg(db: ShopperDatabase, orgId: string) {
   return row?.mode === "relay";
 }
 
-/** The box is alive. Liveness, not business data: no audit row (Day 49 pauses ordering when it stops). */
-export async function relayHeartbeat(db: ShopperDatabase, box: RelayBox, now = new Date()) {
-  await db.update(relayBox).set({ lastSeenAt: now }).where(eq(relayBox.id, box.id));
+/**
+ * The box is alive, and its run took this long to put everything on the relay (Day 53; none from an older box).
+ * Liveness, not business data: no audit row (Day 49 pauses ordering when it stops).
+ */
+export async function relayHeartbeat(
+  db: ShopperDatabase,
+  box: RelayBox,
+  body: unknown,
+  now = new Date(),
+) {
+  const beat = v.parse(relayHeartbeatBody, body);
+  await db
+    .update(relayBox)
+    .set({ lastSeenAt: now, publishLagMs: beat.publishLagMs ?? null })
+    .where(eq(relayBox.id, box.id));
   return { seenAt: now.toISOString() };
 }
 

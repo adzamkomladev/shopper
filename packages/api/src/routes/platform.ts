@@ -5,7 +5,7 @@ import { buildInfo } from "@shopper/config";
 import { AssetError, kybDocumentLink } from "@shopper/assets";
 import { decideKyb } from "@shopper/core/kyb";
 import { licenceStatus, publicKeyOf } from "@shopper/core/licence";
-import { enrolRelay, revokeRelay, setRelayOnlineOrders } from "@shopper/core/relay";
+import { enrolRelay, relayHealth, revokeRelay, setRelayOnlineOrders } from "@shopper/core/relay";
 import {
   kybCaseFor,
   kybQueue,
@@ -127,6 +127,10 @@ export function platformRoutes(options: PlatformOptions) {
   if (signingKey) {
     const licenceId = (c: Context<ApiEnvironment>) =>
       v.parse(uuidV7Schema, c.req.param("licenceId"));
+    // Every enrolled box's health (Day 53): read before the writes' stricter check below.
+    app.get("/platform/relays", staff("platform.tenant.read"), async (c) =>
+      c.json(await relayHealth(database)),
+    );
     app.use("/platform/relays", staff("platform.tenant.update"));
     app.use("/platform/relays/*", staff("platform.tenant.update"));
     app.post("/platform/relays", async (c) => {

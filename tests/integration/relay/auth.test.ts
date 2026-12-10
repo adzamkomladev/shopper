@@ -124,8 +124,10 @@ test("a box acts on its own relay org only, whatever the request names", async (
     method: "POST",
     body: JSON.stringify({ orgId: other.licence.org, licenceId: other.licence.id }),
   });
-  expect(beat.status).toBe(200);
+  // The heartbeat body is an allowlist (Day 53): naming another org is refused outright, and touches nothing.
+  expect(beat.status).toBe(400);
   expect((await relayRow(other))!.lastSeenAt).toBeNull();
+  expect((await relayRow(shop))!.publishLagMs).toBeNull();
   // A licence naming a shop whose relay belongs to another licence is not enrolled for it.
   const impostor = await cloud.box({ org: shop.licence.org });
   expect((await cloud.send(impostor, "/relay/status")).status).toBe(403);

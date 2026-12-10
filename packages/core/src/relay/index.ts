@@ -21,3 +21,4 @@ export { readOnlineSettings, saveOnlineSettings } from "./settings";
 export { purgeRelayOrders } from "./purge";
 export { NEVER_PUBLISHED, RESIDENCY } from "./residency";
 export { relayOrderEvents } from "../schemas/orders/relay";
+export { relayHealth } from "./health";

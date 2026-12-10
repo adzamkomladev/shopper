@@ -21,7 +21,8 @@ export async function relayHealth(db: ShopperDatabase) {
     .select({
       licenceId: relayBox.licenceId,
       orgId: relayBox.orgId,
-      site: org.name,
+      // Boxes enrolled before Day 53 have no site of their own: the shop's name stands in.
+      site: sql<string>`coalesce(${relayBox.site}, ${org.name})`,
       onlineOrders: relayBox.onlineOrders,
       revokedAt: relayBox.revokedAt,
       maintenanceUntil: relayBox.maintenanceUntil,

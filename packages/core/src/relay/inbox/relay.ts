@@ -126,19 +126,16 @@ export async function applyRelayEvents(
     }
   }
   const named = [...new Set([...ids, ...input.open])];
-  const refunded = named.length
+  const held = named.length
     ? await db
-        .select({ id: onlineOrder.id })
+        .select({ id: onlineOrder.id, status: onlineOrder.status })
         .from(onlineOrder)
-        .where(
-          and(
-            eq(onlineOrder.orgId, ctx.orgId),
-            inArray(onlineOrder.id, named),
-            eq(onlineOrder.status, "refunded"),
-          ),
-        )
+        .where(and(eq(onlineOrder.orgId, ctx.orgId), inArray(onlineOrder.id, named)))
     : [];
-  return { refunded: refunded.map((row) => row.id) };
+  const status = new Map(held.map((row) => [row.id, row.status]));
+  // An order the relay no longer holds was purged (Day 53), which only happens once it ended without the box: the box
+  // gives back what it holds, as for a refund.
+  return { refunded: named.filter((id) => !status.has(id) || status.get(id) === "refunded") };
 }
 
 const live: Status[] = ["accepted", "picking", "ready", "out_for_delivery"];

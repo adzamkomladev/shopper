@@ -64,7 +64,10 @@ export const RESIDENCY = [
     fields: [
       ["phone", "Phone number"],
       ["points", "Points balance, tier and recent points"],
-      ["receipts", "Their receipts from your tills"],
+      [
+        "receipts",
+        "Their receipts as printed, with the cashier's name and, on a VAT invoice, the buyer's TIN",
+      ],
     ],
   },
   {
@@ -85,7 +88,7 @@ export const NEVER_PUBLISHED = [
   "Cost prices, margins and suppliers",
   "Stock movements, stock-take counts and wastage",
   "Sales history, shifts and Z-reports",
-  "Every other customer, and customers' credit, notes and TINs",
-  "Staff, users and their permissions",
+  "Every other customer, customers' credit and notes, and TINs not printed on a receipt they chose to share",
+  "Staff and users (beyond the cashier's name on a shared receipt) and their permissions",
   "The audit log",
 ] as const;

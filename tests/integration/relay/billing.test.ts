@@ -1,14 +1,16 @@
 // v1.5 Day 53: the Online Orders add-on is a licence flag Shopper staff switch, and it is billed GHS 400 a month per
-// site through the same billing workflow as a cloud subscription. Support must be current to switch it on; an unpaid
-// add-on invoice (read-only after 14 days, as for a cloud shop) turns the box away from the relay until it is paid.
+// site through the same billing workflow as a cloud subscription. Support must be current to switch it on. Staff
+// collect the invoice by hand: a relay org has no owner to pay through a checkout.
 import { beforeAll, expect, test } from "vite-plus/test";
 import { eq } from "drizzle-orm";
 import * as schema from "@shopper/db-pg";
 import { createApi } from "@shopper/api";
 import { seedPlatformRoles } from "@shopper/auth";
-import { issueInvoice } from "@shopper/core/billing";
+import { billingId, issueInvoice, runBilling } from "@shopper/core/billing";
+import { memoryWorkflow } from "@shopper/ports";
 import { fromDecimal } from "@shopper/money";
 import { cookies, db, otherAuth, otherContext, request } from "../auth/setup";
+import { notifications } from "../../support/stock/queue";
 import { relayCloud, relayRow, type Box } from "./support";
 
 let cloud: Awaited<ReturnType<typeof relayCloud>>;
@@ -67,6 +69,16 @@ test("the add-on starts a monthly subscription, invoiced GHS 400 per site with i
   // A second box of the same shop (another site on its licence) is a second GHS 400.
   const tema = await cloud.box({ org: osu.licence.org, site: "Tema" });
   expect((await enrol(tema, true)).status).toBe(201);
+  // Staff tell the two apart by each licence's own site, not the shop's name.
+  const health: { orgId: string; site: string }[] = await (
+    await asStaff("/platform/relays")
+  ).json();
+  expect(
+    health
+      .filter((row) => row.orgId === osu.licence.org)
+      .map((row) => row.site)
+      .sort((a, b) => a.localeCompare(b)),
+  ).toEqual(["Osu Mart", "Tema"]);
   // Switching off and on again does not start a second subscription.
   await addOn(tema, false);
   await addOn(tema, true);
@@ -82,25 +94,44 @@ test("the add-on starts a monthly subscription, invoiced GHS 400 per site with i
   // Only boxes with the add-on on, and not revoked, are billed.
   await asStaff(`/platform/relays/${tema.licence.id}/revoke`, "POST");
   expect((await invoice(osu.licence.org, "2027-02-01")).amount).toBe(fromDecimal("400"));
-  // A month with the add-on off everywhere raises nothing to pay: void, so no checkout and no dunning.
+  // A month with the add-on off everywhere raises nothing to pay: void, so no checkout and no dunning, and the
+  // period's run is complete in PostgreSQL rather than left waiting.
   await addOn(osu, false);
-  expect(await invoice(osu.licence.org, "2027-03-01")).toMatchObject({ status: "void", amount: 0 });
+  const periodStart = "2026-03-01";
+  await runBilling(
+    memoryWorkflow(billingId(osu.licence.org, periodStart)),
+    {
+      withDatabase: (run) => run(db),
+      appVersion: "test",
+      queue: notifications,
+    },
+    { orgId: osu.licence.org, periodStart },
+  );
+  const [raised] = await db
+    .select()
+    .from(schema.invoice)
+    .where(eq(schema.invoice.orgId, osu.licence.org))
+    .orderBy(schema.invoice.periodStart)
+    .limit(1);
+  expect(raised).toMatchObject({ periodStart, status: "void", amount: 0 });
+  const [run] = await db
+    .select()
+    .from(schema.workflowRun)
+    .where(eq(schema.workflowRun.instanceId, billingId(osu.licence.org, periodStart)));
+  expect(run).toMatchObject({ status: "completed", currentStep: "settled" });
 });
 
-test("an unpaid add-on invoice turns the box away from the relay until it is paid", async () => {
+// A relay org has no owner to pay through a checkout, so staff collect the add-on by hand and an unpaid invoice never
+// cuts a shop off from its online store.
+test("an unpaid add-on invoice does not turn the box away", async () => {
   const box = await cloud.box();
   expect((await enrol(box, true)).status).toBe(201);
   expect((await cloud.send(box, "/relay/status")).status).toBe(200);
-  const readOnly = (status: "read_only" | "active") =>
+  const readOnly = (status: "read_only") =>
     db
       .update(schema.subscription)
       .set({ status })
       .where(eq(schema.subscription.orgId, box.licence.org));
   await readOnly("read_only");
-  const refused = await cloud.send(box, "/relay/status");
-  expect(refused.status).toBe(402);
-  expect((await refused.json()).error).toMatch(/invoice is unpaid/);
-  // Paying (the webhook settles the invoice and makes it active again) lets it back.
-  await readOnly("active");
   expect((await cloud.send(box, "/relay/status")).status).toBe(200);
 });

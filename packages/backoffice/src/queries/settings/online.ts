@@ -32,7 +32,9 @@ export function useSaveOnlineOrders() {
       queryClient.setQueryData(onlineSettingsQuery().queryKey, data);
       toast.success(
         body.purgeDays !== undefined
-          ? `Finished online orders now leave the cloud after ${data.purgeDays} days`
+          ? data.onlineOrders
+            ? `Finished online orders now leave the cloud after ${data.purgeDays} days`
+            : `Saved: the cloud uses ${data.purgeDays} days once Online Orders is on again`
           : body.buffer !== undefined
             ? `The online store now keeps back ${data.buffer} of every product`
             : data.onlineOrders

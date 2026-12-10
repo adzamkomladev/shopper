@@ -4,7 +4,6 @@ import { org, relayBox, relayNonce, type ShopperDatabase } from "@shopper/db-pg"
 import { sha256 } from "@shopper/utils";
 import { verifySignedRequest, type Licence } from "../licence";
 import { fromBase64Url, toBase64Url } from "../licence/keys";
-import { isReadOnly } from "../billing/access";
 import { relayHeartbeatBody } from "../schemas/relay";
 import type { RelayBox } from "./types";
 
@@ -37,12 +36,6 @@ export async function relayAccess(
   // Maintenance runs to the end of its Accra (UTC) day.
   if (licence.maintenanceUntil < now.toISOString().slice(0, 10))
     return { status: 402, error: "Support has ended. Renew it to keep Online Orders." };
-  // The add-on's invoice unpaid for 14 days (Day 53): paying it lets the box back at once.
-  if (await isReadOnly(db, box.orgId))
-    return {
-      status: 402,
-      error: "The Online Orders invoice is unpaid. Pay it to keep selling online.",
-    };
   if (!(await spend(db, box, request.headers.get("shopper-signature")!, now)))
     return { status: 401, error: "This request was already used" };
   return { licence, box };

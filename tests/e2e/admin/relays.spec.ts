@@ -89,7 +89,7 @@ test("each box shows whether it is alive, how far behind it is and what waits fo
   const kumasi = page.getByRole("row").filter({ hasText: "Kumasi Fresh" });
   await expect(kumasi.getByText("Silent")).toBeVisible();
   await expect(kumasi.getByText("oldest 24 min ago")).toBeVisible();
-  await expect(kumasi.getByText("Unpaid: refused")).toBeVisible();
+  await expect(kumasi.getByText("Unpaid", { exact: true })).toBeVisible();
   const osu = page.getByRole("row").filter({ hasText: "Osu Mart" });
   await expect(osu.getByText("Live")).toBeVisible();
   await expect(osu.getByText("840 ms")).toBeVisible();

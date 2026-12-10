@@ -23,7 +23,7 @@ const FINISHED = ["completed", "refunded", "cancelled", "expired"] as const;
 
 /**
  * Deletes a relay org's finished online orders older than its box's purge period (v1.5 Day 53), with every row that
- * names them. One whose refund has not gone out yet stays. The box keeps the sale (and fiscalises it); the relay keeps
+ * names them. One whose refund has not gone out yet, or whose charge is still in flight, stays. The box keeps the sale (and fiscalises it); the relay keeps
  * its journal entries and audit chain. Only a relay org is ever touched; with nothing due nothing is written.
  */
 export async function purgeRelayOrders(
@@ -53,6 +53,18 @@ export async function purgeRelayOrders(
               and(
                 eq(orderPayment.orderId, onlineOrder.id),
                 sql`${orderRefund.status} <> 'processed'`,
+              ),
+            ),
+        ),
+        // A charge still in flight may yet settle, and its late refund needs the payment row to find the order.
+        notExists(
+          db
+            .select({ id: orderPayment.id })
+            .from(orderPayment)
+            .where(
+              and(
+                eq(orderPayment.orderId, onlineOrder.id),
+                inArray(orderPayment.status, ["pending", "otp"]),
               ),
             ),
         ),

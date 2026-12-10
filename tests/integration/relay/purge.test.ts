@@ -159,6 +159,35 @@ test("the box's purge period travels with its publish and the relay purges by it
   expect(await days()).toBe(7);
 });
 
+test("a charge still in flight keeps its order; a box still holding a purged order gives it back", async () => {
+  // Expired on the relay while its charge may still settle: the late refund needs the payment row, so it stays.
+  const pending = await w.f.paid(oil());
+  await relay()
+    .update(schema.orderPayment)
+    .set({ status: "pending", confirmedAt: null })
+    .where(eq(schema.orderPayment.orderId, pending.id));
+  await relay()
+    .update(schema.onlineOrder)
+    .set({ status: "expired" })
+    .where(eq(schema.onlineOrder.id, pending.id));
+  // Taken by the box, then refunded on the relay while the box was away (as a timed-out order is) and purged.
+  const away = await w.f.paid(oil());
+  await w.run();
+  expect((await w.boxOrder(away.id))?.status).not.toBe("refunded");
+  await relay()
+    .update(schema.onlineOrder)
+    .set({ status: "refunded" })
+    .where(eq(schema.onlineOrder.id, away.id));
+  for (const order of [pending, away]) await age(order.id, 31);
+  const result = await purgeRelayOrders(relay(), context(), { now: new Date() });
+  expect(result.purged).toContain(away.id);
+  expect(result.purged).not.toContain(pending.id);
+  expect(await w.relayOrder(pending.id)).toBeDefined();
+  // The box names it as open; the relay no longer holds it, so the box gives back what it held.
+  await w.run();
+  expect((await w.boxOrder(away.id))?.status).toBe("refunded");
+});
+
 test("the watchdog purges relay orgs only", async () => {
   const order = await completed();
   await age(order.id, 40);

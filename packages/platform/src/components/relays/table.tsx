@@ -11,7 +11,7 @@ import { FROM_LG, FROM_MD } from "../tenants/list/table";
 /** A box silent this long in opening hours has its branches' online ordering paused (Day 49). */
 const SILENT_MS = 5 * 60_000;
 const ago = new Intl.RelativeTimeFormat("en-GB", { numeric: "auto", style: "short" });
-const BILLING = { active: "Paid up", past_due: "Overdue", read_only: "Unpaid: refused" } as const;
+const BILLING = { active: "Paid up", past_due: "Overdue", read_only: "Unpaid" } as const;
 
 /** How long ago, in the largest whole unit; "Never" when it has not happened. */
 export function since(at: string | null, now = Date.now()) {

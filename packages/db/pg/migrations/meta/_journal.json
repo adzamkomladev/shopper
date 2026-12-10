@@ -386,6 +386,13 @@
       "when": 1796880130053,
       "tag": "0054_relay_residency",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796883406652,
+      "tag": "0055_relay_box_site",
+      "breakpoints": true
     }
   ]
 }

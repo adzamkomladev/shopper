@@ -266,4 +266,4 @@ One `RateLimiter` port (`packages/ports/src/limits.ts`) with a fixed policy tabl
 - **Add-on licence flag and billing (Day 53).** Switching Online Orders on (enrolment or `PATCH`) is refused 409 once
   `relay_box.maintenance_until` (the licence's, stored at enrolment) has passed. The add-on is billed through the
   normal billing workflow (GHS 400 × boxes with it on, not revoked; a month with none is raised `void`). A relay org
-  turned `read_only` by an unpaid invoice is refused 402 on `/relay/*` until it is paid.
+  has no owner to pay through a checkout, so staff collect it by hand and an unpaid invoice never refuses the box.

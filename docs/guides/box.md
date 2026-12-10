@@ -67,9 +67,8 @@ With the Online Orders add-on, Shopper keeps an online store for the shop, and t
 up to date.
 
 1. Shopper staff enrol the box's licence and switch on the add-on. It needs support to be current, and it is billed
-   GHS 400 a month for each box selling online, from a month after it is switched on. If an add-on invoice is still
-   unpaid 14 days after it is raised, the box stops updating the online store (the page says the invoice is unpaid)
-   until it is paid.
+   GHS 400 a month for each box selling online, from a month after it is switched on. Shopper collects the add-on
+   invoice directly; an unpaid invoice never stops the online store.
 2. The owner opens Settings → **Online store** and turns on **Sell online from this box**. The box sends the whole
    catalogue once. After that it sends only what changes, within seconds of each change.
 3. Choose what shoppers see:

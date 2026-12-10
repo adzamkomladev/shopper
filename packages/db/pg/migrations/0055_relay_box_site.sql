@@ -1,0 +1,1 @@
+ALTER TABLE "relay_box" ADD COLUMN IF NOT EXISTS "site" text;

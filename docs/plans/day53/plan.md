@@ -104,7 +104,7 @@ and already describe the ship loop; nothing to change there). Branch `day53-resi
 
 8. **Switching Online Orders on with support ended is refused; switching off is not.**
 9. **The add-on starts a subscription and its invoice is GHS 400 per site with the add-on on**; none on → `void`.
-10. **An unpaid add-on invoice turns the relay away (402) until it is paid.**
+10. **An unpaid add-on invoice does not turn the box away** (changed in review: a relay org has no owner to pay a checkout).
 
 Existing tests to update: `tests/support/relay/allowlist.ts` (`/relay/heartbeat` now sends `publishLagMs`;
 `/relay/publish` shop row `purgeDays`); `relay/enrol.test.ts` if enrol's returned row is compared whole; tenant

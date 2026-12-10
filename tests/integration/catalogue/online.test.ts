@@ -113,6 +113,7 @@ test("the Online Orders switch and every catalogue write wake the Publisher; swi
     box: true,
     onlineOrders: false,
     buffer: 0,
+    purgeDays: 30,
     publishedAt: null,
     error: null,
   });

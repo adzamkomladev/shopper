@@ -17,3 +17,4 @@ export { runRelayPublisher, type RelayPublisherDeps } from "../workflows/relay";
 export { relayPublisherParams } from "../schemas/relay";
 export type { RelaySend } from "./types";
 export { readOnlineSettings, saveOnlineSettings } from "./settings";
+export { purgeRelayOrders } from "./purge";

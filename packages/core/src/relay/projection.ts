@@ -40,6 +40,7 @@ export async function relayProjection(db: Queryable, orgId: string, now = new Da
         tin: org.tin,
         vatRegisteredFrom: org.vatRegisteredFrom,
         priceMode: org.priceMode,
+        purgeDays: org.relayPurgeDays,
       })
       .from(org)
       .where(eq(org.id, orgId))

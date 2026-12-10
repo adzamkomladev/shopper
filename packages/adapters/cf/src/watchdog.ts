@@ -1,10 +1,11 @@
+import { buildInfo } from "@shopper/config";
 import { runWatchdog } from "@shopper/core/reports";
 import { hyperdriveDatabase } from "./database";
 import { cloudflareLauncher } from "./launcher";
 
 /**
  * The Worker's `scheduled` handler: the one daily cron (23:59 UTC) starts each org's audit anchor and (with Paystack)
- * settlement fetch, each store's day for today and tomorrow, and each billing period falling due.
+ * settlement fetch, each store's day for today and tomorrow, each billing period falling due, and the relay purge.
  */
 export async function cloudflareWatchdog(
   controller: { scheduledTime: number },
@@ -25,6 +26,7 @@ export async function cloudflareWatchdog(
       settlements:
         env.SETTLEMENT && env.PAYSTACK_SECRET_KEY ? cloudflareLauncher(env.SETTLEMENT) : undefined,
       billing: env.BILLING ? cloudflareLauncher(env.BILLING) : undefined,
+      appVersion: buildInfo.version,
     },
     new Date(controller.scheduledTime),
   );

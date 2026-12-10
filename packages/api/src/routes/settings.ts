@@ -79,7 +79,7 @@ export function settingsRoutes(
     if (!publisher)
       return c.json({ error: "Online Orders is switched on from the shop's box" }, 400);
     const saved = await saveOnlineSettings(database, run(c), { body: await body(c) });
-    if (saved.after) await publisher.start(org(c), { orgId: org(c) });
+    if (saved.after.onlineOrders) await publisher.start(org(c), { orgId: org(c) });
     return c.json(await online(c));
   });
   app.onError(problem);

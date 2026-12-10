@@ -379,6 +379,13 @@
       "when": 1795313905282,
       "tag": "0053_relay_overdue",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796880130053,
+      "tag": "0054_relay_residency",
+      "breakpoints": true
     }
   ]
 }

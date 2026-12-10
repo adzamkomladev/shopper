@@ -177,7 +177,7 @@ test("a snapshot, then 100 changes: the relay's catalogue equals the box's proje
 
 test("nothing the shop keeps private ever leaves the box", async () => {
   const allowed: Record<string, string[]> = {
-    shop: ["id", "tin", "vatRegisteredFrom", "priceMode", "taxRules"],
+    shop: ["id", "tin", "vatRegisteredFrom", "priceMode", "purgeDays", "taxRules"],
     stores: ["id", "name"],
     branches: ["id", "storeId", "name"],
     fulfilment:

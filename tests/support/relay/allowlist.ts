@@ -4,7 +4,7 @@
 import { expect } from "vite-plus/test";
 
 const row = {
-  shop: "id tin vatRegisteredFrom priceMode taxRules effectiveFrom vatBps nhilBps getfundBps covidBps source",
+  shop: "id tin vatRegisteredFrom priceMode purgeDays taxRules effectiveFrom vatBps nhilBps getfundBps covidBps source",
   catalogue:
     "stores branches fulfilment categories products prices availability id name storeId branchId pickup delivery deliveryFee opens closes slotMinutes slotCapacity leadMinutes parentId onlineVisible sku categoryId taxClass baseUnit image productId amount validFrom validTo branches available",
 };

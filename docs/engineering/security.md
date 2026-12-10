@@ -254,3 +254,16 @@ One `RateLimiter` port (`packages/ports/src/limits.ts`) with a fixed policy tabl
   strict field allowlist (`relayBatch`), and an id that is another org's row is never updated.
 - Nonces and the heartbeat's `last_seen_at` are protocol state, not business data, and write no audit row; enrolment,
   the add-on switch, revocation and every publish batch do.
+- **Data residency (Day 53).** The box portal's "What leaves your building" card is `RESIDENCY` (`core/relay/residency.ts`):
+  every field of every body the box sends, in the owner's words. `tests/integration/relay/residency.test.ts` walks the
+  strict schemas (`relayBatch`, `relayCustomers`, `relayOrderEvents`, `relayImageOffer`, `relayHeartbeatBody`) and
+  fails on a field the page does not show or a field it shows that nothing sends: widen a schema and the page must
+  say so. The heartbeat body is an allowlist too (`publishLagMs` only).
+- **Purge (Day 53).** A relay org keeps a finished order (`completed`, `refunded`, `cancelled`, `expired`, every refund
+  `processed`) for `org.relay_purge_days` (the box owner's choice, 1–365, default 30, published with the shop row).
+  The daily watchdog's `purgeRelayOrders` then deletes it and every row naming it, on relay orgs only; the audit row
+  (`relay.orders.purged`) holds the count and ids, no shopper data. Journal entries and the audit chain stay.
+- **Add-on licence flag and billing (Day 53).** Switching Online Orders on (enrolment or `PATCH`) is refused 409 once
+  `relay_box.maintenance_until` (the licence's, stored at enrolment) has passed. The add-on is billed through the
+  normal billing workflow (GHS 400 × boxes with it on, not revoked; a month with none is raised `void`). A relay org
+  turned `read_only` by an unpaid invoice is refused 402 on `/relay/*` until it is paid.

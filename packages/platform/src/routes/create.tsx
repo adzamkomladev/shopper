@@ -3,11 +3,13 @@ import { LoginSkeleton, routeStates, ShellSkeleton } from "@shopper/backoffice/k
 import { KybQueueSkeleton } from "../components/kyb/queue/states";
 import { KybReviewSkeleton } from "../components/kyb/review/states";
 import { TenantSkeleton } from "../components/tenants/detail/states";
+import { RelaysSkeleton } from "../components/relays/states";
 import { TenantsSkeleton } from "../components/tenants/list/states";
 import {
   kybCaseQuery,
   kybQueueQuery,
   platformOrgQuery,
+  relaysQuery,
   tenantQuery,
   tenantsQuery,
 } from "../queries/platform";
@@ -19,7 +21,7 @@ import type { PlatformContext } from "../types";
 
 type Context = { context: PlatformContext };
 
-/** Staff sign-in and the signed-in pages: the verification queue, one case, every shop, and one shop. */
+/** Staff sign-in and the signed-in pages: the verification queue, one case, every shop, one shop, and the relays. */
 export function createPlatformRoutes(rootRoute: AnyRoute) {
   const indexRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -82,9 +84,17 @@ export function createPlatformRoutes(rootRoute: AnyRoute) {
     ...routeStates,
     pendingComponent: TenantSkeleton,
   });
+  const relaysRoute = createRoute({
+    getParentRoute: () => staffRoute,
+    path: "/relays",
+    loader: ({ context }: Context) => context.queryClient.ensureQueryData(relaysQuery()),
+    component: lazyRouteComponent(() => import("../screens/relays/screen"), "RelaysScreen"),
+    ...routeStates,
+    pendingComponent: RelaysSkeleton,
+  });
   return rootRoute.addChildren([
     indexRoute,
     loginRoute,
-    staffRoute.addChildren([queueRoute, caseRoute, tenantsRoute, tenantRoute]),
+    staffRoute.addChildren([queueRoute, caseRoute, tenantsRoute, tenantRoute, relaysRoute]),
   ]);
 }

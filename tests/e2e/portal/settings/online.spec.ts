@@ -1,4 +1,5 @@
 import { expect, test, type ConsoleMessage, type Page, type Request } from "@playwright/test";
+import { NEVER_PUBLISHED, RESIDENCY } from "@shopper/core/relay";
 import { post, unique } from "../../../support/admin";
 import { shoot } from "../../../support/customers/shots";
 import { SIZES, heading, replay } from "../../../support/payments/screens";
@@ -7,7 +8,16 @@ import { SIZES, heading, replay } from "../../../support/payments/screens";
 // Orders card is drawn from replayed `/settings/online` answers, since the e2e box has no licence to publish with.
 test.describe.configure({ timeout: 180_000 });
 
-const settings = { box: false, onlineOrders: false, buffer: 0, publishedAt: null, error: null };
+const settings = {
+  box: false,
+  onlineOrders: false,
+  buffer: 0,
+  purgeDays: 30,
+  publishedAt: null,
+  error: null,
+};
+// What the box answers with (v1.5 Day 53): the real disclosure, as the API sends it.
+const residency = { published: RESIDENCY, never: NEVER_PUBLISHED };
 const category = (page: Page, name: string) =>
   page.getByRole("switch", { name: new RegExp(`^${name}`) });
 const watch = (page: Page) => {
@@ -139,4 +149,42 @@ test("with no categories yet the page says what to do", async ({ page }, info) =
   await expect(page.getByText("No categories yet")).toBeVisible();
   await expect(page.getByRole("link", { name: "Go to products" })).toBeVisible();
   await shoot(page, info, "settings-online-empty", { sizes: SIZES });
+});
+
+test("on a box the page says what leaves the building, and the purge period saves from the keyboard", async ({
+  page,
+}, info) => {
+  const errors = watch(page);
+  const sent: Request[] = [];
+  const on = { ...settings, box: true, onlineOrders: true, residency };
+  await replay(page, "/settings/online", on, sent);
+  await page.goto("/settings/online");
+  await expect(page.getByText("What leaves your building", { exact: true })).toBeVisible();
+  for (const group of RESIDENCY)
+    await expect(page.getByText(group.title, { exact: true })).toBeVisible();
+  await expect(page.getByText("Tax ID (TIN)")).toBeVisible();
+  const never = page.getByRole("list").filter({ hasText: "Cost prices" });
+  await expect(never.getByRole("listitem")).toHaveCount(NEVER_PUBLISHED.length);
+  await shoot(page, info, "settings-online-residency", { sizes: SIZES });
+
+  const days = page.getByLabel("Delete finished online orders from the cloud after (days)");
+  await expect(days).toHaveValue("30");
+  await days.fill("0");
+  await days.press("Control+Enter");
+  await expect(page.getByText("Choose from 1 to 365 days")).toBeVisible();
+  await expect(days).toBeFocused();
+  await shoot(page, info, "settings-online-purge-invalid", { sizes: SIZES });
+
+  await page.unroute("**/*");
+  await replay(page, "/settings/online", { ...on, purgeDays: 14 }, sent);
+  await days.fill("14");
+  await days.press("Control+Enter");
+  await expect(
+    page.getByText("Finished online orders now leave the cloud after 14 days"),
+  ).toBeVisible();
+  // The switch goes with it unchanged: saving the period never turns Online Orders off or on.
+  const put = sent.find((request) => request.method() === "PUT");
+  expect(put?.postDataJSON()).toEqual({ onlineOrders: true, purgeDays: 14 });
+  await expect(days).toHaveValue("14");
+  expect(errors.map((message) => message.text())).toEqual([]);
 });

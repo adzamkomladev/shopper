@@ -277,6 +277,15 @@ when the box has been silent 5 minutes (or never beat) while the branch is insid
 /shop/:code/fulfilment` answers `paused: true`, the checkout says "Online ordering is paused" and keeps the cart (it is
 the browser's), and `placeOrder` refuses with `OrderError("paused")`. Out of hours nothing pauses; a cloud shop never does.
 
+**Health, residency and purge (Day 53).** The heartbeat body is `{ publishLagMs }`: how long that run took from its
+start to the beat, by the box's clock (so no skew), stored on `relay_box.publish_lag_ms`; `/relay/publish` stamps
+`relay_box.last_published_at`. Both are liveness, no audit row. `GET /platform/relays` (`relayHealth`, staff with
+`platform.tenant.read`) lists every enrolled box with its heartbeat, lag, last publish, support end, add-on billing and
+inbox depth (paid orders with `relay_acked_at IS NULL`, and the oldest's `paid_at`); the admin app's **Relays** page
+(key L) shows it, refreshed each minute, with the add-on switch. The daily watchdog, given `appVersion` (the Worker's
+cron passes it; the box has no relay orgs), calls `purgeRelayOrders` for each relay org: no new cron, no workflow, as
+it waits on nothing.
+
 **Order inbox (Day 50).** Paid online orders reach the box on the same Publisher run, not a separate actor (the
 relay gives the box 10 minutes to decide; the run comes at least every minute). A run is: take orders → decide →
 publish → tell → heartbeat (`relay/inbox/box.ts`).

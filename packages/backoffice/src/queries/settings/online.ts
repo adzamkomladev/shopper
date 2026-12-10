@@ -20,22 +20,24 @@ export function onlineSettingsQuery(shop = currentShop()) {
 }
 
 /**
- * Turns Online Orders on or off on the box, or saves the units it keeps back from the online store; the page keeps
- * what the API answers with.
+ * Turns Online Orders on or off on the box, or saves the units it keeps back from the online store or how long the
+ * cloud keeps finished orders; the page keeps what the API answers with.
  */
 export function useSaveOnlineOrders() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: { onlineOrders: boolean; buffer?: number }) =>
+    mutationFn: (body: { onlineOrders: boolean; buffer?: number; purgeDays?: number }) =>
       apiFetch("/settings/online", onlineSettingsView, { method: "PUT", body }),
     onSuccess: (data, body) => {
       queryClient.setQueryData(onlineSettingsQuery().queryKey, data);
       toast.success(
-        body.buffer !== undefined
-          ? `The online store now keeps back ${data.buffer} of every product`
-          : data.onlineOrders
-            ? "Online Orders is on"
-            : "Online Orders is off",
+        body.purgeDays !== undefined
+          ? `Finished online orders now leave the cloud after ${data.purgeDays} days`
+          : body.buffer !== undefined
+            ? `The online store now keeps back ${data.buffer} of every product`
+            : data.onlineOrders
+              ? "Online Orders is on"
+              : "Online Orders is off",
       );
     },
     onError: (error) => toast.error(error.message),

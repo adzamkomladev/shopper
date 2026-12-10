@@ -123,14 +123,14 @@ export function platformRoutes(options: PlatformOptions) {
     return c.json(await kybCaseFor(database, orgId));
   });
   // The cloud (the licence issuer) enrols on-prem boxes with their relay orgs (v1.5).
+  // Every enrolled box's health (Day 53): needs no signing key, and is read before the writes' stricter check below.
+  app.get("/platform/relays", staff("platform.tenant.read"), async (c) =>
+    c.json(await relayHealth(database)),
+  );
   const signingKey = options.licenceSigningKey;
   if (signingKey) {
     const licenceId = (c: Context<ApiEnvironment>) =>
       v.parse(uuidV7Schema, c.req.param("licenceId"));
-    // Every enrolled box's health (Day 53): read before the writes' stricter check below.
-    app.get("/platform/relays", staff("platform.tenant.read"), async (c) =>
-      c.json(await relayHealth(database)),
-    );
     app.use("/platform/relays", staff("platform.tenant.update"));
     app.use("/platform/relays/*", staff("platform.tenant.update"));
     app.post("/platform/relays", async (c) => {

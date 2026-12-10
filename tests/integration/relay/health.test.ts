@@ -61,7 +61,8 @@ test("the inbox depth is the paid orders the box has not taken, and the oldest o
     onlineOrders: true,
     revokedAt: null,
     maintenanceUntil: "2099-12-31",
-    billing: null,
+    // The add-on's subscription, started when it was switched on.
+    billing: "active",
   });
   await w.run();
   expect(await site()).toMatchObject({ waiting: 0, oldestWaitingAt: null });

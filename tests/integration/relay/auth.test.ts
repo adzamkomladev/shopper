@@ -96,8 +96,13 @@ test("revoked, unenrolled and add-on-less boxes are refused 403; lapsed maintena
   expect(refused.status).toBe(403);
   expect((await refused.json()).error).toMatch(/online orders/i);
 
+  // Switched on while support was current; support has since run out (switching on now is refused: billing.test.ts).
   const lapsed = await cloud.box({ maintenanceUntil: "2026-01-01" });
-  await enrol(lapsed);
+  await enrol(lapsed, false);
+  await db
+    .update(schema.relayBox)
+    .set({ onlineOrders: true })
+    .where(eq(schema.relayBox.licenceId, lapsed.licence.id));
   const unpaid = await cloud.send(lapsed, "/relay/status");
   expect(unpaid.status).toBe(402);
   expect((await unpaid.json()).error).toMatch(/support/i);

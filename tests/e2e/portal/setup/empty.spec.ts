@@ -31,12 +31,17 @@ test("each screen the wizard covers is empty, explained, and leads back to its s
     await expectNoSeriousAxe(page);
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
-        `${screen.path} overflows at ${width}`,
-      ).toBe(false);
+      // The sidebar turns into its mobile sheet a render after the resize: judge the settled layout. A real
+      // overflow never settles, so it still fails.
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth > innerWidth), {
+          message: `${screen.path} overflows at ${width}`,
+        })
+        .toBe(false);
       // The page can stay put while the buttons spill out of the empty box itself.
-      expect(await spills(page), `${screen.path} spills its empty box at ${width}`).toBe(false);
+      await expect
+        .poll(() => spills(page), { message: `${screen.path} spills its empty box at ${width}` })
+        .toBe(false);
       if (shots) {
         mkdirSync(shots, { recursive: true });
         await page.screenshot({

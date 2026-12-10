@@ -111,8 +111,11 @@ test("the Online Orders switch and every catalogue write wake the Publisher; swi
   const read = await call(box, "cashier", "GET", "/settings/online");
   expect(await read.json()).toEqual({
     box: true,
+    // What leaves the building: tests/integration/relay/residency.test.ts.
+    residency: expect.any(Object),
     onlineOrders: false,
     buffer: 0,
+    purgeDays: 30,
     publishedAt: null,
     error: null,
   });

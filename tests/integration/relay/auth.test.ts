@@ -96,8 +96,13 @@ test("revoked, unenrolled and add-on-less boxes are refused 403; lapsed maintena
   expect(refused.status).toBe(403);
   expect((await refused.json()).error).toMatch(/online orders/i);
 
+  // Switched on while support was current; support has since run out (switching on now is refused: billing.test.ts).
   const lapsed = await cloud.box({ maintenanceUntil: "2026-01-01" });
-  await enrol(lapsed);
+  await enrol(lapsed, false);
+  await db
+    .update(schema.relayBox)
+    .set({ onlineOrders: true })
+    .where(eq(schema.relayBox.licenceId, lapsed.licence.id));
   const unpaid = await cloud.send(lapsed, "/relay/status");
   expect(unpaid.status).toBe(402);
   expect((await unpaid.json()).error).toMatch(/support/i);
@@ -124,8 +129,10 @@ test("a box acts on its own relay org only, whatever the request names", async (
     method: "POST",
     body: JSON.stringify({ orgId: other.licence.org, licenceId: other.licence.id }),
   });
-  expect(beat.status).toBe(200);
+  // The heartbeat body is an allowlist (Day 53): naming another org is refused outright, and touches nothing.
+  expect(beat.status).toBe(400);
   expect((await relayRow(other))!.lastSeenAt).toBeNull();
+  expect((await relayRow(shop))!.publishLagMs).toBeNull();
   // A licence naming a shop whose relay belongs to another licence is not enrolled for it.
   const impostor = await cloud.box({ org: shop.licence.org });
   expect((await cloud.send(impostor, "/relay/status")).status).toBe(403);

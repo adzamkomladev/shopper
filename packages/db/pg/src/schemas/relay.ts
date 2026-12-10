@@ -1,5 +1,6 @@
 import {
   boolean,
+  date,
   foreignKey,
   index,
   integer,
@@ -24,6 +25,14 @@ export const relayBox = pgTable("relay_box", {
   onlineOrders: boolean("online_orders").notNull().default(false),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+  /** The licence's site, as signed at enrolment: two boxes of one shop are told apart by it. */
+  site: text("site"),
+  /** The licence's support end at enrolment: Online Orders cannot be switched on past it (Day 53). */
+  maintenanceUntil: date("maintenance_until"),
+  /** How long the box's last run took to put everything on the relay, by its own clock (sent with its heartbeat). */
+  publishLagMs: integer("publish_lag_ms"),
+  /** When the relay last applied a publish batch from this box. */
+  lastPublishedAt: timestamp("last_published_at", { withTimezone: true }),
 });
 
 /** Each accepted relay request's signature (SHA-256), kept for its freshness window so a replay is refused. */

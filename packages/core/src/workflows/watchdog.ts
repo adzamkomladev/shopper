@@ -6,6 +6,7 @@ import { storeDayId } from "../reports/day/steps";
 import { settlementId } from "../payments/settlements/record";
 import { billingId } from "../billing/access";
 import { MOVING } from "../orgs";
+import { purgeRelayOrders } from "../relay/purge";
 
 const DAY_MS = 86_400_000;
 
@@ -13,7 +14,7 @@ const DAY_MS = 86_400_000;
  * The one daily watchdog (the cron at 23:59 UTC on Cloudflare, a timer on the box): starts the day's audit anchor for
  * every org, and today's and tomorrow's store day for every store, so a store-day chain that died picks up again
  * tomorrow, (where Paystack is set up) the day's settlement fetch for every org, and each subscription's billing
- * period falling due by tomorrow. Starting an id that already exists does nothing, so a second firing the same day is harmless.
+ * period falling due by tomorrow; in the cloud it also purges each relay org's old finished orders. Starting an id that already exists does nothing, so a second firing the same day is harmless.
  * A shop moving onto its own box (or moved) gets none of them: they would write rows its archive does not hold.
  */
 export async function runWatchdog(
@@ -23,6 +24,8 @@ export async function runWatchdog(
     storeDays: WorkflowLauncher;
     settlements?: WorkflowLauncher;
     billing?: WorkflowLauncher;
+    /** The running build: given where relay orgs live (the cloud), their old finished orders are purged (Day 53). */
+    appVersion?: string;
   },
   at: Date,
 ) {
@@ -30,7 +33,7 @@ export async function runWatchdog(
   const tomorrow = new Date(at.getTime() + DAY_MS).toISOString().slice(0, 10);
   const [all, everyStore, leaving] = await deps.withDatabase((db) =>
     Promise.all([
-      db.select({ id: org.id }).from(org),
+      db.select({ id: org.id, mode: org.mode }).from(org),
       db.select({ orgId: store.orgId, id: store.id }).from(store),
       db
         .select({ orgId: boxMove.orgId })
@@ -45,6 +48,11 @@ export async function runWatchdog(
     await deps.anchors.start(auditAnchorId(row.id, today), { orgId: row.id, day: today });
     await deps.settlements?.start(settlementId(row.id, today), { orgId: row.id, day: today });
   }
+  if (deps.appVersion)
+    for (const row of orgs.filter((each) => each.mode === "relay"))
+      await deps.withDatabase((db) =>
+        purgeRelayOrders(db, { orgId: row.id, appVersion: deps.appVersion! }, { now: at }),
+      );
   // A billing period starts the day before it falls due, so the invoice is raised at midnight UTC.
   const due = deps.billing
     ? await deps.withDatabase((db) =>

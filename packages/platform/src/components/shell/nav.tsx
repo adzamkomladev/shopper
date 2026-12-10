@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { BadgeCheckIcon, StoreIcon } from "lucide-react";
+import { BadgeCheckIcon, RadioTowerIcon, StoreIcon } from "lucide-react";
 import { buildInfo } from "@shopper/config";
 import { Badge } from "@shopper/ui/components/badge";
 import { SidebarNav } from "@shopper/ui/components/sidebar/nav";
@@ -18,11 +18,12 @@ import { useSignOut } from "../../queries/session";
 const LINKS = [
   { to: "/kyb", label: "Verification", key: "V", icon: BadgeCheckIcon },
   { to: "/tenants", label: "Shops", key: "S", icon: StoreIcon },
+  { to: "/relays", label: "Relays", key: "L", icon: RadioTowerIcon },
 ] as const;
 
 type Props = { user: { name: string; email: string }; onShortcuts: () => void };
 
-/** The staff sidebar: the brand, the two pages (V and S), and the user menu. */
+/** The staff sidebar: the brand, the three pages (V, S and L), and the user menu. */
 export function StaffSidebar({ user, onShortcuts }: Props) {
   const path = useRouterState({ select: (state) => state.location.pathname });
   const signOut = useSignOut();

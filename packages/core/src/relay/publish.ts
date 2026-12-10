@@ -35,7 +35,13 @@ export const publishRelay = defineCommand({
     for (const row of batch.shop.filter((entry) => entry.id === orgId)) {
       await tx
         .update(org)
-        .set({ tin: row.tin, vatRegisteredFrom: row.vatRegisteredFrom, priceMode: row.priceMode })
+        .set({
+          tin: row.tin,
+          vatRegisteredFrom: row.vatRegisteredFrom,
+          priceMode: row.priceMode,
+          // The owner's purge period (Day 53); a box from before it sends none and the relay keeps its own.
+          ...(row.purgeDays !== undefined && { relayPurgeDays: row.purgeDays }),
+        })
         .where(eq(org.id, orgId));
       // And its tax rules, the whole set (Day 52): the box deletes only rules not yet in force, which no sale used.
       // A box from before Day 52 sends none; its relay keeps what it has.

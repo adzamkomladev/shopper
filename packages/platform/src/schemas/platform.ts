@@ -90,3 +90,24 @@ export const approvalNote = v.object({ note: v.string() });
 export const decisionNote = v.object({
   note: v.pipe(v.string(), v.trim(), v.minLength(1, "Say what the shop must fix")),
 });
+
+/** Every enrolled on-prem box's health, as `/platform/relays` lists it (v1.5 Day 53). */
+export const relays = v.array(
+  v.object({
+    licenceId: v.string(),
+    orgId: v.string(),
+    site: v.string(),
+    onlineOrders: v.boolean(),
+    revokedAt: v.nullable(v.string()),
+    maintenanceUntil: v.nullable(v.string()),
+    lastSeenAt: v.nullable(v.string()),
+    publishLagMs: v.nullable(v.number()),
+    lastPublishedAt: v.nullable(v.string()),
+    waiting: v.number(),
+    oldestWaitingAt: v.nullable(v.string()),
+    billing: v.nullable(v.picklist(["active", "past_due", "read_only"])),
+  }),
+);
+
+/** One enrolled box as its add-on switch answers. */
+export const relayBox = v.object({ licenceId: v.string(), onlineOrders: v.boolean() });

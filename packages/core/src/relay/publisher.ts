@@ -46,6 +46,7 @@ export async function publishPending(
   relay: Pick<RelayPublisherDeps, "send" | "blobs">,
   now = new Date(),
 ) {
+  const started = Date.now();
   const [shop] = await db
     .select({ onlineOrders: org.onlineOrders, relayError: org.relayError })
     .from(org)
@@ -75,7 +76,12 @@ export async function publishPending(
   const told = await tellOrders(db, context, send);
   if (told && (await refusedBy(db, context, told))) return { sent, refused: told.status };
   // Alive only once what is due is on the relay (Day 49): a reconnecting box never reopens ordering on stale stock.
-  const beat = await send("/relay/heartbeat", { method: "POST", body: "{}" });
+  // With how long this run took to bring the relay up to date (Day 53), for Shopper's relay dashboard.
+  const publishLagMs = Math.max(0, Date.now() - started);
+  const beat = await send("/relay/heartbeat", {
+    method: "POST",
+    body: JSON.stringify({ publishLagMs }),
+  });
   if (await refusedBy(db, context, beat)) return { sent, refused: beat.status };
   return { sent };
 }

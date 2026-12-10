@@ -59,7 +59,13 @@ export async function runBilling(
       issueInvoice(db, context, { periodStart: params.periodStart }, checkpoint("issue")),
     ),
   );
-  if (raised.status !== "open") return;
+  // Nothing to pay (void): the run ends here, and PostgreSQL says so.
+  if (raised.status !== "open")
+    return await flow.step("settled", policy, () =>
+      deps.withDatabase((db) =>
+        settleInvoice(db, context, { id: raised.id }, checkpoint("settled", "completed")),
+      ),
+    );
   await flow.step("publish", policy, async () => {
     const checkoutUrl = deps.paystack ? await checkout(deps, params.orgId, raised) : null;
     return deps.withDatabase((db) =>

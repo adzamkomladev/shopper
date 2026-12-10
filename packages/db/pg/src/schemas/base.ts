@@ -67,6 +67,8 @@ export const org = pgTable(
     relayError: text("relay_error"),
     /** On a box: how much of every product (thousandths of its unit) is kept back from the online store. */
     onlineBuffer: integer("online_buffer").notNull().default(0),
+    /** Days a finished online order stays in the cloud: set on the box, published to its relay org, which purges by it. */
+    relayPurgeDays: integer("relay_purge_days").notNull().default(30),
     loyaltyEnabled: boolean("loyalty_enabled").notNull().default(false),
     /** Points earned per 10 000 bps of a sale's value, and what one point is worth. */
     loyaltyEarnBps: integer("loyalty_earn_bps").notNull().default(0),
@@ -111,6 +113,7 @@ export const org = pgTable(
     check("org_update_channel", sql`${t.updateChannel} IN ('pilot', 'stable')`),
     check("org_cash_rounding", sql`${t.cashRounding} IN ('none', '10p')`),
     check("org_price_mode", sql`${t.priceMode} IN ('inclusive', 'exclusive')`),
+    check("org_relay_purge_days", sql`${t.relayPurgeDays} BETWEEN 1 AND 365`),
     check(
       "org_loyalty",
       sql`${t.loyaltyEarnBps} BETWEEN 0 AND 10000 AND ${t.loyaltyPointValue} >= 0 AND ${t.loyaltyExpiryDays} >= 0 AND ${t.tierNoticeDays} >= 0 AND (NOT ${t.loyaltyEnabled} OR ${t.loyaltyPointValue} > 0)`,

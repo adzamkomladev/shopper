@@ -7,7 +7,7 @@ import { Switch } from "@shopper/ui/components/switch";
 import { useShortcuts } from "@shopper/ui/hooks/shortcuts";
 import { useOnline } from "@shopper/ui/hooks/use-online";
 import { focusFirstInvalid } from "../../../lib/focus";
-import { useSaveOnlineOrders } from "../../../queries/settings/online";
+import type { useSaveOnlineOrders } from "../../../queries/settings/online";
 import { bufferFormSchema, type OnlineSettingsView } from "../../../schemas/settings/online";
 import { TextField } from "../../fields/text";
 import { SaveBar } from "../page";
@@ -24,9 +24,14 @@ const stamp = new Intl.DateTimeFormat("en-GB", {
  * The box's Online Orders switch: when on, the box keeps Shopper's online store up to date with this catalogue
  * (prices, names, what is listed and how much is left). Below it, how the last update went and what is kept back.
  */
-export function OnlineOrdersCard({ settings }: { settings: OnlineSettingsView }) {
+export function OnlineOrdersCard({
+  settings,
+  save,
+}: {
+  settings: OnlineSettingsView;
+  save: ReturnType<typeof useSaveOnlineOrders>;
+}) {
   const online = useOnline();
-  const save = useSaveOnlineOrders();
   const checked = save.isPending ? save.variables.onlineOrders : settings.onlineOrders;
   return (
     <Card>
@@ -88,6 +93,7 @@ function BufferForm({
       if (online && !save.isPending) void form.handleSubmit();
     },
   });
+  const mine = save.variables?.buffer !== undefined;
   return (
     <form
       ref={shortcuts}
@@ -111,7 +117,11 @@ function BufferForm({
           />
         )}
       </form.Field>
-      <SaveBar label="Save" pending={save.isPending} error={save.error?.message} />
+      <SaveBar
+        label="Save"
+        pending={save.isPending && mine}
+        error={mine ? save.error?.message : undefined}
+      />
     </form>
   );
 }

@@ -66,7 +66,9 @@ reconnect and send again any sales the backup missed.
 With the Online Orders add-on, Shopper keeps an online store for the shop, and the box keeps that store's catalogue
 up to date.
 
-1. Shopper staff enrol the box's licence and switch on the add-on.
+1. Shopper staff enrol the box's licence and switch on the add-on. It needs support to be current, and it is billed
+   GHS 400 a month for each box selling online, from a month after it is switched on. Shopper collects the add-on
+   invoice directly; an unpaid invoice never stops the online store.
 2. The owner opens Settings → **Online store** and turns on **Sell online from this box**. The box sends the whole
    catalogue once. After that it sends only what changes, within seconds of each change.
 3. Choose what shoppers see:
@@ -77,9 +79,13 @@ up to date.
    shows a little less than you have (it rounds down to 1, 2, 3, 5, 10, 20, 50, 100 and so on), so it never sells
    what the shop cannot fill. A sell-out reaches the online store within seconds; restocks within a minute.
 
-Only names, SKUs, categories, prices, the shop's tax settings and rates, branches and how much each branch can sell
-leave the box. Cost prices,
-suppliers, stock counts and customers never do. The box checks in every minute. If it goes quiet for 5 minutes while a
+**What leaves your building** is listed at the bottom of the same page, field by field: names, SKUs, categories,
+photos, prices, the shop's tax settings and rates, branches and their hours, how much each branch can sell, the
+status of online orders the box took, and the receipts and points of customers who agreed. Cost prices, suppliers,
+stock counts, sales history, staff, the audit log and every other customer never do. The page also sets how long
+Shopper's cloud keeps a finished online order (completed, refunded or cancelled, with the shopper's name, phone and
+address): 30 days unless you choose 1 to 365. After that it is deleted from the cloud each night; the box keeps its
+own record of every sale. The box checks in every minute. If it goes quiet for 5 minutes while a
 branch is open (power or internet down), the online store pauses ordering at that branch and keeps shoppers' carts;
 it resumes by itself when the box is back.
 

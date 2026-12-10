@@ -91,3 +91,28 @@ test("a shop's own owner cannot enrol, switch or revoke", async () => {
   expect((await asOwner(`/platform/relays/${box.licence.id}/revoke`, "POST")).status).toBe(403);
   expect(await relayRow(box)).toBeUndefined();
 });
+
+test("staff see every enrolled box's health; a shop's owner does not (Day 53)", async () => {
+  const box = await cloud.box({ site: "Tema Corner", maintenanceUntil: "2030-06-30" });
+  expect(
+    (await asStaff("/platform/relays", "POST", { licence: box.licence, onlineOrders: true }))
+      .status,
+  ).toBe(201);
+  expect((await cloud.send(box, "/relay/heartbeat", { method: "POST", body: "{}" })).status).toBe(
+    200,
+  );
+  const list = await asStaff("/platform/relays");
+  expect(list.status).toBe(200);
+  expect(
+    (await list.json()).find((row: { licenceId: string }) => row.licenceId === box.licence.id),
+  ).toMatchObject({
+    site: "Tema Corner",
+    onlineOrders: true,
+    maintenanceUntil: "2030-06-30",
+    lastSeenAt: expect.any(String),
+    publishLagMs: null,
+    waiting: 0,
+  });
+  const asOwner = request(shopApi, cookies.get("superadmin")!, "/platform/relays", "GET");
+  expect((await asOwner).status).toBe(403);
+});

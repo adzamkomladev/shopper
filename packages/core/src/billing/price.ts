@@ -21,3 +21,6 @@ export function invoiceAmount(registersPerStore: number[]) {
     fromDecimal("0"),
   );
 }
+
+/** The Online Orders add-on for an on-prem shop (v1.5): GHS 400 a month for each site with it on. */
+export const RELAY_ADDON = fromDecimal("400");

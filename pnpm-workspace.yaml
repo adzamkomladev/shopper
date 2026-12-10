@@ -17,6 +17,7 @@ overrides:
   "seroval@<1.6.11": 1.6.12
   "zod@>=4 <4.6.6": 4.6.7
   "fflate@>=0.7 <0.7.5": 0.7.5
+  "ws@>=8 <8.23.0": 8.23.0
   vitest@*: "catalog:"
 allowBuilds:
   esbuild: true

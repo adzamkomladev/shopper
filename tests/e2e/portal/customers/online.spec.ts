@@ -9,7 +9,14 @@ import { expectNoSeriousAxe } from "../../../support/e2e";
 // saved by the real API.
 test.describe.configure({ timeout: 180_000 });
 
-const box = { box: true, onlineOrders: true, buffer: 0, publishedAt: null, error: null };
+const box = {
+  box: true,
+  onlineOrders: true,
+  buffer: 0,
+  purgeDays: 30,
+  publishedAt: null,
+  error: null,
+};
 const toggle = (page: import("@playwright/test").Page) =>
   page.getByRole("switch", { name: "Show receipts and points online" });
 

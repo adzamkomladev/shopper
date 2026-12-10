@@ -17,7 +17,8 @@ import {
   relayInbox,
   type RelayBox,
 } from "@shopper/core/relay";
-import type { ShopperDatabase } from "@shopper/db-pg";
+import { relayBox, type ShopperDatabase } from "@shopper/db-pg";
+import { eq } from "drizzle-orm";
 import { problem } from "../middleware/problem";
 
 type RelayEnvironment = { Variables: { relay: { licence: Licence; box: RelayBox } } };
@@ -59,7 +60,9 @@ export function relayRoutes(options: {
       lastSeenAt: relay.box.lastSeenAt,
     });
   });
-  app.post("/relay/heartbeat", async (c) => c.json(await relayHeartbeat(db, c.get("relay").box)));
+  app.post("/relay/heartbeat", async (c) =>
+    c.json(await relayHeartbeat(db, c.get("relay").box, await c.req.json())),
+  );
   const context = (orgId: string) => ({
     orgId,
     role: "relay",
@@ -68,9 +71,11 @@ export function relayRoutes(options: {
   });
   app.post("/relay/publish", async (c) => {
     const batch = v.parse(relayBatch, await c.req.json());
-    return c.json(
-      await publishRelay(db, context(c.get("relay").box.orgId), { batch, blobs: options.blobs }),
-    );
+    const box = c.get("relay").box;
+    const applied = await publishRelay(db, context(box.orgId), { batch, blobs: options.blobs });
+    // Liveness for the staff dashboard (Day 53), like the heartbeat: no audit row.
+    await db.update(relayBox).set({ lastPublishedAt: new Date() }).where(eq(relayBox.id, box.id));
+    return c.json(applied);
   });
   // Opted-in customers' receipts and points, as the box's account pages show them (Day 51).
   app.post("/relay/customers", async (c) => {

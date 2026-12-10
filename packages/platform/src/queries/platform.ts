@@ -1,6 +1,14 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiFetch, currentShop } from "@shopper/backoffice/kit";
-import { kybCase, platformOrg, queue, tenantChannel, tenants } from "../schemas/platform";
+import {
+  kybCase,
+  platformOrg,
+  queue,
+  relayBox,
+  relays,
+  tenantChannel,
+  tenants,
+} from "../schemas/platform";
 import { tenantDetail } from "../schemas/tenant";
 import type { KybStatus } from "../schemas/types";
 
@@ -59,5 +67,26 @@ export function useSetChannel() {
         body: { channel: body.channel },
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: key("tenants") }),
+  });
+}
+
+/** Every enrolled on-prem box's health; read again each minute while the page is open, as heartbeats arrive. */
+export const relaysQuery = () =>
+  queryOptions({
+    queryKey: key("relays"),
+    queryFn: () => apiFetch("/platform/relays", relays),
+    refetchInterval: 60_000,
+  });
+
+/** Switches one box's Online Orders add-on (its licence flag, billed monthly while on). */
+export function useSetAddOn() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { licenceId: string; onlineOrders: boolean }) =>
+      apiFetch(`/platform/relays/${encodeURIComponent(body.licenceId)}`, relayBox, {
+        method: "PATCH",
+        body: { onlineOrders: body.onlineOrders },
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: key("relays") }),
   });
 }

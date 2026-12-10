@@ -1,19 +1,10 @@
-import { and, eq, isNull, lte, ne, sql } from "drizzle-orm";
+import { and, eq, lte, ne, sql } from "drizzle-orm";
 import { v7 } from "uuid";
 import { defineCommand, enqueueAfterCommit, type CommandContext } from "@shopper/audit";
-import {
-  branch,
-  device,
-  deviceCredential,
-  invoice,
-  paymentEvent,
-  store,
-  subscription,
-  type ShopperTransaction,
-} from "@shopper/db-pg";
+import { invoice, paymentEvent, subscription, type ShopperTransaction } from "@shopper/db-pg";
 import { orgOwners } from "../audit/anchor";
 import { READ_ONLY_AFTER_DAYS } from "./access";
-import { invoiceAmount } from "./price";
+import { cloudCharge, relaySites } from "./charge";
 
 type Invoice = typeof invoice.$inferSelect;
 
@@ -29,22 +20,7 @@ export const issueInvoice = defineCommand({
       .from(invoice)
       .where(and(eq(invoice.orgId, context.orgId), eq(invoice.periodStart, input.periodStart)));
     if (raised) return invoiceView(raised);
-    // A register counts while it holds an unrevoked credential, enrolled and able to sell.
-    const counts = await tx
-      .select({ registers: sql<number>`count(${deviceCredential.id})::int` })
-      .from(store)
-      .leftJoin(branch, and(eq(branch.orgId, store.orgId), eq(branch.storeId, store.id)))
-      .leftJoin(device, and(eq(device.orgId, branch.orgId), eq(device.branchId, branch.id)))
-      .leftJoin(
-        deviceCredential,
-        and(
-          eq(deviceCredential.orgId, device.orgId),
-          eq(deviceCredential.deviceId, device.id),
-          isNull(deviceCredential.revokedAt),
-        ),
-      )
-      .where(eq(store.orgId, context.orgId))
-      .groupBy(store.id);
+    const charge = (await relaySites(tx, context.orgId)) ?? (await cloudCharge(tx, context.orgId));
     const [periodEnd] = (
       await tx.execute<{ day: string }>(
         sql`SELECT (${input.periodStart}::date + interval '1 month')::date::text AS day`,
@@ -59,9 +35,9 @@ export const issueInvoice = defineCommand({
         reference: id,
         periodStart: input.periodStart,
         periodEnd: periodEnd!.day,
-        stores: counts.length,
-        terminals: counts.reduce((sum, count) => sum + count.registers, 0),
-        amount: invoiceAmount(counts.map((count) => count.registers)),
+        ...charge,
+        // Nothing to pay (an add-on switched off all month): raised void, so it is neither sent nor dunned.
+        status: charge.amount === 0 ? "void" : "open",
       })
       .returning();
     await tx

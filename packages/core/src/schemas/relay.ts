@@ -11,6 +11,8 @@ export const RELAY_PROTOCOL = 1;
 /** The most rows of one kind a publish batch carries; the Publisher splits larger catalogues. */
 export const BATCH_ROWS = 500;
 
+/** Days a finished online order stays in the cloud before it is deleted (the owner's choice, Day 53). */
+export const purgeDays = v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(365));
 const bps = v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(10_000));
 const rows = <T extends v.GenericSchema>(row: T) =>
   v.optional(v.pipe(v.array(row), v.maxLength(BATCH_ROWS)), []);
@@ -27,6 +29,8 @@ export const relayBatch = v.strictObject({
       tin: v.nullable(text(32)),
       vatRegisteredFrom: v.nullable(v.pipe(v.string(), v.isoDate())),
       priceMode: v.picklist(priceModes),
+      /** Days the relay keeps a finished online order (Day 53). Older boxes send none; the relay keeps its own. */
+      purgeDays: v.optional(purgeDays),
       /** Every dated tax rule of the box (Day 52): the relay prices with these. Older boxes send none. */
       taxRules: v.optional(
         v.pipe(
@@ -128,13 +132,27 @@ export const RELAY_ENTITY = {
   availability: "availability",
 } as const;
 
+/**
+ * The box's heartbeat (Day 49): how long the run that ends in it took to put everything on the relay, by the box's own
+ * clock (Day 53). A box from before sends `{}`.
+ */
+export const relayHeartbeatBody = v.strictObject({
+  publishLagMs: v.optional(
+    v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(2 ** 31 - 1)),
+  ),
+});
+
 /** The Publisher's run: one loop per box org, its instance id the org id. */
 export const relayPublisherParams = v.object({ orgId: uuidV7Schema });
 
-/** The box's Online Orders switch and the units of every product kept back from the online store (unchanged when absent). */
+/**
+ * The box's Online Orders switch, the units of every product kept back from the online store and the days a finished
+ * order stays in the cloud (each unchanged when absent).
+ */
 export const onlineSettingsInput = v.strictObject({
   onlineOrders: v.boolean(),
   buffer: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(10_000))),
+  purgeDays: v.optional(purgeDays),
 });
 
 /** The most customers one `/relay/customers` batch carries: each brings up to 100 receipt documents. */

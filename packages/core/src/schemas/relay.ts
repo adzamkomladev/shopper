@@ -132,6 +132,16 @@ export const RELAY_ENTITY = {
   availability: "availability",
 } as const;
 
+/**
+ * The box's heartbeat (Day 49): how long the run that ends in it took to put everything on the relay, by the box's own
+ * clock (Day 53). A box from before sends `{}`.
+ */
+export const relayHeartbeatBody = v.strictObject({
+  publishLagMs: v.optional(
+    v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(2 ** 31 - 1)),
+  ),
+});
+
 /** The Publisher's run: one loop per box org, its instance id the org id. */
 export const relayPublisherParams = v.object({ orgId: uuidV7Schema });
 

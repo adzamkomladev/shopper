@@ -8,6 +8,7 @@ export {
   RELAY_PROTOCOL,
   relayBatch,
   relayCustomers,
+  relayHeartbeatBody,
   type RelayBatch,
 } from "../schemas/relay";
 export { publishRelayCustomers } from "./customers/relay";
@@ -18,3 +19,5 @@ export { relayPublisherParams } from "../schemas/relay";
 export type { RelaySend } from "./types";
 export { readOnlineSettings, saveOnlineSettings } from "./settings";
 export { purgeRelayOrders } from "./purge";
+export { NEVER_PUBLISHED, RESIDENCY } from "./residency";
+export { relayOrderEvents } from "../schemas/orders/relay";

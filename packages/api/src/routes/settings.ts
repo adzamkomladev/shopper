@@ -7,7 +7,12 @@ import {
 } from "@shopper/core/customers";
 import { readTaxSettings, setTaxSettings } from "@shopper/core/tax";
 import { readPaymentSettings, setPaymentSettings } from "@shopper/core/payments";
-import { readOnlineSettings, saveOnlineSettings } from "@shopper/core/relay";
+import {
+  NEVER_PUBLISHED,
+  readOnlineSettings,
+  RESIDENCY,
+  saveOnlineSettings,
+} from "@shopper/core/relay";
 import type { Queue, WorkflowLauncher } from "@shopper/ports";
 import type { ShopperDatabase } from "@shopper/db-pg";
 import { commandContext } from "./stock/context";
@@ -72,6 +77,8 @@ export function settingsRoutes(
   const online = async (c: Context<ApiEnvironment>) => ({
     box: !!publisher,
     ...(await readOnlineSettings(database, org(c))),
+    // On a box, what leaves the building while Online Orders is on (Day 53).
+    ...(publisher && { residency: { published: RESIDENCY, never: NEVER_PUBLISHED } }),
   });
   app.get("/settings/online", async (c) => c.json(await online(c)));
   app.put("/settings/online", async (c) => {

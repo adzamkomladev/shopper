@@ -53,6 +53,8 @@ export async function sealBox(options: {
       "build",
       "--compile",
       "--bytecode",
+      // The bundle is an ES module: Bun's default (CommonJS) bytecode cannot take it since Vite+ 1.10.
+      "--format=esm",
       "--asset-naming=[name].[ext]",
       "./main.js",
       "./payload.bin",

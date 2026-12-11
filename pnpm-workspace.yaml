@@ -7,9 +7,9 @@ packages:
   - tests
   - tooling/worker/tests
 catalog:
-  vite-plus: 1.7.0
-  vite: npm:@voidzero-dev/vite-plus-core@8.3.8000
-  vitest: 5.1.0
+  vite-plus: 1.10.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
+  vitest: 5.1.2
 overrides:
   vite@*: "catalog:"
   # Transitive packages held back by their parents; each pin is the first release past a high or moderate advisory.
@@ -28,11 +28,6 @@ allowBuilds:
   electron-winstaller: false
   # cbor-x falls back to its pure-JS decoder; the native extractor is optional.
   cbor-extract: false
-peerDependencyRules:
-  allowAny:
-    - vitest
-  allowedVersions:
-    vitest: "*"
 minimumReleaseAgeExclude:
   - "@cloudflare/build-output-utils@0.9.3"
   - "@cloudflare/config@0.27.0"

@@ -15,5 +15,6 @@ are outward-facing.
    sale, till sync and the Z-report.
 4. Production: gradual deployment of the Worker version. Watch Workers Logs and Traces. Note the
    rollback version.
-5. Box: build the sealed binary, then smoke-test it on the staging box before any site.
+5. Box: run the `Release box` workflow for the tag (signed installer and update bundle on the GitHub
+   release), then smoke-test the bundle on the staging box (Billing → Updates) before any site.
 6. Write plain-language release notes for owners.

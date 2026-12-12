@@ -67,7 +67,9 @@ export async function sealBox(options: {
 }
 
 if (import.meta.main) {
-  const flag = (name: string) => process.argv[process.argv.indexOf(name) + 1];
+  // indexOf is -1 for a missing flag, and argv[0] is the runtime: read only a flag that was passed.
+  const flag = (name: string) =>
+    process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined;
   await sealBox({
     portal: resolve(flag("--portal") ?? join(root, "apps/portal/dist/client")),
     out: resolve(flag("--out") ?? join(root, "apps/box/dist/shopper-box")),

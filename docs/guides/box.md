@@ -47,7 +47,7 @@ until backups are set up.
 
 ## 5. Updates
 
-1. Copy the signed update bundle (`*.tgz`) onto a USB stick and plug it into the box. The box copies it in by
+1. Download the version's `shopper-box-update-<version>.tgz` from its Shopper release page, then copy it onto a USB stick and plug it into the box. The box copies it in by
    itself; nothing on the stick runs.
 2. The owner opens Organisation → **Billing** → Updates and chooses **Install now** or **After closing**.
 3. The box backs itself up, installs into its spare slot and restarts. If it is not healthy within 90 seconds it

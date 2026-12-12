@@ -1,0 +1,38 @@
+name: Release box
+# The signed box installer and update bundle for a release tag, attached to its GitHub release. Owners copy the bundle
+# to the box (USB or scp) and install it from Billing → Updates (docs/engineering/deployment.md, "Box release").
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build, such as v1.5.1
+        required: true
+permissions:
+  contents: write
+concurrency:
+  group: release-box
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # The release signing key lives on this environment, so a release needs its approval.
+    environment: box-release
+    env:
+      SHOPPER_RELEASE_SIGNING_KEY: ${{ secrets.SHOPPER_RELEASE_SIGNING_KEY }}
+      SHOPPER_LICENCE_ISSUER: ${{ vars.SHOPPER_LICENCE_ISSUER }}
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag }}
+      - uses: ./.github/actions/setup
+      # A box built without the issuer's key enforces no licence: never ship one.
+      - run: test -n "$SHOPPER_LICENCE_ISSUER" && test -n "$SHOPPER_RELEASE_SIGNING_KEY"
+      - run: vp build
+        working-directory: apps/portal
+      - run: vp run box:installer -- --update "apps/box/dist/shopper-box-update-${TAG#v}.tgz"
+      - run: |
+          mv apps/box/dist/shopper-box-installer.run "apps/box/dist/shopper-box-installer-${TAG#v}.run"
+          gh release upload "$TAG" apps/box/dist/shopper-box-installer-*.run apps/box/dist/shopper-box-update-*.tgz --clobber

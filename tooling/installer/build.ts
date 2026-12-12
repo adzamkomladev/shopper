@@ -27,8 +27,8 @@ export async function buildInstaller(options: {
   debs?: string;
   /** Build defines for the box, such as `SHOPPER_LICENCE_ISSUER` (the release key is always set). */
   env?: Record<string, string>;
-  /** Also writes an update bundle of the same box (tests): `version` is what its manifest claims. */
-  update?: { out: string; version: string };
+  /** Also writes an update bundle of the same box: `version` is what its manifest claims (default: this build's). */
+  update?: { out: string; version?: string };
 }) {
   const work = await mkdtemp(join(tmpdir(), "shopper-installer-"));
   const payload = join(work, "payload");
@@ -153,12 +153,15 @@ async function withHeader(tgz: Buffer, releaseKey: string) {
 }
 
 if (import.meta.main) {
-  const flag = (name: string) => process.argv[process.argv.indexOf(name) + 1];
+  // indexOf is -1 for a missing flag, and argv[0] is the runtime: read only a flag that was passed.
+  const flag = (name: string) =>
+    process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined;
   const releaseKey = process.env.SHOPPER_RELEASE_SIGNING_KEY;
   if (!releaseKey) throw new Error("Set SHOPPER_RELEASE_SIGNING_KEY to the release private JWK");
   await buildInstaller({
     out: resolve(flag("--out") ?? join(root, "apps/box/dist/shopper-box-installer.run")),
     releaseKey,
     portal: resolve(flag("--portal") ?? join(root, "apps/portal/dist/client")),
+    update: flag("--update") ? { out: resolve(flag("--update")!) } : undefined,
   });
 }

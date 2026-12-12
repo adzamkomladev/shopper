@@ -180,11 +180,16 @@ The box is one sealed Bun executable plus the pinned Rivet engine, installed fro
   `SHOPPER_SETUP_CODE_HASH` in `box.env`), the shop and first store, the owner, and the licence (paste `licence.json`; the
   request code is on the page). One audited transaction (`box.install`); afterwards `/install` answers 404. The installer sets
   `SHOPPER_SINGLE_SHOP=1`, so the only shop in the database is the tenant for every request.
-- **Publishing (Day 54)**: the `Release box` workflow (`release-box.yml`, run by hand with a tag such as `v1.5.1`, on the
-  `box-release` environment: secret `SHOPPER_RELEASE_SIGNING_KEY`, variable `SHOPPER_LICENCE_ISSUER`, the licence issuer's
-  public key) builds the portal, then `vp run box:installer -- --update <bundle>` writes the installer and the update bundle
-  of the same sealed box, and attaches `shopper-box-installer-<version>.run` and `shopper-box-update-<version>.tgz` to the
-  tag's GitHub release. It refuses to run without both keys: a box built without the issuer's key enforces no licence.
+- **Publishing (Day 54)**: run the `Release box` workflow (`release-box.yml`) from the release tag ("Use workflow from":
+  `v1.5.2`), so the code that holds the key is the tagged code. Its `box-release` environment holds the secret
+  `SHOPPER_RELEASE_SIGNING_KEY` and the variable `SHOPPER_LICENCE_ISSUER` (the licence issuer's public key); restrict the
+  environment's deployment refs to `v*` tags. It refuses to run without both keys (a box built without the issuer's key
+  enforces no licence) or when the tag is not `v` + `package.json`'s version, builds the portal, and
+  `vp run box:installer -- --out <installer> --update <bundle>` writes the installer and the update bundle of the same
+  sealed box as the run's artifact. Smoke-test the bundle on the staging box, then publish those bytes:
+  `gh run download <run> -n shopper-box-<tag>` and `gh release upload <tag> shopper-box-*` (it refuses names already there:
+  a published bundle is never rebuilt, since its signed build date decides which licences may install it; ship a new
+  version instead).
 - **Updates**: a signed bundle (`tooling/installer/update.ts`: the slot folder as a .tgz, manifest kind `update`) is copied to
   `/var/lib/shopper/updates` (USB or scp). The owner opens Billing → Updates (`billing.manage`). The box refuses a bundle built
   after the licence's `maintenanceUntil` (tax rule packs always pass that check), one older than what runs, and one not signed

@@ -66,7 +66,9 @@ reconnect and send again any sales the backup missed.
 With the Online Orders add-on, Shopper keeps an online store for the shop, and the box keeps that store's catalogue
 up to date.
 
-1. Shopper staff enrol the box's licence and switch on the add-on. It needs support to be current, and it is billed
+1. Shopper staff set `SHOPPER_LICENCE_URL` (the Shopper API address) in `/etc/shopper/box.env` and restart
+   `shopper-box`: without it the box neither checks in nor talks to its online store. Then they enrol the box's licence
+   and switch on the add-on. It needs support to be current, and it is billed
    GHS 400 a month for each box selling online, from a month after it is switched on. Shopper collects the add-on
    invoice directly; an unpaid invoice never stops the online store.
 2. The owner opens Settings → **Online store** and turns on **Sell online from this box**. The box sends the whole

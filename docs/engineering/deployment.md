@@ -182,8 +182,8 @@ The box is one sealed Bun executable plus the pinned Rivet engine, installed fro
   `SHOPPER_SINGLE_SHOP=1`, so the only shop in the database is the tenant for every request.
 - **Publishing (Day 54)**: run the `Release box` workflow (`release-box.yml`) from the release tag ("Use workflow from":
   `v1.5.2`), so the code that holds the key is the tagged code. Its `box-release` environment holds the secret
-  `SHOPPER_RELEASE_SIGNING_KEY` and the variable `SHOPPER_LICENCE_ISSUER` (the licence issuer's public key); restrict the
-  environment's deployment refs to `v*` tags. It refuses to run without both keys (a box built without the issuer's key
+  `SHOPPER_RELEASE_SIGNING_KEY` and the variable `SHOPPER_LICENCE_ISSUER` (the licence issuer's public key); give the
+  environment Required reviewers (the job waits for one before it starts) and restrict its deployment refs to `v*` tags. It refuses to run without both keys (a box built without the issuer's key
   enforces no licence) or when the tag is not `v` + `package.json`'s version, builds the portal, and
   `vp run box:installer -- --out <installer> --update <bundle>` writes the installer and the update bundle of the same
   sealed box as the run's artifact. Smoke-test the bundle on the staging box, then publish those bytes:

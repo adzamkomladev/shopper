@@ -128,7 +128,9 @@ export async function orderPayWorld(options: Options = {}) {
   };
   /** Placed 30 minutes ago less `ms`, so the order's hold (and its workflow's wait) ends in `ms`. */
   const placeLapsing = async (ms: number, over: Record<string, unknown> = {}) => {
-    const body = await checkout(over);
+    // A day before the last slot: placed 30 minutes back across UTC midnight, the last slot is past SLOT_DAYS.
+    const daySooner = new Date(Date.parse(await slot()) - 86_400_000).toISOString();
+    const body = await checkout({ slot: daySooner, ...over });
     const placed = await placeOrder(world.db, { orgId: world.a.orgId, appVersion: "test" }, body, {
       launch: (id, params) => orderFlows.start(id, params),
       now: new Date(Date.now() - 30 * 60_000 + ms),

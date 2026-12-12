@@ -1,0 +1,45 @@
+name: Release box
+# The signed box installer and update bundle for a release tag, kept as this run's artifact. Smoke-test the bundle on the
+# staging box, then publish the same bytes to the tag's GitHub release (docs/engineering/deployment.md, "Box release").
+on:
+  # Run it from the release tag ("Use workflow from": v1.5.2): the code that holds the signing key is the tagged code.
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-box
+  cancel-in-progress: false
+jobs:
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # The release signing key lives on this environment, so a release needs its approval.
+    environment: box-release
+    env:
+      SHOPPER_LICENCE_ISSUER: ${{ vars.SHOPPER_LICENCE_ISSUER }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v5
+      # A box built without the issuer's key enforces no licence, and the files are named for the version they carry.
+      - run: |
+          test -n "$SHOPPER_LICENCE_ISSUER"
+          test "$TAG" = "v$(jq -r .version package.json)"
+      - uses: ./.github/actions/setup
+      - run: vp build
+        working-directory: apps/portal
+      # Only the step that signs sees the private key.
+      - env:
+          SHOPPER_RELEASE_SIGNING_KEY: ${{ secrets.SHOPPER_RELEASE_SIGNING_KEY }}
+        run: |
+          test -n "$SHOPPER_RELEASE_SIGNING_KEY"
+          vp run box:installer -- --out "apps/box/dist/shopper-box-installer-${TAG#v}.run" \
+            --update "apps/box/dist/shopper-box-update-${TAG#v}.tgz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shopper-box-${{ github.ref_name }}
+          path: |
+            apps/box/dist/shopper-box-installer-*.run
+            apps/box/dist/shopper-box-update-*.tgz
+          retention-days: 90
+          compression-level: 0

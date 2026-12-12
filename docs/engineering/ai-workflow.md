@@ -18,7 +18,8 @@ Only the model behind each role differs per tool.
 6. **Commit** after each green slice with the description from
    [developer-experience.md](developer-experience.md#git). Push once, when every slice is done.
 7. **Ship.** Open the PR, watch its CI until it is green (a red run is fixed, pushed and watched
-   again), then merge. Every review in this loop is Codex `gpt-6.2-sol`.
+   again), then merge. Watch main's CI after the merge too: a run that goes red there (a clock-dependent test
+   crossing midnight, a tag build) is fixed on the next branch. Every review in this loop is Codex `gpt-6.2-sol`.
 
 Skip a subagent when the work is small enough that briefing it costs more than doing it.
 

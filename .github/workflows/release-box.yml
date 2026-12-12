@@ -24,7 +24,8 @@ jobs:
       - uses: actions/checkout@v5
       # A box built without the issuer's key enforces no licence, and the files are named for the version they carry.
       - run: |
-          test -n "$SHOPPER_LICENCE_ISSUER" && test -n "$SHOPPER_RELEASE_SIGNING_KEY"
+          test -n "$SHOPPER_LICENCE_ISSUER"
+          test -n "$SHOPPER_RELEASE_SIGNING_KEY"
           test "$TAG" = "v$(jq -r .version package.json)"
       - uses: ./.github/actions/setup
       - run: vp build

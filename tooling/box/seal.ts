@@ -68,8 +68,12 @@ export async function sealBox(options: {
 
 if (import.meta.main) {
   // indexOf is -1 for a missing flag, and argv[0] is the runtime: read only a flag that was passed.
-  const flag = (name: string) =>
-    process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined;
+  const flag = (name: string) => {
+    if (!process.argv.includes(name)) return undefined;
+    const value = process.argv[process.argv.indexOf(name) + 1];
+    if (!value || value.startsWith("--")) throw new Error(`${name} needs a path`);
+    return value;
+  };
   await sealBox({
     portal: resolve(flag("--portal") ?? join(root, "apps/portal/dist/client")),
     out: resolve(flag("--out") ?? join(root, "apps/box/dist/shopper-box")),

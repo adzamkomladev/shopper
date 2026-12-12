@@ -154,14 +154,19 @@ async function withHeader(tgz: Buffer, releaseKey: string) {
 
 if (import.meta.main) {
   // indexOf is -1 for a missing flag, and argv[0] is the runtime: read only a flag that was passed.
-  const flag = (name: string) =>
-    process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined;
+  const flag = (name: string) => {
+    if (!process.argv.includes(name)) return undefined;
+    const value = process.argv[process.argv.indexOf(name) + 1];
+    if (!value || value.startsWith("--")) throw new Error(`${name} needs a path`);
+    return value;
+  };
   const releaseKey = process.env.SHOPPER_RELEASE_SIGNING_KEY;
   if (!releaseKey) throw new Error("Set SHOPPER_RELEASE_SIGNING_KEY to the release private JWK");
+  const update = flag("--update");
   await buildInstaller({
     out: resolve(flag("--out") ?? join(root, "apps/box/dist/shopper-box-installer.run")),
     releaseKey,
     portal: resolve(flag("--portal") ?? join(root, "apps/portal/dist/client")),
-    update: flag("--update") ? { out: resolve(flag("--update")!) } : undefined,
+    update: update ? { out: resolve(update) } : undefined,
   });
 }

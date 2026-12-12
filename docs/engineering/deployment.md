@@ -187,7 +187,8 @@ The box is one sealed Bun executable plus the pinned Rivet engine, installed fro
   enforces no licence) or when the tag is not `v` + `package.json`'s version, builds the portal, and
   `vp run box:installer -- --out <installer> --update <bundle>` writes the installer and the update bundle of the same
   sealed box as the run's artifact. Smoke-test the bundle on the staging box, then publish those bytes:
-  `gh run download <run> -n shopper-box-<tag>` and `gh release upload <tag> shopper-box-*` (it refuses names already there:
+  `gh run download <run> -n shopper-box-v1.5.2 -D <empty folder>`, then `gh release upload v1.5.2` with exactly
+  `shopper-box-installer-1.5.2.run` and `shopper-box-update-1.5.2.tgz` from that folder (it refuses names already there:
   a published bundle is never rebuilt, since its signed build date decides which licences may install it; ship a new
   version instead).
 - **Updates**: a signed bundle (`tooling/installer/update.ts`: the slot folder as a .tgz, manifest kind `update`) is copied to

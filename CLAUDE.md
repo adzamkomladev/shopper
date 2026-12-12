@@ -3,8 +3,8 @@
 ## Claude Code specifics
 
 - Subagents live in `.claude/agents/`. Their prompts point to `.agents/roles/`. Pick one by the
-  table in `docs/engineering/ai-workflow.md`. Use `planner` before any multi-file change, and
-  `reviewer` (which drives `codex review` on `gpt-6.2-sol`) before every commit.
+  table in `docs/engineering/ai-workflow.md`. For multi-file changes, follow the feature-plan skill.
+  Follow the shared pre-merge review skill before every commit.
 - Skills in `.claude/skills/` (a symlink to `.agents/skills/`) are also slash commands:
   `/feature-plan`, `/tdd-slice`, `/pre-merge-review`, `/ui-screen`, `/ui-verify`, `/skeleton-audit`, `/playwright-cli`,
   `/cloud-box-parity`, `/release`.

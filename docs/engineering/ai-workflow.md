@@ -13,15 +13,17 @@ Only the model behind each role differs per tool.
 3. **Build** (`tdd-slice` skill, main agent or `implementer`/`ui-builder`). The smallest code that turns
    the tests green, one slice at a time.
 4. **Check** (`checker` agent): `vp check`, `vp run guard`, `vp test --run`. Fix and repeat.
-5. **Review** (`pre-merge-review` skill, `reviewer` agent, which runs Codex `gpt-6.2-sol`). UI changes
+5. **Review** (`pre-merge-review` skill, Claude Opus 5.5 at medium effort). UI changes
    also go through `ui-reviewer` with screenshots. Fix every confirmed finding.
 6. **Commit** after each green slice with the description from
    [developer-experience.md](developer-experience.md#git). Push once, when every slice is done.
 7. **Ship.** Open the PR, watch its CI until it is green (a red run is fixed, pushed and watched
    again), then merge. Watch main's CI after the merge too: a run that goes red there (a clock-dependent test
-   crossing midnight, a tag build) is fixed on the next branch. Every review in this loop is Codex `gpt-6.2-sol`.
+   crossing midnight, a tag build) is fixed on the next branch.
 
-Skip a subagent when the work is small enough that briefing it costs more than doing it.
+Skip a subagent when briefing it costs more than doing the work. Follow the roles inline when the
+user requests solo work. If the requested implementation model is
+available, use it for the main session. Report model availability before substituting a model.
 
 ### Frontend work adds a browser pass
 
@@ -37,17 +39,17 @@ and the `skill` tool with `ui-verify` or `/ui-verify` (OpenCode).
 
 ## Roles and models
 
-| Role          | Job                                                         | Claude Code                                | Codex                                          | OpenCode                                      |
-| ------------- | ----------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------- | --------------------------------------------- |
-| main session  | Drives the loop, small edits, talks to the user             | Opus, effort low (medium for complex work) | `gpt-6.2-sol` low (medium for complex work)    | `deepseek-v4.1-flash`                         |
-| `planner`     | Turns a request into an approved, test-first plan           | Opus, high (medium for small)              | `gpt-6-astra` medium (high for money/tax/auth) | `deepseek-v4-pro`                             |
-| `explorer`    | Read-only search: where things are, how they work           | Haiku, low                                 | `gpt-6-luna` high (xhigh for wide sweeps)      | `qwen3.8-flash`                               |
-| `test-author` | Writes the failing integration/e2e tests from the plan      | Sonnet, high                               | `gpt-6.2-sol` medium                           | `glm-5.3-flash`                               |
-| `implementer` | Makes a planned slice pass, backend and packages            | Sonnet, medium                             | `gpt-6.2-sol` medium (low for small slices)    | `deepseek-v4.1-flash`                         |
-| `ui-builder`  | Builds screens/components from Figma per frontend.md        | Sonnet, high                               | `gpt-6.1-terra` medium (high for long flows)   | `glm-5.3-flash`                               |
-| `checker`     | Runs check/guard/tests, returns only the failures           | Haiku, medium                              | `gpt-6-luna` high (xhigh for long logs)        | `qwen3.8-flash`                               |
-| `reviewer`    | Runs Codex review (`gpt-6.2-sol` medium), verifies findings | Sonnet, low (drives `codex review`)        | `gpt-6.2-sol` medium (low for small diffs)     | `deepseek-v4.1-flash` (drives `codex review`) |
-| `ui-reviewer` | Screenshots + Figma comparison + a11y and UX slop check     | Sonnet, high                               | `gpt-6.1-terra` medium (high for long flows)   | `glm-5.3-flash`                               |
+| Role          | Job                                                     | Claude Code                                | Codex                                          | OpenCode                      |
+| ------------- | ------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------- | ----------------------------- |
+| main session  | Drives the loop, small edits, talks to the user         | Opus, effort low (medium for complex work) | `gpt-6.2-sol` low (medium for complex work)    | `deepseek-v4.1-flash`         |
+| `planner`     | Turns a request into an approved, test-first plan       | Opus, high (medium for small)              | `gpt-6-astra` medium (high for money/tax/auth) | `deepseek-v4-pro`             |
+| `explorer`    | Read-only search: where things are, how they work       | Haiku, low                                 | `gpt-6-luna` high (xhigh for wide sweeps)      | `qwen3.8-flash`               |
+| `test-author` | Writes the failing integration/e2e tests from the plan  | Sonnet, high                               | `gpt-6.2-sol` medium                           | `glm-5.3-flash`               |
+| `implementer` | Makes a planned slice pass, backend and packages        | Sonnet, medium                             | `gpt-6.2-sol` medium (low for small slices)    | `deepseek-v4.1-flash`         |
+| `ui-builder`  | Builds screens/components from Figma per frontend.md    | Sonnet, high                               | `gpt-6.1-terra` medium (high for long flows)   | `glm-5.3-flash`               |
+| `checker`     | Runs check/guard/tests, returns only the failures       | Haiku, medium                              | `gpt-6-luna` high (xhigh for long logs)        | `qwen3.8-flash`               |
+| `reviewer`    | Reviews changes and verifies findings                   | Claude Opus 5.5, medium                    | Main session calls Claude Opus 5.5, medium     | Calls Claude Opus 5.5, medium |
+| `ui-reviewer` | Screenshots + Figma comparison + a11y and UX slop check | Sonnet, high                               | `gpt-6.1-terra` medium (high for long flows)   | `glm-5.3-flash`               |
 
 ### Picking a Codex model
 
@@ -72,23 +74,10 @@ Haiku at higher effort (`medium`, `high`, `xhigh`) suits mechanical but long job
 across many files, or summarizing a long test log. Spawn the `explorer` or `checker` with a higher
 effort when the task needs it.
 
-## Codex review from any tool
+## Pre-merge review from any tool
 
-```sh
-# Pick one target: --uncommitted (local work), --base main (a branch), or --commit <sha>
-codex review --uncommitted -c model="gpt-6.2-sol" -c model_reasoning_effort="medium"
-
-# Focused review: custom instructions replace the target flag, so name the scope in the prompt
-codex review -c model="gpt-6.2-sol" -c model_reasoning_effort="medium" \
-  "Review the uncommitted changes (git diff HEAD plus untracked files), focusing on <area>."
-```
-
-Codex always loads `AGENTS.md`, so both forms review against the repository rules. A target flag
-and custom instructions cannot be combined (the CLI rejects it).
-
-The reviewer agent verifies each finding against the code before reporting it, and drops false
-positives with a one-line reason. Use `low` effort for small diffs and `medium` for anything touching
-money, tax, sync, auth or migrations.
+Use the [shared reviewer role](../../.agents/roles/reviewer.md) for the read-only Claude Code
+command and verification checklist. The command needs an authenticated Claude Code CLI.
 
 ## How each tool is wired
 

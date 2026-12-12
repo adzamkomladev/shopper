@@ -191,6 +191,8 @@ The box is one sealed Bun executable plus the pinned Rivet engine, installed fro
   `shopper-box-installer-1.5.2.run` and `shopper-box-update-1.5.2.tgz` from that folder (it refuses names already there:
   a published bundle is never rebuilt, since its signed build date decides which licences may install it; ship a new
   version instead).
+  Known gap: the bundle carries no register feed (`till/<channel>/` in the slot, `apps/box/src/tillfeed.ts`) because no
+  register release exists yet; registers on a box keep their version until the `Release box` run copies the stable feed in.
 - **Updates**: a signed bundle (`tooling/installer/update.ts`: the slot folder as a .tgz, manifest kind `update`) is copied to
   `/var/lib/shopper/updates` (USB or scp). The owner opens Billing → Updates (`billing.manage`). The box refuses a bundle built
   after the licence's `maintenanceUntil` (tax rule packs always pass that check), one older than what runs, and one not signed

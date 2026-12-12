@@ -166,7 +166,9 @@ if (import.meta.main) {
   await buildInstaller({
     out: resolve(flag("--out") ?? join(root, "apps/box/dist/shopper-box-installer.run")),
     releaseKey,
-    portal: resolve(flag("--portal") ?? join(root, "apps/portal/dist/client")),
+    portal: resolve(
+      flag("--portal") ?? join(root, "apps/portal/.cloudflare/output/v0/workers/default/assets"),
+    ),
     update: update ? { out: resolve(update) } : undefined,
   });
 }

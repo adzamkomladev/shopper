@@ -75,7 +75,9 @@ if (import.meta.main) {
     return value;
   };
   await sealBox({
-    portal: resolve(flag("--portal") ?? join(root, "apps/portal/dist/client")),
+    portal: resolve(
+      flag("--portal") ?? join(root, "apps/portal/.cloudflare/output/v0/workers/default/assets"),
+    ),
     out: resolve(flag("--out") ?? join(root, "apps/box/dist/shopper-box")),
   });
 }

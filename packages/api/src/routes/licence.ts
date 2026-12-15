@@ -60,7 +60,7 @@ export function licenceRoutes(options: ApiOptions) {
     async (c) => {
       if (!box.renew || !options.database) return c.json({ error: "Renewal unavailable" }, 503);
       await installRenewal(options.database, commandContext(c.get("principal")), {
-        renew: box.renew,
+        renew: box.renew.bind(box),
         value: await c.req.json().catch(() => null),
       });
       return c.json(await box.status());

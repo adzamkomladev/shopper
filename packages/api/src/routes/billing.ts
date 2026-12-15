@@ -1,4 +1,7 @@
 import { Hono } from "hono";
+import * as v from "valibot";
+import { uuidV7Schema } from "@shopper/ports";
+import { activation, issuePurchasedLicence, PaymentRequired } from "@shopper/core/billing";
 import { isReadOnly, readBilling, openLicencePurchase } from "@shopper/core/billing";
 import { commandContext } from "./stock/context";
 import { isRelayOrg } from "@shopper/core/relay";
@@ -17,6 +20,23 @@ export function billingRoutes(options: ApiOptions) {
   const app = new Hono<ApiEnvironment>();
   const database = options.database!;
   if (options.licenceSigningKey) {
+    const issuer = options.licenceSigningKey;
+    app.post(
+      "/billing/licence/purchases/:id/licence",
+      requirePermission(options.authentication, "billing.manage"),
+      async (c) => {
+        const id = v.parse(uuidV7Schema, c.req.param("id"));
+        const body = v.parse(activation, await c.req.json().catch(() => null));
+        return c.json(
+          await issuePurchasedLicence(database, commandContext(c.get("principal")), {
+            ...body,
+            id,
+            issuer,
+            now: new Date(),
+          }),
+        );
+      },
+    );
     app.post(
       "/billing/licence/purchases",
       requirePermission(options.authentication, "billing.manage"),
@@ -63,7 +83,9 @@ export function billingRoutes(options: ApiOptions) {
       licence: (await options.licence?.status()) ?? null,
     }),
   );
-  app.onError(problem);
+  app.onError((error, c) =>
+    error instanceof PaymentRequired ? c.json({ error: error.message }, 402) : problem(error, c),
+  );
   return app;
 }
 

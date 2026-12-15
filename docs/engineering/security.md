@@ -25,6 +25,12 @@ One `RateLimiter` port (`packages/ports/src/limits.ts`) with a fixed policy tabl
 - Better Auth's own limiter is off, so there is one mechanism.
 - Tests: `tests/integration/security/ratelimit.test.ts`, and conformance against both adapters.
 
+The cloud also spends a separate `checkout` budget per client IP for signing Box licences.
+Only `billing.manage` can buy or activate one. Those writes are exceptions to the relay's
+read-only back office. The purchase must belong to the signed-in org, and only the signed
+Paystack webhook can mark it paid. Activation records the licence id and machine hash in
+the audit chain, never the request code or signing material.
+
 ## Online order fulfilment (Day 34)
 
 - Staff routes: `GET /orders` and `GET /orders/:id` need `order.read`; every step (`accept`, `decline`, `start`, `ready`,

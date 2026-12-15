@@ -2,6 +2,7 @@ import * as v from "valibot";
 import { uuidV7Schema } from "@shopper/ports";
 
 const isoDay = v.pipe(v.string(), v.isoDate());
+export const activation = v.strictObject({ request: v.pipe(v.string(), v.maxLength(2048)) });
 
 /** One billing period's workflow: raised on `periodStart`, dunned until paid or read-only. */
 export const billingParams = v.object({ orgId: uuidV7Schema, periodStart: isoDay });

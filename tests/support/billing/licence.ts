@@ -9,6 +9,8 @@ import { sessionCookie } from "../portal/runtime";
 import { db, signup, secret } from "../onboarding/world";
 
 const cache = boxCache(":memory:");
+export const code = (machine: string, key: string) =>
+  Buffer.from(JSON.stringify({ machine, key })).toString("base64url");
 let paystack: Awaited<ReturnType<typeof startPaystackFake>>;
 export let issuer: Awaited<ReturnType<typeof generateKey>>;
 beforeAll(async () => {

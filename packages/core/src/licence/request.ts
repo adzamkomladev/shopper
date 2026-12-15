@@ -12,16 +12,20 @@ export async function licenceFromRequest(
   request: string,
   fields: Omit<Licence, "format" | "signature" | "machine" | "key">,
 ) {
-  const decoded = v.safeParse(
-    requestCode,
-    parse(() => JSON.parse(new TextDecoder().decode(fromBase64Url(request.trim())))),
-  );
+  const decoded = decodeRequest(request);
   if (!decoded.success) return undefined;
   return issueLicence(issuerKey, {
     ...fields,
     machine: decoded.output.machine,
     key: decoded.output.key,
   });
+}
+
+export function decodeRequest(request: string) {
+  return v.safeParse(
+    requestCode,
+    parse(() => JSON.parse(new TextDecoder().decode(fromBase64Url(request.trim())))),
+  );
 }
 
 function parse(read: () => unknown) {

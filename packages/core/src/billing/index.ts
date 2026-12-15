@@ -6,4 +6,6 @@ export { readBilling } from "./queries";
 export { billingParams, invoiceCharge } from "./schemas/base";
 export type { BillingCheckout, BillingDeps } from "./types";
 export { runBilling } from "../workflows/billing";
+export { issuePurchasedLicence, PaymentRequired } from "./licence/issue";
+export { activation } from "./schemas/base";
 export { openLicencePurchase, payLicencePurchase } from "./licence/commands";

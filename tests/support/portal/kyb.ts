@@ -19,7 +19,7 @@ export async function e2eKyb(deps: {
   mail: ReturnType<typeof createMaileroo>;
   baseUrl: string;
 }) {
-  const paystack = await startPaystackFake();
+  const paystack = await startPaystackFake({ portal: deps.baseUrl });
   const client = createPaystack({ secretKey: paystack.secretKey, baseUrl: paystack.baseUrl });
   const notifications = boxQueue(NOTIFICATION_RETRY, async (delivery) => {
     if (delivery.message.type !== "kyb.notice") return await delivery.ack();
@@ -41,5 +41,10 @@ export async function e2eKyb(deps: {
     blobs: deps.blobs,
     paystack: client,
   });
-  return { notifications, kyb: { banks: () => client.banks() } };
+  return {
+    notifications,
+    kyb: { banks: () => client.banks() },
+    paystack: client,
+    paystackSecret: paystack.secretKey,
+  };
 }

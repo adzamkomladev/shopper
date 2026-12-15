@@ -1,4 +1,8 @@
 import { Hono } from "hono";
+import { eq } from "drizzle-orm";
+import { licencePurchase } from "@shopper/db-pg";
+import { BOX_LICENCE, BOX_LICENCE_TERMS } from "@shopper/core/billing";
+import { buildInfo } from "@shopper/config";
 import * as v from "valibot";
 import { uuidV7Schema } from "@shopper/ports";
 import { activation, issuePurchasedLicence, PaymentRequired } from "@shopper/core/billing";
@@ -20,6 +24,36 @@ export function billingRoutes(options: ApiOptions) {
   const app = new Hono<ApiEnvironment>();
   const database = options.database!;
   if (options.licenceSigningKey) {
+    const manage = requirePermission(options.authentication, "billing.manage");
+    const purchase = async (orgId: string) =>
+      (await database.select().from(licencePurchase).where(eq(licencePurchase.orgId, orgId)))[0];
+    app.get("/billing/licence", manage, async (c) => {
+      const orgId = c.get("principal").orgId;
+      if (!(await isRelayOrg(database, orgId)))
+        return c.json({ error: "Only Box accounts can buy a licence." }, 409);
+      return c.json({
+        amount: BOX_LICENCE,
+        ...BOX_LICENCE_TERMS,
+        purchase: (await purchase(orgId)) ?? null,
+      });
+    });
+    app.get("/billing/downloads", manage, async (c) => {
+      const orgId = c.get("principal").orgId;
+      if (!(await isRelayOrg(database, orgId)) || (await purchase(orgId))?.status !== "paid")
+        return c.json({ error: "Buy a Box licence to download these files." }, 402);
+      const base = buildInfo.boxDownloadBase;
+      const version = buildInfo.version;
+      c.header("Cache-Control", "private, no-store");
+      return c.json({
+        installer: `${base}/shopper-box-installer-${version}.run`,
+        update: `${base}/shopper-box-update-${version}.tgz`,
+        image: `${base}/shopper-box-image-${version}.tar`,
+        compose: `${base}/compose.yml`,
+        init: `${base}/init.sh`,
+        env: `${base}/.env.example`,
+        till: buildInfo.tillDownloadUrl || `${base}/Shopper-Setup-x64.exe`,
+      });
+    });
     const issuer = options.licenceSigningKey;
     app.post(
       "/billing/licence/purchases/:id/licence",

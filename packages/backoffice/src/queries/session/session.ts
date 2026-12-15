@@ -3,6 +3,7 @@ import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { redirect } from "@tanstack/react-router";
 
 import { orgSummary } from "@shopper/core/schemas";
+import { optionalOrg } from "../../schemas/session";
 import { ApiError, apiFetch } from "../../api/client";
 import { currentShop } from "../../stores/shops";
 
@@ -22,12 +23,12 @@ export function sessionQuery(shop = currentShop()) {
   });
 }
 
-/** The box's fixed org. The cloud answers 404, so there the shop code is asked for. */
+/** The box's fixed org. Older cloud hosts answer 404 rather than null. */
 export const currentOrgQuery = queryOptions({
   queryKey: ["org", "current"],
   queryFn: async () => {
     try {
-      return await apiFetch("/orgs/current", orgSummary);
+      return await apiFetch("/orgs/current?optional=1", optionalOrg);
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) return null;
       throw error;

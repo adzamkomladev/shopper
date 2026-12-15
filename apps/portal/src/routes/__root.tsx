@@ -3,6 +3,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import type { BackofficeContext } from "@shopper/backoffice";
 import {
   createRootRouteWithContext,
+  ClientOnly,
   HeadContent,
   Outlet,
   Scripts,
@@ -28,7 +29,10 @@ function Portal() {
   return (
     <QueryClientProvider client={queryClient}>
       <HostMeta />
-      <Outlet />
+      {/* The prerendered SPA shell has no signed-in or public route content. */}
+      <ClientOnly>
+        <Outlet />
+      </ClientOnly>
     </QueryClientProvider>
   );
 }

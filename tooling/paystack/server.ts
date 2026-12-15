@@ -16,7 +16,11 @@ type Charge = { phone: string; amount: number; outcome: Outcome; behaviour: Pays
 export type WebhookEvent = { event: "charge.success" | "charge.failed"; reference: string };
 
 /** Speaks the Paystack Charge contract. Phones with no configured behaviour are declined, like the sandbox. */
-export async function startPaystackFake({ port = 0, secretKey = "sk_test_fake" } = {}) {
+export async function startPaystackFake({
+  port = 0,
+  secretKey = "sk_test_fake",
+  portal = "",
+} = {}) {
   const behaviours = new Map<string, PaystackBehaviour>();
   const charges = new Map<string, Charge>();
   const otpOutcomes = new Map<string, "success" | "pending">();
@@ -27,11 +31,13 @@ export async function startPaystackFake({ port = 0, secretKey = "sk_test_fake" }
     (body) => signWebhook(secretKey, body),
   );
   const settlements = paystackSettlements(reply);
-  const checkout = paystackCheckout(reply);
+  const checkout = paystackCheckout(reply, portal, (body) => signWebhook(secretKey, body));
   const subaccounts = paystackSubaccounts(reply);
 
   const server = createServer(async (request, response) => {
     const url = new URL(request.url ?? "/", "http://localhost");
+    if (portal && url.pathname.startsWith("/checkout/"))
+      return checkout.pay(request.method, url.pathname.slice(10), response);
     if (request.headers.authorization !== `Bearer ${secretKey}`)
       return reply(response, 401, {
         status: false,
@@ -161,6 +167,7 @@ export async function startPaystackFake({ port = 0, secretKey = "sk_test_fake" }
   });
   const address = server.address();
   if (!address || typeof address === "string") throw new Error("Paystack fake did not bind a port");
+  if (portal) checkout.origin = `http://127.0.0.1:${address.port}/checkout`;
 
   return {
     secretKey,

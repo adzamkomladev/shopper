@@ -18,6 +18,7 @@ export function useNavItems() {
     (item) =>
       (!item.permission || holds(granted, item.permission)) &&
       (!item.box || onBox) &&
+      (!item.relay || status?.relay) &&
       (!item.cloud || inCloud),
   );
 }

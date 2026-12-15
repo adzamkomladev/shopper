@@ -19,8 +19,8 @@ export function ReadOnlyBanner() {
         <ServerIcon aria-hidden />
         <AlertDescription>
           <span>
-            This shop runs on its own box, which publishes its catalogue here for online orders.
-            This cloud copy only reads: make changes on the box.
+            This shop runs on its own box. Manage your licence here; for catalogue and store
+            settings, make changes on the box.
           </span>
         </AlertDescription>
       </Alert>

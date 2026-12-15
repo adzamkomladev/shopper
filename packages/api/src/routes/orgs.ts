@@ -9,6 +9,7 @@ export function orgRoutes(options: { database: ShopperDatabase; orgId?: string }
   const notFound = { error: "Record not found" };
   app.get("/orgs/current", async (c) => {
     const org = orgId ? await findOrg(database, orgId) : null;
+    if (!orgId && c.req.query("optional") === "1") return c.json(null);
     return org ? c.json(org) : c.json(notFound, 404);
   });
   app.get("/orgs/:slug", async (c) => {

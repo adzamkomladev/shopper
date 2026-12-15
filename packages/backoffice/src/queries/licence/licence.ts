@@ -1,0 +1,42 @@
+import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { licence } from "@shopper/core/schemas";
+import { apiFetch } from "../../api/client";
+import { currentShop } from "../../stores/shops";
+import { offer, downloads, purchase } from "../../schemas/licence";
+
+export const licenceQuery = (shop = currentShop()) =>
+  queryOptions({
+    queryKey: ["licence", shop?.id],
+    queryFn: () => apiFetch("/billing/licence", offer),
+    refetchOnWindowFocus: "always",
+    retry: false,
+  });
+export const downloadsQuery = (shop = currentShop()) =>
+  queryOptions({
+    queryKey: ["downloads", shop?.id],
+    queryFn: () => apiFetch("/billing/downloads", downloads),
+    retry: false,
+  });
+export function useBuy() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiFetch("/billing/licence/purchases", purchase, { method: "POST", body: {} }),
+    onSuccess: (row) => {
+      if (row.status === "open") window.location.assign(row.checkoutUrl);
+      else void client.invalidateQueries({ queryKey: ["licence"] });
+    },
+  });
+}
+export function useActivate(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    gcTime: 0,
+    mutationFn: (request: string) =>
+      apiFetch(`/billing/licence/purchases/${id}/licence`, licence, {
+        method: "POST",
+        body: { request },
+      }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["licence"] }),
+  });
+}

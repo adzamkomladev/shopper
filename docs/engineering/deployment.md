@@ -152,6 +152,18 @@ is still only published as betas (latest `1.0.0-beta.26`) and `@cloudflare/vite-
 `beta`, so the waiver stands. Re-check after 2026-11-30: move to stable releases and drop the waiver
 entries.
 
+## Public site and release pricing
+
+`apps/site` builds a static landing page with no Worker entrypoint. Deploy from that folder with
+`vp run deploy:staging` or use the last step of Release cloud for production. The domains are
+`shopper-site-staging.temtem.dev` and `shopper-site.temtem.dev`; signup and login point to the
+matching portal. Preview the actual staged assets with `vp exec playwright test -c playwright.site.config.ts`
+from the repo root. For staging Workers Builds, follow the admin commands with `site` in place of `admin`.
+
+Both production release workflows run the billing price test with `SHOPPER_RELEASE=1` before any
+deployment or signing. Set the one-time and support renewal prices in `packages/core/src/billing/price.ts`
+before releasing; a zero placeholder blocks release.
+
 ## Box release
 
 The box is one sealed Bun executable plus the pinned Rivet engine, installed from one offline file.
@@ -180,17 +192,16 @@ The box is one sealed Bun executable plus the pinned Rivet engine, installed fro
   `SHOPPER_SETUP_CODE_HASH` in `box.env`), the shop and first store, the owner, and the licence (paste `licence.json`; the
   request code is on the page). One audited transaction (`box.install`); afterwards `/install` answers 404. The installer sets
   `SHOPPER_SINGLE_SHOP=1`, so the only shop in the database is the tenant for every request.
-- **Publishing (Day 54)**: run the `Release box` workflow (`release-box.yml`) from the release tag ("Use workflow from":
+- **Publishing**: run the `Release box` workflow (`release-box.yml`) from the release tag ("Use workflow from":
   `v1.5.2`), so the code that holds the key is the tagged code. Its `box-release` environment holds the secret
   `SHOPPER_RELEASE_SIGNING_KEY` and the variable `SHOPPER_LICENCE_ISSUER` (the licence issuer's public key); give the
   environment Required reviewers (the job waits for one before it starts) and restrict its deployment refs to `v*` tags. It refuses to run without both keys (a box built without the issuer's key
   enforces no licence) or when the tag is not `v` + `package.json`'s version, builds the portal, and
-  `vp run box:installer -- --out <installer> --update <bundle>` writes the installer and the update bundle of the same
-  sealed box as the run's artifact. Smoke-test the bundle on the staging box, then publish those bytes:
-  `gh run download <run> -n shopper-box-v1.5.2 -D <empty folder>`, then `gh release upload v1.5.2` with exactly
-  `shopper-box-installer-1.5.2.run` and `shopper-box-update-1.5.2.tgz` from that folder (it refuses names already there:
-  a published bundle is never rebuilt, since its signed build date decides which licences may install it; ship a new
-  version instead).
+  `vp run box:installer -- --out <installer> --update <bundle> --docker <directory>` stages the native installer,
+  update bundle, `shopper-box-image-<version>.tar`, `compose.yml`, `.env.example` and `init.sh`. The signed update
+  contains the same Docker archive as `image.tar`. The image tag comes from the build, not a registry.
+  Keep the files private. Smoke-test those exact bytes on the staging box; never rebuild a published bundle,
+  since its signed build date decides which licences may install it. Ship a new version instead.
   Known gap: the bundle carries no register feed (`till/<channel>/` in the slot, `apps/box/src/tillfeed.ts`) because no
   register release exists yet; registers on a box keep their version until the `Release box` run copies the stable feed in.
 - **Updates**: a signed bundle (`tooling/installer/update.ts`: the slot folder as a .tgz, manifest kind `update`) is copied to

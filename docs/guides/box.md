@@ -1,33 +1,84 @@
 # Installing a Shopper box
 
-For Shopper support installing an on-premise shop: one box on the shop's own network runs the shop with no
-internet. The engineering detail behind every step is in [deployment.md](../engineering/deployment.md).
+One computer on your shop network runs the back office and serves your tills. You can buy and
+activate on a different device with internet access, even if the shop itself is offline.
+
+## Buying and activating
+
+1. Choose **Buy a box licence** on [Shopper](https://shopper-site.temtem.dev) or open
+   [sign-up with Box selected](https://shopper.temtem.dev/signup?offer=box). Check the offer,
+   register and verify your email.
+2. On [Downloads & licence](https://shopper.temtem.dev/billing/licence), check the price,
+   registers and support term. Choose **Pay with Paystack** and complete payment. If you see
+   **Confirming your payment**, keep the reference and return to the page after payment clears.
+3. Download the Windows till installer and the files for **one** installation method below.
+   If a link expires, reopen Downloads & licence for a fresh one.
+4. Once installed, the box shows a request code. Use it in the portal to get your signed
+   `licence.json` as described under [First boot](#2-first-boot). The setup code from the
+   installer is separate: it lets you create the local owner account.
 
 ## What you need
 
 - **The box**: an x86-64 PC with Ubuntu Server 24.04, wired to the shop network. Give it a fixed or reserved LAN
   address (for example `192.168.1.20`): registers that enrol by address follow that address.
-- **The installer** `shopper-box-installer.run` on a USB stick. It carries everything (PostgreSQL 18, Caddy, Avahi,
-  backup tools); the box needs no internet to install.
-- **The licence**: the owner's site name and maintenance date. Shopper issues `licence.json` from the box's request code.
+- **For an offline install**, put the versioned `.run` file on a USB stick. It carries PostgreSQL 18,
+  Caddy, Avahi and backup tools. For Docker, see the additional requirements below.
 - **The registers**: Windows 10 or 11, 64-bit, with the Shopper till installer.
 
 ## 1. Install
 
+Use the full file name from your download in place of `shopper-box-installer-VERSION.run`.
+
 ```bash
-sudo sh shopper-box-installer.run
+sudo sh shopper-box-installer-VERSION.run
 ```
 
 The installer checks Shopper's signature on every file before it touches the machine, then creates the `shopper`
 user and database, writes `/etc/shopper/box.env` with fresh secrets, starts everything and runs
 `shopper-box doctor`. It ends by printing a one-time **setup code**: write it down.
 
+## Install with Docker
+
+Use a Linux x86-64 host with Docker Engine and the Compose plugin, not Docker Desktop.
+Allow ports 80 and 443 on the shop LAN and keep them free for Caddy. Avahi uses the host
+network for `shopper.local`. The first start also needs PostgreSQL and Rivet images.
+If you cannot pull them on the host, use the self-contained `.run` installer instead.
+
+**The updater's Docker socket gives it root access to this computer.** It runs no network
+listener and checks the signed update and image again before loading it. Keep the installation
+folder private. Do not let other users edit the Compose file, `.env` or scripts.
+
+1. Save `compose.yml`, `.env.example`, `init.sh` and `shopper-box-image-VERSION.tar` from
+   the same release in a new private folder. Check that the hidden file is named `.env.example`.
+2. In that folder, replace `VERSION` below with the number in the image file name, without a
+   leading `v`. Save the **setup code** printed once by `init.sh`. It generates `.env` with
+   new passwords. Keep it safe; running the script again leaves it alone.
+
+   ```sh
+   docker load -i shopper-box-image-VERSION.tar
+   sh init.sh VERSION
+   docker compose up -d
+   docker compose exec box shopper-box doctor
+   ```
+
+3. Wait for `doctor.ok`. If the service is still starting, check `docker compose ps` and
+   `docker compose logs box engine` and run the last command again.
+   Run future Compose commands from the same directory. To stop and restart, use
+   `docker compose down` then `docker compose up -d`. **Never use `down -v`**: it deletes
+   the database, licence, machine identity, engine state and local certificate authority.
+
 ## 2. First boot
 
 1. From any computer on the shop network, open https://shopper.local/setup. The browser warns about the
-   certificate once: the box has its own; accept it.
+   certificate once: the box has its own. Confirm you are on the shop LAN and using the right computer.
+   If the name does not resolve, use the reserved address, for example `https://192.168.1.20/setup`.
+   With Docker, set `SHOPPER_AUTH_URL` in `.env` to that same origin (without `/setup`) if you use
+   the address for sign-in. Run `docker compose up -d` after a change. On a host with multiple network
+   cards you can also set `SHOPPER_INTERFACE` to the LAN interface name.
 2. Enter the setup code, the shop and its first store, and the owner's name, email and password.
-3. **Licence**: copy the request code from the page to Shopper, then paste the `licence.json` you get back.
+3. **Licence**: copy the request code to Downloads & licence in the cloud portal. Activate, download
+   `licence.json` and paste its contents into the wizard. A USB stick can carry the code and file
+   between computers. Keep the file; the portal can download it again for this machine.
 4. The box is ready. The owner signs in at https://shopper.local and follows the
    [owner guide](admin.md) and the setup wizard, as in the cloud.
 
@@ -41,24 +92,38 @@ user and database, writes `/etc/shopper/box.env` with fresh secrets, starts ever
 
 ## 4. Backups
 
-Backups run nightly at 02:30 once `/etc/shopper/backup.env` is in place. Each one is restored into a scratch
+On a native install backups run nightly at 02:30 once `/etc/shopper/backup.env` is in place. Each one is restored into a scratch
 database and checked before it is uploaded encrypted. Shopper keeps the key to read them. An update refuses to install
 until backups are set up.
 
+For Docker, set `SHOPPER_BACKUP_RECIPIENT` to your age public recipient and `SHOPPER_BACKUP_REMOTE`
+to a writable destination visible in the container, for example `/var/lib/shopper/backups`.
+Keep the private key off the box. Run `docker compose up -d` then `docker compose exec -T box shopper-box backup`.
+Check for `backup.uploaded`. Schedule that command on the host and copy local encrypted backups
+off the machine. Docker runs a verified backup automatically before every update.
+
 ## 5. Updates
 
-1. Download the version's `shopper-box-update-<version>.tgz` from its Shopper release page, then copy it onto a USB stick and plug it into the box. The box copies it in by
-   itself; nothing on the stick runs.
+1. Download `shopper-box-update-VERSION.tgz` from Downloads & licence. For the native installer,
+   put it on a USB stick and plug it into the box. For Docker, copy the file from the stick
+   to your installation folder, then run `docker compose cp shopper-box-update-VERSION.tgz box:/var/lib/shopper/updates/`.
+   Use the real file name. Leave the bundle packed.
 2. The owner opens Organisation → **Billing** → Updates and chooses **Install now** or **After closing**.
-3. The box backs itself up, installs into its spare slot and restarts. If it is not healthy within 90 seconds it
+3. The box backs itself up, switches to the new slot or Docker image and restarts. If it is not healthy within 90 seconds it
    goes back to the old version by itself, and Billing says why.
 
 Updates built after the licence's maintenance date are refused. Tax rule packs always install.
+To extend support, use the Paystack link in your reminder email. A box configured for online
+check-ins receives its renewed licence at check-in. Otherwise, download `licence.json` again
+and paste it under Billing → Licence.
 
 ## 6. Replacing a broken box
 
-Install a spare from the same installer, restore the last nightly backup (the commands are under _Restore runbook_
-in [deployment.md](../engineering/deployment.md)), and give the spare the old box's name and address. Registers
+Stop using the old box. Install the spare and choose **Move to a new box** in Downloads & licence.
+Paste the new request code and take the replacement licence to the spare. The move revokes the old
+licence and keeps the existing support end date. Contact support if you need another move within 30 days.
+Restore the last backup (see _Restore runbook_ in [deployment.md](../engineering/deployment.md))
+and give the spare the old box's name and address. Registers
 reconnect and send again any sales the backup missed.
 
 ## 7. Selling online
@@ -67,7 +132,8 @@ With the Online Orders add-on, Shopper keeps an online store for the shop, and t
 up to date.
 
 1. Shopper staff set `SHOPPER_LICENCE_URL` (the Shopper API address) in `/etc/shopper/box.env` and restart
-   `shopper-box`: without it the box neither checks in nor talks to its online store. Then they enrol the box's licence
+   `shopper-box`. For Docker, set it in `.env` and run `docker compose up -d`.
+   Without it the box neither checks in nor talks to its online store. Then they enrol the box's licence
    and switch on the add-on. It needs support to be current, and it is billed
    GHS 400 a month for each box selling online, from a month after it is switched on. Shopper collects the add-on
    invoice directly; an unpaid invoice never stops the online store.

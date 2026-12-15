@@ -6,8 +6,11 @@ https://shopper.temtem.dev.
 
 ## 1. Sign up
 
-1. **Sign up** with your name, email and a password. Shopper sends a link: open it to verify the email.
-2. You land in the **setup wizard**. It shows every step and how far you are (_3 of 7 steps_). You can leave and
+1. Choose **Start with Cloud** on [Shopper](https://shopper-site.temtem.dev) or select **Cloud** on
+   [the sign-up form](https://shopper.temtem.dev/signup?offer=cloud). Cloud is a monthly subscription.
+   To run your own local server with a one-time licence, choose [Box](box.md) instead.
+2. **Sign up** with your shop details, name, email and a password. Open the link Shopper emails you to verify the address.
+3. You land in the **setup wizard**. It shows every step and how far you are (_3 of 7 steps_). You can leave and
    come back; it opens at the next step not done. Alt and the step's number jumps to it.
 
 ## 2. The setup wizard

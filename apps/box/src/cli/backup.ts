@@ -1,4 +1,5 @@
 import { backupBox } from "../backup";
+import { preUpdateDump } from "../updates/box";
 
 /** `shopper-box backup`: one verified backup, run by the systemd timer (deploy/systemd/backup.service). */
 export async function runBackup(env: Record<string, string | undefined>) {
@@ -11,6 +12,7 @@ export async function runBackup(env: Record<string, string | undefined>) {
     recipient: env.SHOPPER_BACKUP_RECIPIENT,
     remote: env.SHOPPER_BACKUP_REMOTE,
     workDir: env.SHOPPER_BACKUP_DIR ?? ".shopper/backups",
+    keep: process.argv[3] === "--before-update" ? preUpdateDump(env) : undefined,
   });
   console.log(
     JSON.stringify({

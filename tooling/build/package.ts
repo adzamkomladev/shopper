@@ -36,6 +36,18 @@ for (const bundle of ["till-host", "till-electron"])
     bundle,
   ]);
 
+const args = process.argv.slice(2).filter((arg) => arg !== "--");
+const channelAt = args.indexOf("--channel");
+const channel = channelAt >= 0 ? args.splice(channelAt, 2)[1] : "stable";
+if (channel !== "pilot" && channel !== "stable") throw new Error("--channel is pilot or stable");
+const signAt = args.indexOf("--sign");
+if (signAt >= 0) args.splice(signAt, 1);
+const installer = installerConfig({
+  channel,
+  sign: signAt >= 0,
+  feed: JSON.parse(buildDefines.TILL_UPDATE_URL),
+  env: process.env,
+});
 rmSync(stage, { recursive: true, force: true });
 mkdirSync(stage);
 cpSync(resolve(electronApp, "dist/main.js"), resolve(stage, "main.js"));
@@ -44,9 +56,7 @@ cpSync(resolve(root, "apps/till/ui/dist"), resolve(stage, "ui"), { recursive: tr
 writeFileSync(
   resolve(stage, "package.json"),
   JSON.stringify({
-    name: "shopper-register",
-    // Electron names userData after productName (%APPDATA%\Shopper), where till:provision writes.
-    productName: "Shopper",
+    ...installer.extraMetadata,
     version: JSON.parse(buildDefines.SHOPPER_VERSION),
     description: "Shopper register",
     author: "Shopper",
@@ -57,25 +67,9 @@ writeFileSync(
 );
 run("pnpm", ["install", "--ignore-workspace", "--prod", "--ignore-scripts"], stage);
 
-const args = process.argv.slice(2).filter((arg) => arg !== "--");
-const channelAt = args.indexOf("--channel");
-const channel = channelAt >= 0 ? args.splice(channelAt, 2)[1] : "stable";
-if (channel !== "pilot" && channel !== "stable") throw new Error("--channel is pilot or stable");
-const signAt = args.indexOf("--sign");
-if (signAt >= 0) args.splice(signAt, 1);
 const config = resolve(electronApp, "release/electron-builder.json");
 mkdirSync(dirname(config), { recursive: true });
-writeFileSync(
-  config,
-  JSON.stringify(
-    installerConfig({
-      channel,
-      sign: signAt >= 0,
-      feed: JSON.parse(buildDefines.TILL_UPDATE_URL),
-      env: process.env,
-    }),
-  ),
-);
+writeFileSync(config, JSON.stringify(installer));
 
 const load = createRequire(resolve(electronApp, "package.json"));
 const electronDist = dirname(load("electron") as string);

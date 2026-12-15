@@ -295,6 +295,11 @@ prebuild) and updates itself with electron-updater from an R2 feed.
   the store. Send the hash separately. Before installation, check `(Get-FileHash .\Shopper-Setup-<version>-x64.exe
   -Algorithm SHA256).Hash` in PowerShell. Windows may show an unknown publisher. Install the next
   signed build manually; never promote the unsigned file or put it on either update feed.
+- **Staging tills.** Select `staging` in **Release till** for the manual staging build. Windows installs
+  **Shopper Staging** alongside **Shopper**, with a separate shortcut and `%APPDATA%\Shopper Staging`
+  register. Launch **Shopper Staging** and use the shop and enrolment codes from the staging portal.
+  Keep the live register and its pending sales in place. The staging portal's `SHOPPER_TILL_DOWNLOAD_URL`
+  is `https://shopper.releases.temtem.dev/staging/Shopper-Setup-x64.exe`.
 - **Channels.** Each org has `update_channel` (`stable` by default). Platform staff with `platform.tenant.update`
   move an org on the admin Tenants list. The till hears its channel in the sync handshake and follows that feed.
 - **Promotion.** Once the pilot shop has run a build, `vp run till:promote` copies pilot's current release to

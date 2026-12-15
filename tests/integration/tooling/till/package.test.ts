@@ -15,6 +15,24 @@ const signing = {
 };
 const feed = "https://releases.shopper.example";
 
+test("the staging installer cannot replace the live app, shortcut or register profile", () => {
+  const options = { channel: "pilot", sign: false, feed: "" } as const;
+  const live = installerConfig({
+    ...options,
+    env: { SHOPPER_TILL_UPSTREAM: "https://shopper-api.temtem.dev" },
+  });
+  const staging = installerConfig({
+    ...options,
+    env: { SHOPPER_TILL_UPSTREAM: "https://shopper-api-staging.temtem.dev" },
+  });
+  expect(live.productName).toBe("Shopper");
+  expect(staging.appId).not.toBe(live.appId);
+  expect(staging.productName).toBe("Shopper Staging");
+  expect(staging.nsis.shortcutName).toBe(staging.productName);
+  expect(staging.extraMetadata.name).not.toBe(live.extraMetadata.name);
+  expect(staging.extraMetadata.productName).toBe(staging.productName);
+});
+
 test("an unsigned pilot build: NSIS x64, the pilot feed, and the release artifact name", () => {
   const config = installerConfig({ channel: "pilot", sign: false, feed, env: {} });
   // better-sqlite3-multiple-ciphers 13.0.3 ships no win32-ia32 prebuild, so ia32 is not built.

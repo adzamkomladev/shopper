@@ -12,7 +12,7 @@ const signingEnv = [
 /**
  * NSIS for x64 only: better-sqlite3-multiple-ciphers 13.0.3 ships no win32-ia32 prebuild and nothing is rebuilt for
  * Electron (`npmRebuild: false`), so an ia32 installer could not open its database. One-click and per-user: no UAC
- * prompt, and userData stays `%APPDATA%\Shopper` where till:provision writes. `feed` is SHOPPER_TILL_UPDATE_URL;
+ * prompt. `feed` is SHOPPER_TILL_UPDATE_URL;
  * empty publishes nowhere. Signing reads the Azure app registration from the environment, never from this config.
  */
 export function installerConfig(options: {
@@ -25,9 +25,15 @@ export function installerConfig(options: {
   if (options.sign && missing.length)
     throw new Error(`--sign needs ${missing.join(", ")} in the environment`);
   const signed = missing.length === 0;
+  // NSIS identifies upgrades by appId, installs under name, and Electron stores the register under productName.
+  const staging =
+    options.env.SHOPPER_TILL_UPSTREAM?.replace(/\/$/, "") ===
+    "https://shopper-api-staging.temtem.dev";
+  const productName = staging ? "Shopper Staging" : "Shopper";
   return {
-    appId: "com.shopper.register",
-    productName: "Shopper",
+    appId: staging ? "com.shopper.register.staging" : "com.shopper.register",
+    productName,
+    extraMetadata: { name: staging ? "shopper-register-staging" : "shopper-register", productName },
     asar: true,
     asarUnpack: ["**/*.node", "**/*.wasm"],
     // better-sqlite3-multiple-ciphers and serialport ship prebuilds, so nothing is rebuilt for Electron.
@@ -49,7 +55,7 @@ export function installerConfig(options: {
       perMachine: false,
       createDesktopShortcut: true,
       createStartMenuShortcut: true,
-      shortcutName: "Shopper",
+      shortcutName: productName,
     },
     linux: { target: ["dir"], category: "Office" },
     ...(options.feed && {

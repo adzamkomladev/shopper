@@ -8,6 +8,10 @@ on:
         description: Unsigned private pilot with automatic updates disabled
         type: boolean
         default: false
+      staging:
+        description: Build the manual pilot as Shopper Staging with a separate register
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -15,14 +19,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   manual:
-    if: inputs.manual_pilot
+    if: inputs.manual_pilot || inputs.staging
     runs-on: windows-latest
     timeout-minutes: 45
     environment: till-release
     env:
       NODE_OPTIONS: --max-old-space-size=2048
       SHOPPER_TILL_MANUAL_ONLY: "1"
-      SHOPPER_TILL_UPSTREAM: ${{ vars.SHOPPER_TILL_UPSTREAM }}
+      SHOPPER_TILL_UPSTREAM: ${{ inputs.staging && 'https://shopper-api-staging.temtem.dev' || vars.SHOPPER_TILL_UPSTREAM }}
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
     steps:
       - uses: actions/checkout@v5
@@ -30,6 +34,27 @@ jobs:
       - run: |
           if (!$env:SHOPPER_TILL_UPSTREAM) { throw 'Missing enrolment server' }
           vp run till:package -- --win nsis --x64 --channel pilot --publish never
+      - name: Check first launch alongside an existing live register
+        if: inputs.staging
+        run: |
+          $live = "$env:APPDATA\Shopper\register.json"
+          New-Item -ItemType Directory -Force (Split-Path $live) | Out-Null
+          New-Item -ItemType File -Path $live -Value 'existing register' | Out-Null
+          $installer = Get-Item apps/till/electron/release/Shopper-Setup-*-x64.exe
+          Start-Process $installer.FullName -ArgumentList "/S" -Wait
+          $app = "$env:LOCALAPPDATA\Programs\shopper-register-staging\Shopper Staging.exe"
+          for ($i = 0; $i -lt 60 -and !(Test-Path $app); $i++) { Start-Sleep 1 }
+          $expected = $env:SHOPPER_TILL_UPSTREAM
+          Remove-Item Env:SHOPPER_TILL_UPSTREAM
+          $env:SHOPPER_TEST_NO_DIALOG = "1"
+          $process = Start-Process $app -PassThru
+          $profile = "$env:APPDATA\Shopper Staging\register.json"
+          for ($i = 0; $i -lt 60 -and !(Test-Path $profile); $i++) { Start-Sleep 1 }
+          $config = Get-Content $profile -Raw | ConvertFrom-Json
+          if ($config.upstream -ne $expected -or $config.identity) { throw 'Expected fresh staging enrolment' }
+          if (!$process.WaitForInputIdle(30000)) { throw 'Staging window did not start' }
+          if ((Get-Content $live -Raw) -ne 'existing register') { throw 'Live profile changed' }
+          Stop-Process -Id $process.Id
       - name: Verify and upload only to the private pilot destination
         env:
           UPLOAD_URL: ${{ secrets.SHOPPER_MANUAL_PILOT_PUT }}
@@ -42,7 +67,7 @@ jobs:
           Write-Output "SHA256 $hash $($file.Name)"
           curl.exe --fail --silent --show-error --upload-file $file.FullName -H "Content-Type: application/octet-stream" "$env:UPLOAD_URL"
   release:
-    if: ${{ !inputs.manual_pilot }}
+    if: ${{ !inputs.manual_pilot && !inputs.staging }}
     runs-on: windows-latest
     timeout-minutes: 60
     # Signing and R2 secrets live on this environment, so a release needs its approval.

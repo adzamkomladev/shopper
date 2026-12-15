@@ -1,11 +1,22 @@
 import { execFileSync } from "node:child_process";
-import { cp, mkdtemp, rm } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import pins from "../installer/pins.json" with { type: "json" };
 
-/** Build from the signed install slot. Only the client files for this image enter the Docker context. */
+/** Export exactly the same bytes for the standalone download and the signed update. */
+export async function stageDockerRelease(slot: string, version: string, directory: string) {
+  await buildBoxImage(slot, version);
+  await mkdir(directory, { recursive: true });
+  const image = join(directory, `shopper-box-image-${version}.tar`);
+  execFileSync("docker", ["save", "-o", image, `shopper-box:${version}`]);
+  for (const name of ["compose.yml", ".env.example", "init.sh"])
+    await cp(fileURLToPath(new URL(`./box/${name}`, import.meta.url)), join(directory, name));
+  return image;
+}
+
+/** Build from the signed install slot. Only files needed by this image enter the Docker context. */
 export async function buildBoxImage(slot: string, version: string) {
   const cwd = await mkdtemp(join(tmpdir(), "shopper-image-"));
   try {

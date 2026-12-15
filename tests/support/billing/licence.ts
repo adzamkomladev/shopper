@@ -3,7 +3,8 @@ import { boxCache, boxRateLimiter } from "@shopper/adapters-box";
 import { serveRuntime } from "@shopper/api/runtime";
 import { generateKey } from "@shopper/core/licence";
 import { createPaystack } from "@shopper/core/payments/paystack";
-import { startPaystackFake } from "../../../tooling/paystack/server";
+import { startPaystackFake, signWebhook } from "../../../tooling/paystack/server";
+import { toPesewas, type Money } from "@shopper/money";
 import { sessionCookie } from "../portal/runtime";
 import { db, signup, secret } from "../onboarding/world";
 
@@ -55,5 +56,22 @@ export async function buyer(offer = "box") {
   expect(response.status, await response.clone().text()).toBe(200);
   const cookie = sessionCookie(response);
   const call = (path: string, body?: unknown) => request(path, body, cookie);
-  return { orgId: shop.id, call, open: () => call("/billing/licence/purchases", {}), options };
+  const pay = (reference: string, amount: Money) => {
+    const body = JSON.stringify({
+      event: "charge.success",
+      data: { reference, status: "success", amount: toPesewas(amount) },
+    });
+    return serveRuntime(
+      new Request(options.baseURL + "/webhooks/paystack", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-paystack-signature": signWebhook(paystack.secretKey, body),
+        },
+        body,
+      }),
+      options,
+    );
+  };
+  return { orgId: shop.id, call, open: () => call("/billing/licence/purchases", {}), options, pay };
 }

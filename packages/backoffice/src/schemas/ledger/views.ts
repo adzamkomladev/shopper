@@ -11,6 +11,7 @@ const source = v.picklist([
   "shift",
   "stock",
   "settlement",
+  "licence",
   "manual",
   "reversal",
 ]);

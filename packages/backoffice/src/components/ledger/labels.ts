@@ -17,6 +17,7 @@ export const SOURCE_LABELS: Record<JournalSource, string> = {
   shift: "Shift close",
   stock: "Stock",
   settlement: "Settlement",
+  licence: "Box licence",
   manual: "Manual",
   reversal: "Reversal",
 };

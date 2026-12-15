@@ -1,4 +1,4 @@
-export { invoiceAmount } from "./price";
+export { BOX_LICENCE, BOX_LICENCE_TERMS, BOX_SUPPORT_RENEWAL, invoiceAmount } from "./price";
 export { billingId, isReadOnly } from "./access";
 export { issueInvoice, payInvoice, invoiceView } from "./commands";
 export { deliverInvoiceEmail } from "./deliver";

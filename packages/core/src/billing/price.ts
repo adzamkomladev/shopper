@@ -24,3 +24,10 @@ export function invoiceAmount(registersPerStore: number[]) {
 
 /** The Online Orders add-on for an on-prem shop (v1.5): GHS 400 a month for each site with it on. */
 export const RELAY_ADDON = fromDecimal("400");
+
+/** One-time box licence including the first maintenance term. Zero blocks release. */
+export const BOX_LICENCE = fromDecimal("0");
+export const BOX_LICENCE_TERMS = { terminals: 5, maintenanceMonths: 12 } as const;
+
+/** One additional maintenance term, starting at the previous expiry. Zero blocks release. */
+export const BOX_SUPPORT_RENEWAL = fromDecimal("0");

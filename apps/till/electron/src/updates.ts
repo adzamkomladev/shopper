@@ -1,4 +1,5 @@
 import type { AppUpdater } from "electron-updater";
+import { buildInfo } from "@shopper/config";
 import type { UpdatePolicy, UpdateState } from "./types";
 
 type Updater = Pick<
@@ -23,7 +24,19 @@ export function createUpdates(
   updater: Updater,
   feed: string,
   report: (state: UpdateState) => void,
+  options = { manualOnly: buildInfo.tillManualOnly },
 ) {
+  // A Box handshake can supply a feed even when the build has no cloud URL.
+  if (options.manualOnly) {
+    updater.autoDownload = false;
+    updater.autoInstallOnAppQuit = false;
+    return {
+      policy: (_next: UpdatePolicy) => undefined,
+      install: () => false,
+      check: () => undefined,
+      stop: () => undefined,
+    };
+  }
   let policy: UpdatePolicy | undefined;
   let state: UpdateState = { state: "idle", version: null, percent: null };
   let url = "";

@@ -287,6 +287,14 @@ prebuild) and updates itself with electron-updater from an R2 feed.
 - **Signing.** Azure Trusted Signing. Secrets `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`;
   variables `AZURE_TRUSTED_SIGNING_ENDPOINT`, `_ACCOUNT`, `_PROFILE`, `_PUBLISHER`. `--sign` without all seven fails
   and names the missing ones.
+- **Private manual pilot.** For trusted pilot stores only, set `SHOPPER_MANUAL_PILOT_PUT` in `till-release`
+  to a short-lived presigned PUT for a fresh private object (`application/octet-stream`). Check
+  `SHOPPER_TILL_UPSTREAM`, then select `manual_pilot` in **Release till**. This produces an unsigned
+  x64 installer with both cloud and Box updates disabled (`SHOPPER_TILL_MANUAL_ONLY=1`). Compare the
+  downloaded file's SHA-256 with the run log, remove the PUT secret and share a private download with
+  the store. Send the hash separately. Before installation, check `(Get-FileHash .\Shopper-Setup-<version>-x64.exe
+  -Algorithm SHA256).Hash` in PowerShell. Windows may show an unknown publisher. Install the next
+  signed build manually; never promote the unsigned file or put it on either update feed.
 - **Channels.** Each org has `update_channel` (`stable` by default). Platform staff with `platform.tenant.update`
   move an org on the admin Tenants list. The till hears its channel in the sync handshake and follows that feed.
 - **Promotion.** Once the pilot shop has run a build, `vp run till:promote` copies pilot's current release to

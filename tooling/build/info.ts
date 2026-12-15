@@ -41,6 +41,7 @@ export const buildDefines = {
   ),
   // Empty turns the till's updater off, so dev and tests never phone home.
   TILL_UPDATE_URL: JSON.stringify(tillUpdateUrl),
+  TILL_MANUAL_ONLY: JSON.stringify(process.env.SHOPPER_TILL_MANUAL_ONLY === "1"),
   // The API a fresh install enrols with: the cloud API, or the shop's box for on-prem builds.
   TILL_UPSTREAM: JSON.stringify(process.env.SHOPPER_TILL_UPSTREAM ?? ""),
   // The licence issuer's Ed25519 public key (base64url): a box build without one enforces no licence.
@@ -60,6 +61,7 @@ export function buildTask(command: string) {
         "GITHUB_REPOSITORY",
         "BUILD_DATE",
         "SHOPPER_TILL_UPDATE_URL",
+        "SHOPPER_TILL_MANUAL_ONLY",
         "SHOPPER_TILL_DOWNLOAD_URL",
         "SHOPPER_TILL_UPSTREAM",
         "SHOPPER_SENTRY_DSN",

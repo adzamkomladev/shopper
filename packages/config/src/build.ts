@@ -7,6 +7,7 @@ declare const ARCHIVE_FORMAT: number;
 declare const TILL_DOWNLOAD_URL: string;
 declare const BOX_DOWNLOAD_BASE: string;
 declare const TILL_UPDATE_URL: string;
+declare const TILL_MANUAL_ONLY: boolean;
 declare const TILL_UPSTREAM: string;
 declare const SENTRY_DSN: string;
 declare const LICENCE_ISSUER: string;
@@ -22,6 +23,7 @@ export const buildInfo = Object.freeze({
   tillDownloadUrl: TILL_DOWNLOAD_URL,
   boxDownloadBase: BOX_DOWNLOAD_BASE,
   tillUpdateUrl: TILL_UPDATE_URL,
+  tillManualOnly: TILL_MANUAL_ONLY,
   tillUpstream: TILL_UPSTREAM,
   sentryDsn: SENTRY_DSN,
   licenceIssuer: LICENCE_ISSUER,

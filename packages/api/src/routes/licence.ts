@@ -1,4 +1,7 @@
 import { Hono } from "hono";
+import { installRenewal } from "@shopper/core/billing";
+import { commandContext } from "./stock/context";
+import { problem } from "../middleware/problem";
 import { and, eq } from "drizzle-orm";
 import { licencePurchase as p } from "@shopper/db-pg";
 import { licence as signedLicence } from "@shopper/core/licence";
@@ -48,6 +51,19 @@ export function licenceRoutes(options: ApiOptions) {
     });
   const box = options.licence;
   if (!box) return app;
+  app.onError(problem);
+  app.post(
+    "/licence/renewals",
+    requirePermission(options.authentication, "billing.manage"),
+    async (c) => {
+      if (!box.renew || !options.database) return c.json({ error: "Renewal unavailable" }, 503);
+      await installRenewal(options.database, commandContext(c.get("principal")), {
+        renew: box.renew,
+        value: await c.req.json().catch(() => null),
+      });
+      return c.json(await box.status());
+    },
+  );
   app.post(
     "/licence/checks",
     requirePermission(options.authentication, "billing.manage"),

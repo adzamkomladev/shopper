@@ -114,11 +114,8 @@ test("a valid licence shows its terms and no banner", async ({ page }, info) => 
   );
   await page.goto("/billing");
   await expect(page.getByRole("main")).toContainText("Perpetual licence");
+  await page.getByRole("button", { name: "Install renewal" }).click();
+  await expect(page.getByLabel("Paste licence.json")).toBeFocused();
   await expect(page.getByRole("status").filter({ hasText: "licence" })).toHaveCount(0);
-  await shoot(page, info, "licence-valid", {
-    sizes: [
-      [1440, 900],
-      [390, 844],
-    ],
-  });
+  await shoot(page, info, "licence-valid", { sizes: SIZES });
 });

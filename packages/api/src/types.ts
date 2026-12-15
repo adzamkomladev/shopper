@@ -162,6 +162,7 @@ export class BoxUpdateError extends Error {
 }
 
 export interface BoxLicence {
+  renew?(value: unknown): Promise<string | undefined>;
   /** Where the licence stands, with the request code Shopper issues a licence from. */
   status(): Promise<LicenceStatus & { request: string }>;
   /** A licence-signed check-in to the cloud; the confirmation it returns resets the 60-day ladder. */

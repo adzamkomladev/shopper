@@ -7,6 +7,18 @@ import { TILL_BODIES } from "./till";
  * What a request creates gets a fresh id of its own: A never ends up holding one of B's ids.
  */
 export const BODIES: Record<string, Body> = {
+  "POST /licence/renewals": (id) => ({
+    format: "lic/1",
+    id,
+    org: id,
+    site: "Sweep",
+    terminals: 5,
+    machine: "a".repeat(64),
+    key: "a".repeat(43),
+    issuedAt: new Date().toISOString(),
+    maintenanceUntil: "2027-01-01",
+    signature: "invalid",
+  }),
   "POST /billing/licence/purchases/:id/licence": () => ({
     request: Buffer.from(JSON.stringify({ machine: "a".repeat(64), key: "a".repeat(43) })).toString(
       "base64url",

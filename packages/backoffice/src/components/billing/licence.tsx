@@ -1,4 +1,5 @@
 import { CopyIcon, RefreshCwIcon } from "lucide-react";
+import { Renewal } from "./renew";
 import { toast } from "sonner";
 import { Badge } from "@shopper/ui/components/badge";
 import { Button } from "@shopper/ui/components/button";
@@ -62,6 +63,7 @@ export function LicenceCard({ licence }: { licence: LicenceView }) {
           </dl>
         )}
         {!terms && <RequestCode code={licence.request} />}
+        {terms && <Renewal />}
       </CardContent>
       {terms && (
         <CardFooter>

@@ -45,8 +45,32 @@ export function boxLicence(
     };
   }
 
+  async function renew(value: unknown) {
+    const current = await status();
+    const old = current.licence;
+    if (!old || current.reason === "machine") return undefined;
+    const updated = await licenceStatus({
+      issuer: options.issuer,
+      machine: old.machine,
+      licence: value,
+      now: new Date(),
+    });
+    const next = updated.licence;
+    if (
+      !next ||
+      next.id !== old.id ||
+      next.org !== old.org ||
+      next.machine !== old.machine ||
+      next.key !== old.key ||
+      next.maintenanceUntil <= old.maintenanceUntil
+    )
+      return undefined;
+    await writeFile(file("licence.json"), JSON.stringify(next, null, 2));
+    return next.id;
+  }
   return {
     status,
+    renew,
     async checkIn() {
       const current = await status();
       const server = environment.SHOPPER_LICENCE_URL;
@@ -62,24 +86,7 @@ export function boxLicence(
       if (!result.success)
         return { ...current, error: "The licence server returned an invalid response." };
       const reply = result.output;
-      if (reply.renewed) {
-        const updated = await licenceStatus({
-          issuer: options.issuer,
-          machine: current.licence.machine,
-          licence: reply.renewed,
-          now: new Date(),
-        });
-        const next = updated.licence;
-        if (
-          next &&
-          next.id === current.licence.id &&
-          next.org === current.licence.org &&
-          next.machine === current.licence.machine &&
-          next.key === current.licence.key &&
-          next.maintenanceUntil > current.licence.maintenanceUntil
-        )
-          await writeFile(file("licence.json"), JSON.stringify(next, null, 2));
-      }
+      if (reply.renewed) await renew(reply.renewed);
       await writeFile(file("confirmation.json"), JSON.stringify(reply));
       return status();
     },

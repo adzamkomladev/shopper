@@ -12,6 +12,19 @@ import type { RenewalParams } from "../schemas/base";
 
 // The shared workflow port permits hyphens, not colons.
 export const renewalId = (id: string, until: string) => `renewal-${id}-${until}`;
+export const installRenewal = defineCommand({
+  name: "billing.renewal.install",
+  async run(
+    _tx,
+    _ctx,
+    input: { renew: (value: unknown) => Promise<string | undefined>; value: unknown },
+  ) {
+    const licenceId = await input.renew(input.value);
+    if (!licenceId) throw new ManagementError("Paste a newer licence for this box.", 400);
+    return { licenceId };
+  },
+  audit: (_, result) => result,
+});
 
 export const recordRenewal = defineCommand({
   name: "billing.renewal.record",

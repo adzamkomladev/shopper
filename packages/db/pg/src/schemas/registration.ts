@@ -24,6 +24,9 @@ export const registrationRequest = pgTable(
       .generatedAlwaysAs(sql`id`),
     createdAt,
     updatedAt,
+    offer: text("offer", { enum: ["cloud", "box"] })
+      .notNull()
+      .default("cloud"),
     email: text("email").notNull(),
     name: text("name").notNull(),
     shopName: text("shop_name").notNull(),

@@ -63,20 +63,27 @@ export const completeRegistration = defineCommand({
     const [taken] = await tx.select({ id: org.id }).from(org).where(eq(org.slug, shopCode));
     if (taken) throw new AuthLinkError("Shop code is already in use", 409);
     try {
-      await provisionOrg(tx, context, { name: row.shopName, slug: shopCode, metadata: buildInfo });
+      await provisionOrg(tx, context, {
+        name: row.shopName,
+        slug: shopCode,
+        metadata: buildInfo,
+        mode: row.offer === "box" ? "relay" : undefined,
+      });
     } catch (error) {
       // A different registration can race on the same global shop code.
       if (isUniqueViolation(error)) throw new AuthLinkError("Shop code is already in use", 409);
       throw error;
     }
     // Cloud shops are billed monthly from a month after signup; the box never has a subscription.
-    const signup = new Date(input.now);
-    await tx.insert(subscription).values({
-      orgId: context.orgId,
-      billingDay: Math.min(signup.getUTCDate(), 28),
-      nextInvoiceOn: sql`(${signup.toISOString().slice(0, 10)}::date + interval '1 month')::date`,
-    });
-    await openOnboarding(tx, context.orgId);
+    if (row.offer === "cloud") {
+      const signup = new Date(input.now);
+      await tx.insert(subscription).values({
+        orgId: context.orgId,
+        billingDay: Math.min(signup.getUTCDate(), 28),
+        nextInvoiceOn: sql`(${signup.toISOString().slice(0, 10)}::date + interval '1 month')::date`,
+      });
+      await openOnboarding(tx, context.orgId);
+    }
     await createVerifiedOwner(tx, context, {
       name: row.name,
       email: row.email,

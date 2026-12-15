@@ -1,5 +1,6 @@
 import { invitationSearch } from "../../schemas/auth/public";
 import { link } from "../../schemas/auth/public";
+import { signupSearch } from "../../schemas/auth/onboarding";
 import { createRoute, lazyRouteComponent, redirect, type AnyRoute } from "@tanstack/react-router";
 import * as v from "valibot";
 import { routeStates } from "../../components/route/states";
@@ -25,6 +26,7 @@ export function publicAuthRoutes(rootRoute: AnyRoute) {
   const signupRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/signup",
+    validateSearch: signupSearch,
     beforeLoad: closeOnFixedBox,
     component: lazyRouteComponent(() => import("../../screens/auth/signup/screen"), "SignupScreen"),
     ...routeStates,

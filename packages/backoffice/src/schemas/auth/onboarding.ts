@@ -22,7 +22,10 @@ const shopCode = accepted(
 );
 const password = accepted(passwordSchema, "Use at least 12 characters");
 
+const offer = v.picklist(["cloud", "box"]);
+export const signupSearch = v.object({ offer: v.optional(v.fallback(offer, "cloud")) });
 export const signupSchema = v.object({
+  offer,
   name,
   email,
   shopName: accepted(personNameSchema, "Enter your shop's name"),

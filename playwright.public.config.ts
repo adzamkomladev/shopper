@@ -28,7 +28,7 @@ export default defineConfig({
     {
       name: "public",
       testMatch:
-        /(?:onboarding|setup\/\w+|public\/states|invitations\/(?:accept|states))\.spec\.ts/,
+        /(?:onboarding|signup\/\w+|setup\/\w+|public\/states|invitations\/(?:accept|states))\.spec\.ts/,
       use: { baseURL: portal, navigationTimeout: 60_000 },
     },
   ],

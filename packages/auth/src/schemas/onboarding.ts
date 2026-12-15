@@ -22,6 +22,7 @@ export const emailSchema = v.pipe(
 export const passwordSchema = v.pipe(v.string(), v.minLength(12), v.maxLength(128));
 export const linkTokenSchema = v.pipe(v.string(), v.minLength(1), v.maxLength(256));
 export const registrationStartSchema = v.strictObject({
+  offer: v.optional(v.picklist(["cloud", "box"]), "cloud"),
   name: personNameSchema,
   email: emailSchema,
   shopName: personNameSchema,

@@ -28,15 +28,19 @@ export function useBuy() {
     },
   });
 }
-export function useActivate(id: string) {
+export function useActivate(id: string, move: boolean) {
   const client = useQueryClient();
   return useMutation({
     gcTime: 0,
     mutationFn: (request: string) =>
-      apiFetch(`/billing/licence/purchases/${id}/licence`, licence, {
-        method: "POST",
-        body: { request },
-      }),
+      apiFetch(
+        move ? `/billing/licence/${id}/moves` : `/billing/licence/purchases/${id}/licence`,
+        licence,
+        {
+          method: "POST",
+          body: { request },
+        },
+      ),
     onSuccess: () => client.invalidateQueries({ queryKey: ["licence"] }),
   });
 }

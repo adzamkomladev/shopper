@@ -3,9 +3,21 @@ import { Label } from "@shopper/ui/components/label";
 import { Input } from "@shopper/ui/components/input";
 import { useOnline } from "@shopper/ui/hooks/use-online";
 import { useActivate } from "../../queries/licence/licence";
+import { focusOnMount } from "../../lib/focus";
+import { useState } from "react";
 
-export function Activate({ id }: { id: string }) {
-  const activate = useActivate(id);
+export function Move({ id }: { id: string }) {
+  const [open, setOpen] = useState(false);
+  return open ? (
+    <Activate id={id} cancel={() => setOpen(false)} />
+  ) : (
+    <Button id="move" variant="outline" aria-keyshortcuts="M" onClick={() => setOpen(true)}>
+      Move to a new box (M)
+    </Button>
+  );
+}
+export function Activate({ id, cancel }: { id: string; cancel?: () => void }) {
+  const activate = useActivate(id, !!cancel);
   const online = useOnline();
   return (
     <form
@@ -16,11 +28,21 @@ export function Activate({ id }: { id: string }) {
         if (typeof request === "string") activate.mutate(request.trim());
       }}
     >
-      <h2 className="text-lg font-semibold">Activate your box</h2>
-      <p>Install Shopper, then paste the code shown on the box’s Licence step.</p>
+      <h2 className="text-lg font-semibold">
+        {cancel ? "Move to a new box" : "Activate your box"}
+      </h2>
+      {cancel ? (
+        <p>
+          Paste the new box’s request code. Moving revokes the old licence and stops its Online
+          Orders. You’ll need support to move again within 30 days.
+        </p>
+      ) : (
+        <p>Install Shopper, then paste the code shown on the box’s Licence step.</p>
+      )}
       <Label htmlFor="request">Request code (A)</Label>
       <Input
         id="request"
+        ref={cancel ? focusOnMount : undefined}
         name="request"
         required
         maxLength={2048}
@@ -32,9 +54,22 @@ export function Activate({ id }: { id: string }) {
           {activate.error.message}
         </p>
       )}
-      <Button disabled={!online || activate.isPending}>
-        {activate.isPending ? "Activating…" : "Activate licence"}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={!online || activate.isPending}>
+          {cancel
+            ? activate.isPending
+              ? "Moving…"
+              : "Move licence"
+            : activate.isPending
+              ? "Activating…"
+              : "Activate licence"}
+        </Button>
+        {cancel && (
+          <Button type="button" variant="outline" disabled={activate.isPending} onClick={cancel}>
+            Cancel
+          </Button>
+        )}
+      </div>
     </form>
   );
 }

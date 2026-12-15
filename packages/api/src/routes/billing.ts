@@ -5,7 +5,12 @@ import { BOX_LICENCE, BOX_LICENCE_TERMS } from "@shopper/core/billing";
 import { buildInfo } from "@shopper/config";
 import * as v from "valibot";
 import { uuidV7Schema } from "@shopper/ports";
-import { activation, issuePurchasedLicence, PaymentRequired } from "@shopper/core/billing";
+import {
+  activation,
+  issuePurchasedLicence,
+  PaymentRequired,
+  moveLicence,
+} from "@shopper/core/billing";
 import { isReadOnly, readBilling, openLicencePurchase } from "@shopper/core/billing";
 import { commandContext } from "./stock/context";
 import { isRelayOrg } from "@shopper/core/relay";
@@ -60,6 +65,16 @@ export function billingRoutes(options: ApiOptions) {
       });
     });
     const issuer = options.licenceSigningKey;
+    app.post("/billing/licence/:id/moves", manage, async (c) => {
+      const id = v.parse(uuidV7Schema, c.req.param("id"));
+      const body = v.parse(activation, await c.req.json().catch(() => null));
+      const moved = await moveLicence(database, commandContext(c.get("principal")), {
+        ...body,
+        id,
+        issuer,
+      });
+      return c.json(moved.licence);
+    });
     app.post(
       "/billing/licence/purchases/:id/licence",
       requirePermission(options.authentication, "billing.manage"),

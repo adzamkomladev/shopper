@@ -6,6 +6,7 @@ export { readBilling } from "./queries";
 export { billingParams, invoiceCharge } from "./schemas/base";
 export type { BillingCheckout, BillingDeps } from "./types";
 export { runBilling } from "../workflows/billing";
+export { moveLicence, licenceMoved } from "./licence/move";
 export { runRenewal } from "../workflows/renewal";
 export { renewalParams } from "./schemas/base";
 export { renewalId, installRenewal } from "./licence/renew";

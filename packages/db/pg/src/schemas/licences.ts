@@ -10,7 +10,17 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
-import { tenant, moneyColumn } from "./base";
+import { tenant, moneyColumn, org } from "./base";
+
+export const licenceRevocation = pgTable("licence_revocation", {
+  licenceId: uuid("licence_id").primaryKey(),
+  orgId: uuid("org_id")
+    .notNull()
+    .references(() => org.id),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }).notNull(),
+  replacedBy: uuid("replaced_by").notNull().unique(),
+  reason: text("reason").notNull(),
+});
 
 export const licencePurchase = pgTable(
   "licence_purchase",

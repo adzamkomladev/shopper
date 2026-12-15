@@ -62,5 +62,20 @@ test("buy a Box, activate it, and save the signed licence again", async ({
     format: "lic/1",
     site: data.shopName,
   });
+  await page.keyboard.press("m");
+  await expect(input).toBeFocused();
+  await inspectSignup(page, info, "move");
+  const replacement = "c".repeat(64);
+  await input.fill(
+    Buffer.from(
+      JSON.stringify({ machine: replacement, key: (await generateKey()).publicKey }),
+    ).toString("base64url"),
+  );
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(input).toBeHidden();
+  const moved = page.waitForEvent("download");
+  await page.keyboard.press("d");
+  expect(JSON.parse(await readFile(await (await moved).path(), "utf8")).machine).toBe(replacement);
   expect(errors).toEqual([]);
 });

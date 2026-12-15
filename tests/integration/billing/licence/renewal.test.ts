@@ -2,13 +2,46 @@ import { afterEach, test, expect, vi } from "vite-plus/test";
 import { eq, and } from "drizzle-orm";
 import * as adapters from "@shopper/adapters-box";
 import { licencePurchase as p, workflowRun } from "@shopper/db-pg";
-import { BOX_SUPPORT_RENEWAL } from "@shopper/core/billing";
+import { BOX_SUPPORT_RENEWAL, renewalId } from "@shopper/core/billing";
 import { runWatchdog } from "@shopper/core/reports";
 import { licenceStatus } from "@shopper/core/licence";
-import { activeBox, issuer } from "../../../support/billing/licence";
+import { activeBox, issuer, code } from "../../../support/billing/licence";
 import { db, queue, mail, settle, DAY } from "../../../support/onboarding/world";
 
 afterEach(() => vi.useRealTimers());
+test("a checkout emailed before a move renews the replacement even before its watchdog run", async () => {
+  const { owner, licence } = await activeBox();
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+  vi.setSystemTime(Date.parse(licence.maintenanceUntil) - 30 * DAY);
+  const flow = adapters.boxRenewalFlows({
+    withDatabase: (fn) => fn(db),
+    queue,
+    appVersion: "test",
+    paystack: owner.options.paystack,
+  });
+  await flow.start(renewalId(licence.id, licence.maintenanceUntil), {
+    orgId: owner.orgId,
+    licenceId: licence.id,
+    maintenanceUntil: licence.maintenanceUntil,
+  });
+  await settle();
+  vi.useRealTimers();
+  const [row] = await db.select().from(p).where(eq(p.renewsLicenceId, licence.id));
+  const moved = await owner.call(`/billing/licence/${licence.id}/moves`, {
+    request: code("f".repeat(64), licence.key),
+  });
+  expect(moved.status).toBe(200);
+  const next = await moved.json();
+  const send = vi.fn(async () => {
+    throw new Error("No replacement workflow yet");
+  });
+  owner.options.renewal = { start: async () => {}, send };
+  expect((await owner.pay(row!.reference, BOX_SUPPORT_RENEWAL)).status).toBe(200);
+  expect(send).not.toHaveBeenCalled();
+  const updated = (await (await owner.call("/billing/licence")).json()).purchase.licence;
+  expect(updated.id).toBe(next.id);
+  expect(updated.maintenanceUntil > next.maintenanceUntil).toBe(true);
+});
 test.each([true, false])(
   "owners receive renewal reminders only while unpaid (pay early: %s)",
   async (early) => {

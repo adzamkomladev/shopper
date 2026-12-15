@@ -16,6 +16,7 @@ export function refuseRelayEdits(
     if (
       ["GET", "HEAD", "OPTIONS"].includes(c.req.method) ||
       /^\/api\/auth(?:\/|$)/.test(c.req.path) ||
+      /^\/billing\/licence\/[^/]+\/moves$/.test(c.req.path) ||
       /^\/billing\/licence\/purchases(?:\/[^/]+\/licence)?$/.test(c.req.path)
     )
       return next();

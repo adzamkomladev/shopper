@@ -81,6 +81,8 @@ export function boxLicence(
         { method: "POST", body: "{}" },
       );
       const response = await send(request).catch(() => undefined);
+      if (response?.status === 410)
+        return { ...current, error: "This licence was moved to another box." };
       if (!response?.ok) return { ...current, error: "The licence server could not be reached." };
       const result = v.safeParse(confirmationReply, await response.json().catch(() => null));
       if (!result.success)

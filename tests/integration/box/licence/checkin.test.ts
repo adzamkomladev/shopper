@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { boxLicence } from "@shopper/box";
 import { serveRuntime } from "@shopper/api/runtime";
 import { issueLicence } from "@shopper/core/licence";
-import { activeBox, issuer } from "../../../support/billing/licence";
+import { activeBox, issuer, code } from "../../../support/billing/licence";
 
 test("the box installs only a newer signed term from the cloud", async () => {
   const dir = await mkdtemp(join(tmpdir(), "checkin-"));
@@ -31,6 +31,14 @@ test("the box installs only a newer signed term from the cloud", async () => {
     });
     await writeFile(file, JSON.stringify(future));
     expect((await box.checkIn()).licence).toEqual(future);
+    expect(
+      (
+        await owner.call(`/billing/licence/${licence.id}/moves`, {
+          request: code("d".repeat(64), licence.key),
+        })
+      ).status,
+    ).toBe(200);
+    expect((await box.checkIn()).error).toBe("This licence was moved to another box.");
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

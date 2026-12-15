@@ -6,7 +6,7 @@ import { useOnline } from "@shopper/ui/hooks/use-online";
 import { formatDay } from "@shopper/utils";
 import { Gate, OfflineNote } from "../../components/register/states";
 import { BillingSkeleton } from "../../components/billing/states";
-import { Activate } from "../../components/licence/activate";
+import { Activate, Move } from "../../components/licence/activate";
 import { Buy } from "../../components/licence/buy";
 import { Downloads } from "../../components/licence/downloads";
 import { focusIfIdle } from "../../lib/focus";
@@ -17,6 +17,7 @@ export function LicenceScreen() {
     P: () => document.getElementById("pay")?.click(),
     A: () => document.getElementById("request")?.focus(),
     D: () => document.getElementById("download")?.click(),
+    M: () => document.getElementById("move")?.click(),
   });
   const online = useOnline();
   return (
@@ -52,7 +53,7 @@ function Account() {
               <p>
                 {licence.terminals} registers · Support until {formatDay(licence.maintenanceUntil)}
               </p>
-              <Button asChild>
+              <Button key={licence.id} asChild>
                 <a
                   id="download"
                   ref={focusIfIdle}
@@ -62,6 +63,7 @@ function Account() {
                   Download licence.json (D)
                 </a>
               </Button>
+              <Move key={`move-${licence.id}`} id={licence.id} />
             </>
           ) : (
             <Activate id={purchase.id} />

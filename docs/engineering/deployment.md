@@ -431,11 +431,17 @@ for old sales.
 
 ## Payments, billing and approvals (Day 23)
 
-Box sales (Day 55) require migrations 0056–0059, `SHOPPER_LICENCE_SIGNING_KEY`, Paystack and
+Box sales (Day 55) require migrations 0056–0060, `SHOPPER_LICENCE_SIGNING_KEY`, Paystack and
 the `RENEWAL` binding (`RenewalWorkflow` on edge, bound through edge on portal). The existing
 watchdog starts a run for each issued term. Its key is `renewal-<licenceId>-<maintenanceUntil>`
 because the shared workflow port disallows colons. Reminders use the notification queue and Maileroo.
 Set the public till alias with `SHOPPER_TILL_DOWNLOAD_URL` at build time.
+
+Owners move an issued licence under Downloads & licence. For another move within 30 days, a
+platform operator with `platform.tenant.update` can send the new box’s `{ "request": "…" }` to
+`POST /platform/licences/:licenceId/moves`. The owner downloads the replacement in the portal.
+The old licence loses relay access and receives HTTP 410 on check-in; the existing offline
+grace and read-only deadlines still apply.
 
 Apply `0031_payments`: the provider column and fee on `payment`, the webhook dedupe ledger `payment_event`,
 `payment_refund`, `settlement` and `settlement_line`, `approval_request`, `subscription` and `invoice`,

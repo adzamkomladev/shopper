@@ -35,7 +35,10 @@ async function budgetOf(request: Request, ip: string, orgId?: string) {
     return undefined;
   }
   if (request.method !== "POST") return undefined;
-  if (/^\/billing\/licence\/purchases\/[^/]+\/licence$/.test(path))
+  if (
+    /^\/billing\/licence\/purchases\/[^/]+\/licence$/.test(path) ||
+    /^\/(?:billing\/licence|platform\/licences)\/[^/]+\/moves$/.test(path)
+  )
     return budget("checkout", `${ip}:licence-sign`);
   if (/^\/shop\/[^/]+\/signin$/.test(path)) return budget("otp", `${ip}:shop-otp`);
   if (/^\/shop\/[^/]+\/orders$/.test(path)) return budget("checkout", `${ip}:checkout`);

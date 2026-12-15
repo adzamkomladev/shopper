@@ -6,6 +6,11 @@ import { TILL_BODIES } from "./till";
  * every reference it takes. Validation then lets the request through, so the tenant check is what has to refuse it.
  * What a request creates gets a fresh id of its own: A never ends up holding one of B's ids.
  */
+const activation = () => ({
+  request: Buffer.from(JSON.stringify({ machine: "a".repeat(64), key: "a".repeat(43) })).toString(
+    "base64url",
+  ),
+});
 export const BODIES: Record<string, Body> = {
   "POST /licence/renewals": (id) => ({
     format: "lic/1",
@@ -19,11 +24,9 @@ export const BODIES: Record<string, Body> = {
     maintenanceUntil: "2027-01-01",
     signature: "invalid",
   }),
-  "POST /billing/licence/purchases/:id/licence": () => ({
-    request: Buffer.from(JSON.stringify({ machine: "a".repeat(64), key: "a".repeat(43) })).toString(
-      "base64url",
-    ),
-  }),
+  "POST /billing/licence/:id/moves": activation,
+  "POST /platform/licences/:licenceId/moves": activation,
+  "POST /billing/licence/purchases/:id/licence": activation,
   "POST /billing/licence/purchases": () => ({}),
   "PATCH /catalogue/barcodes/mappings/:id": () => ({ decimals: 2 }),
   "PATCH /categories/:id": (id) => ({ name: "Sweep", parentId: id }),

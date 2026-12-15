@@ -14,7 +14,8 @@ import {
   recordPlatformDecision,
   setTenantChannel,
 } from "@shopper/core/platform";
-import { org } from "@shopper/db-pg";
+import { org, licencePurchase } from "@shopper/db-pg";
+import { activation, moveLicence } from "@shopper/core/billing";
 import { BlobUploadUnavailable, uuidV7Schema } from "@shopper/ports";
 import { queueStatus, tenantChannel } from "../schemas/platform";
 import { relayEnrolment, relayOnlineOrders } from "../schemas/relay";
@@ -131,6 +132,21 @@ export function platformRoutes(options: PlatformOptions) {
   if (signingKey) {
     const licenceId = (c: Context<ApiEnvironment>) =>
       v.parse(uuidV7Schema, c.req.param("licenceId"));
+    app.post("/platform/licences/:licenceId/moves", staff("platform.tenant.update"), async (c) => {
+      const id = licenceId(c);
+      const body = v.parse(activation, await c.req.json().catch(() => null));
+      const [target] = await database
+        .select({ orgId: licencePurchase.orgId })
+        .from(licencePurchase)
+        .where(eq(licencePurchase.licenceId, id));
+      if (!target) return c.json({ error: "Licence not found" }, 404);
+      const result = await moveLicence(
+        database,
+        { orgId: target.orgId, appVersion: buildInfo.version },
+        { ...body, id, issuer: signingKey, supportActorId: c.get("principal").userId },
+      );
+      return c.json({ licenceId: result.licence.id });
+    });
     app.use("/platform/relays", staff("platform.tenant.update"));
     app.use("/platform/relays/*", staff("platform.tenant.update"));
     app.post("/platform/relays", async (c) => {

@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { installRenewal } from "@shopper/core/billing";
+import { installRenewal, licenceMoved } from "@shopper/core/billing";
 import { commandContext } from "./stock/context";
 import { problem } from "../middleware/problem";
 import { and, eq } from "drizzle-orm";
@@ -26,6 +26,8 @@ export function licenceRoutes(options: ApiOptions) {
       });
       if (!licence) return c.json({ error: "Not a genuine licence check-in" }, 401);
       if (options.database) {
+        if (await licenceMoved(options.database, licence.org, licence.id))
+          return c.json({ error: "This licence was moved to another box." }, 410);
         const [row] = await options.database
           .select({ value: p.licence })
           .from(p)

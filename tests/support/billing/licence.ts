@@ -38,6 +38,7 @@ export async function buyer(offer = "box") {
     paystack: createPaystack(paystack),
     paystackSecret: paystack.secretKey,
     renewal: undefined as WorkflowLauncher | undefined,
+    platform: undefined as { orgSlug: string } | undefined,
   };
   const request = (path: string, body?: unknown, cookie = "") =>
     serveRuntime(

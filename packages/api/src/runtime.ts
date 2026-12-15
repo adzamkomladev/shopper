@@ -186,6 +186,7 @@ async function route(request: Request, options: RuntimeOptions): Promise<Respons
   return createApi({
     database: options.database,
     authentication: { ...authentication, resolvePrincipal },
+    paystack: options.paystack,
     devices,
     priceChange: options.priceChange,
     relayPublisher: options.relayPublisher,

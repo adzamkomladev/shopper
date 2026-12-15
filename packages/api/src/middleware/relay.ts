@@ -15,7 +15,8 @@ export function refuseRelayEdits(
   return async (c, next) => {
     if (
       ["GET", "HEAD", "OPTIONS"].includes(c.req.method) ||
-      /^\/api\/auth(?:\/|$)/.test(c.req.path)
+      /^\/api\/auth(?:\/|$)/.test(c.req.path) ||
+      c.req.path === "/billing/licence/purchases"
     )
       return next();
     const principal = await authentication?.resolvePrincipal(c.req.raw);

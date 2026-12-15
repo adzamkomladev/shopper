@@ -1,0 +1,20 @@
+CREATE TABLE IF NOT EXISTS "licence_purchase" (
+	"id" uuid PRIMARY KEY DEFAULT uuidv7() NOT NULL,
+	"org_id" uuid NOT NULL CONSTRAINT "licence_purchase_org_id_org_id_fk" REFERENCES "public"."org"("id"),
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"reference" text NOT NULL,
+	"amount" bigint NOT NULL,
+	"terminals" integer NOT NULL,
+	"maintenance_months" integer NOT NULL,
+	"status" text DEFAULT 'open' NOT NULL,
+	"checkout_url" text NOT NULL,
+	"paid_at" timestamp with time zone,
+	"licence_id" uuid,
+	"machine" text,
+	"licence" jsonb,
+	CONSTRAINT "licence_purchase_reference_unique" UNIQUE("reference"),
+	CONSTRAINT "licence_purchase_licence_id_unique" UNIQUE("licence_id"),
+	CONSTRAINT "purchase_amount" CHECK ("licence_purchase"."amount" >= 0 AND "licence_purchase"."amount" % 100 = 0),
+	CONSTRAINT "purchase_paid" CHECK ("licence_purchase"."status" IN ('open','paid') AND ("licence_purchase"."status" = 'paid') = ("licence_purchase"."paid_at" IS NOT NULL))
+);

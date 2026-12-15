@@ -72,6 +72,7 @@ export async function startTenants() {
     momoPayment: launcher,
     momoRefund: launcher,
     paystackSecret: "sk_test_tenant_sweep",
+    licenceSigningKey: "tenant-sweep",
   };
   const [a, b] = [await tenant("a"), await tenant("b")];
   const tillB = await fill(b);

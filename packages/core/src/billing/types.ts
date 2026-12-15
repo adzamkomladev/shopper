@@ -8,6 +8,7 @@ export type BillingCheckout = (input: {
   amount: Money;
   email: string;
   metadata: Record<string, string>;
+  callbackUrl?: string;
 }) => Promise<{ url: string }>;
 
 export type BillingDeps = {

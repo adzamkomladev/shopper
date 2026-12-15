@@ -7,6 +7,7 @@ import { TILL_BODIES } from "./till";
  * What a request creates gets a fresh id of its own: A never ends up holding one of B's ids.
  */
 export const BODIES: Record<string, Body> = {
+  "POST /billing/licence/purchases": () => ({}),
   "PATCH /catalogue/barcodes/mappings/:id": () => ({ decimals: 2 }),
   "PATCH /categories/:id": (id) => ({ name: "Sweep", parentId: id }),
   "PATCH /customers/:id": () => ({ name: "Sweep" }),

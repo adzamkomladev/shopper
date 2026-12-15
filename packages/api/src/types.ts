@@ -66,6 +66,7 @@ export interface StatementLinks {
 }
 
 export interface ApiOptions {
+  paystack?: ShopOptions["paystack"];
   authentication?: ApiAuthentication;
   shop?: Omit<ShopOptions, "database">;
   database?: ShopperDatabase;

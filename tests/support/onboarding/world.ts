@@ -72,9 +72,10 @@ export const service = () =>
   });
 
 /** Signs a shop up; `verify` and `complete` take it further, as the owner would from the emailed link. */
-export async function signup() {
+export async function signup(offer?: string) {
   const email = `${v7()}@example.com`;
   const started = await service().start({
+    offer,
     name: "Ama",
     email,
     shopName: "Ama Mart",

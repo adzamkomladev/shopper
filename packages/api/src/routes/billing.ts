@@ -1,5 +1,6 @@
 import { Hono } from "hono";
-import { isReadOnly, readBilling } from "@shopper/core/billing";
+import { isReadOnly, readBilling, openLicencePurchase } from "@shopper/core/billing";
+import { commandContext } from "./stock/context";
 import { isRelayOrg } from "@shopper/core/relay";
 import { leavingMove } from "@shopper/export";
 import { activeCloudMove } from "../middleware/moved";
@@ -15,6 +16,25 @@ import type { ApiEnvironment, ApiOptions } from "../types";
 export function billingRoutes(options: ApiOptions) {
   const app = new Hono<ApiEnvironment>();
   const database = options.database!;
+  if (options.licenceSigningKey) {
+    app.post(
+      "/billing/licence/purchases",
+      requirePermission(options.authentication, "billing.manage"),
+      async (c) => {
+        const principal = c.get("principal");
+        if (!(await isRelayOrg(database, principal.orgId)))
+          return c.json({ error: "Only Box accounts can buy a licence." }, 409);
+        if (!options.paystack || !options.baseURL)
+          return c.json({ error: "Checkout is unavailable." }, 503);
+        return c.json(
+          await openLicencePurchase(database, commandContext(principal), {
+            initialize: options.paystack.initialize,
+            baseURL: options.baseURL,
+          }),
+        );
+      },
+    );
+  }
   // Any member: the shell shows its read-only banner from this.
   app.get("/billing/status", async (c) => {
     const principal = await options.authentication?.resolvePrincipal(c.req.raw);

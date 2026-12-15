@@ -1,7 +1,9 @@
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import * as v from "valibot";
 import {
   generateKey,
+  confirmationReply,
   licenceStatus,
   publicKeyOf,
   signedRequest,
@@ -56,8 +58,29 @@ export function boxLicence(
       );
       const response = await send(request).catch(() => undefined);
       if (!response?.ok) return { ...current, error: "The licence server could not be reached." };
-      // Only the issuer can sign a confirmation, so whatever arrives is checked by the next status.
-      await writeFile(file("confirmation.json"), await response.text());
+      const result = v.safeParse(confirmationReply, await response.json().catch(() => null));
+      if (!result.success)
+        return { ...current, error: "The licence server returned an invalid response." };
+      const reply = result.output;
+      if (reply.renewed) {
+        const updated = await licenceStatus({
+          issuer: options.issuer,
+          machine: current.licence.machine,
+          licence: reply.renewed,
+          now: new Date(),
+        });
+        const next = updated.licence;
+        if (
+          next &&
+          next.id === current.licence.id &&
+          next.org === current.licence.org &&
+          next.machine === current.licence.machine &&
+          next.key === current.licence.key &&
+          next.maintenanceUntil > current.licence.maintenanceUntil
+        )
+          await writeFile(file("licence.json"), JSON.stringify(next, null, 2));
+      }
+      await writeFile(file("confirmation.json"), JSON.stringify(reply));
       return status();
     },
     async send(url, init) {

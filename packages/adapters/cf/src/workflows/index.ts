@@ -13,6 +13,7 @@ export { MomoRefundWorkflow } from "./refunds";
 export { SettlementWorkflow } from "./settlements";
 export { ApprovalWorkflow } from "./approvals";
 export { BillingWorkflow } from "./billing";
+export { RenewalWorkflow } from "./renewal";
 export { OnboardingWorkflow } from "./onboarding";
 export { KybWorkflow } from "./kyb";
 export { OnlineOrderWorkflow } from "./order";

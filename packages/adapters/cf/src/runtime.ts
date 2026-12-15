@@ -83,6 +83,7 @@ export async function cloudflareRuntime(
       env.SETTLEMENT && env.PAYSTACK_SECRET_KEY ? cloudflareLauncher(env.SETTLEMENT) : undefined,
     approvals: env.APPROVAL ? cloudflareLauncher(env.APPROVAL) : undefined,
     billing: env.BILLING ? cloudflareLauncher(env.BILLING) : undefined,
+    renewal: env.RENEWAL ? cloudflareLauncher(env.RENEWAL) : undefined,
     authFlows: env.AUTH_FLOWS ? cloudflareLauncher(env.AUTH_FLOWS) : undefined,
     onboarding: env.ONBOARDING_FLOWS ? cloudflareLauncher(env.ONBOARDING_FLOWS) : undefined,
     kyc:

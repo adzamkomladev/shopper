@@ -16,7 +16,9 @@ export const issuePurchasedLicence = defineCommand({
     const [row] = await tx
       .select()
       .from(purchase)
-      .where(and(eq(purchase.id, input.id), eq(purchase.orgId, ctx.orgId)));
+      .where(
+        and(eq(purchase.id, input.id), eq(purchase.orgId, ctx.orgId), eq(purchase.kind, "licence")),
+      );
     if (!row) throw new ManagementError("Purchase not found");
     if (!row.paidAt) throw new PaymentRequired("Pay for the licence before activating it.");
     if (!row.licence) return undefined;

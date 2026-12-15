@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { licencePurchase } from "@shopper/db-pg";
 import { BOX_LICENCE, BOX_LICENCE_TERMS } from "@shopper/core/billing";
 import { buildInfo } from "@shopper/config";
@@ -26,7 +26,12 @@ export function billingRoutes(options: ApiOptions) {
   if (options.licenceSigningKey) {
     const manage = requirePermission(options.authentication, "billing.manage");
     const purchase = async (orgId: string) =>
-      (await database.select().from(licencePurchase).where(eq(licencePurchase.orgId, orgId)))[0];
+      (
+        await database
+          .select()
+          .from(licencePurchase)
+          .where(and(eq(licencePurchase.orgId, orgId), eq(licencePurchase.kind, "licence")))
+      )[0];
     app.get("/billing/licence", manage, async (c) => {
       const orgId = c.get("principal").orgId;
       if (!(await isRelayOrg(database, orgId)))

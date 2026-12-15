@@ -1,4 +1,6 @@
-import { inArray, lte } from "drizzle-orm";
+import { inArray, lte, isNotNull, isNull, eq, and, sql } from "drizzle-orm";
+import { licencePurchase as p, workflowRun } from "@shopper/db-pg";
+import { renewalId } from "../billing/licence/renew";
 import { boxMove, org, store, subscription, type ShopperDatabase } from "@shopper/db-pg";
 import type { WorkflowLauncher } from "@shopper/ports";
 import { auditAnchorId } from "../audit/anchor";
@@ -24,12 +26,31 @@ export async function runWatchdog(
     storeDays: WorkflowLauncher;
     settlements?: WorkflowLauncher;
     billing?: WorkflowLauncher;
+    renewal?: WorkflowLauncher;
     /** The running build: given where relay orgs live (the cloud), their old finished orders are purged (Day 53). */
     appVersion?: string;
   },
   at: Date,
 ) {
   const today = at.toISOString().slice(0, 10);
+  if (deps.renewal) {
+    const until = sql<string>`${p.licence}->>'maintenanceUntil'`;
+    const terms = await deps.withDatabase((db) =>
+      db
+        .select({ orgId: p.orgId, licenceId: p.licenceId, maintenanceUntil: until })
+        .from(p)
+        .leftJoin(
+          workflowRun,
+          and(
+            eq(workflowRun.orgId, p.orgId),
+            eq(workflowRun.instanceId, sql`concat('renewal-',${p.licenceId},'-',${until})`),
+          ),
+        )
+        .where(and(isNotNull(p.licenceId), isNull(workflowRun.id))),
+    );
+    for (const term of terms)
+      await deps.renewal.start(renewalId(term.licenceId!, term.maintenanceUntil), term);
+  }
   const tomorrow = new Date(at.getTime() + DAY_MS).toISOString().slice(0, 10);
   const [all, everyStore, leaving] = await deps.withDatabase((db) =>
     Promise.all([

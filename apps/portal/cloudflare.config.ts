@@ -155,6 +155,11 @@ export default defineConfig(({ mode }) => {
           worker: edge,
           exportName: "BillingWorkflow",
         }),
+        RENEWAL: bindings.workflow({
+          name: workflow("renewal"),
+          worker: edge,
+          exportName: "RenewalWorkflow",
+        }),
         BROWSER: bindings.browser({}),
         SHOPPER_S3_BUCKET: bindings.text(`shopper-imports-${stage}`),
         SHOPPER_S3_RECEIPTS_BUCKET: bindings.text(`shopper-receipts-${stage}`),

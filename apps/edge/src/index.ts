@@ -16,6 +16,7 @@ export {
   SettlementWorkflow,
   ApprovalWorkflow,
   BillingWorkflow,
+  RenewalWorkflow,
   OnboardingWorkflow,
   KybWorkflow,
   OnlineOrderWorkflow,

@@ -7,6 +7,7 @@ import { startPaystackFake, signWebhook } from "../../../tooling/paystack/server
 import { toPesewas, type Money } from "@shopper/money";
 import { sessionCookie } from "../portal/runtime";
 import { db, signup, secret } from "../onboarding/world";
+import type { WorkflowLauncher } from "@shopper/ports";
 
 const cache = boxCache(":memory:");
 export const code = (machine: string, key: string) =>
@@ -36,6 +37,7 @@ export async function buyer(offer = "box") {
     licenceSigningKey: issuer.privateKey,
     paystack: createPaystack(paystack),
     paystackSecret: paystack.secretKey,
+    renewal: undefined as WorkflowLauncher | undefined,
   };
   const request = (path: string, body?: unknown, cookie = "") =>
     serveRuntime(
@@ -76,4 +78,17 @@ export async function buyer(offer = "box") {
     );
   };
   return { orgId: shop.id, call, open: () => call("/billing/licence/purchases", {}), options, pay };
+}
+
+export async function activeBox(request?: string) {
+  const owner = await buyer();
+  const row = await (await owner.open()).json();
+  expect((await owner.pay(row.reference, row.amount)).status).toBe(200);
+  const key = await generateKey();
+  const response = await owner.call(`/billing/licence/purchases/${row.id}/licence`, {
+    request: request ?? code("a".repeat(64), key.publicKey),
+  });
+  expect(response.status).toBe(200);
+  const licence = await response.json();
+  return { owner, licence, key, row };
 }

@@ -1,11 +1,26 @@
 import { sql } from "drizzle-orm";
-import { check, integer, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import {
+  check,
+  date,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { tenant, moneyColumn } from "./base";
 
 export const licencePurchase = pgTable(
   "licence_purchase",
   {
     ...tenant(),
+    kind: text("kind", { enum: ["licence", "renewal"] })
+      .notNull()
+      .default("licence"),
+    renewsLicenceId: uuid("renews_licence_id"),
+    renewsUntil: date("renews_until"),
     reference: text("reference").notNull(),
     amount: moneyColumn("amount").notNull(),
     terminals: integer("terminals").notNull(),
@@ -21,6 +36,11 @@ export const licencePurchase = pgTable(
   },
   (t) => [
     unique().on(t.reference),
+    unique().on(t.renewsLicenceId, t.renewsUntil),
+    check(
+      "purchase_kind",
+      sql`(${t.kind}='licence' AND ${t.renewsLicenceId} IS NULL AND ${t.renewsUntil} IS NULL) OR (${t.kind}='renewal' AND ${t.renewsLicenceId} IS NOT NULL AND ${t.renewsUntil} IS NOT NULL AND ${t.licenceId} IS NULL)`,
+    ),
     unique().on(t.licenceId),
     check("purchase_amount", sql`${t.amount} >= 0 AND ${t.amount} % 100 = 0`),
     check(

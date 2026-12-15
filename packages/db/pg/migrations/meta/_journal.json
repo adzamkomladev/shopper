@@ -414,6 +414,13 @@
       "when": 1797340043459,
       "tag": "0058_licence_ledger",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797342324916,
+      "tag": "0059_renewal",
+      "breakpoints": true
     }
   ]
 }

@@ -101,6 +101,7 @@ export interface ApiOptions {
   approvals?: WorkflowLauncher;
   /** Runs each billing period's dunning; a paid invoice wakes it to stop. */
   billing?: WorkflowLauncher;
+  renewal?: WorkflowLauncher;
   priceChange?: WorkflowLauncher;
   /** On a box: the Publisher to its relay org, woken by every catalogue write and the Online Orders switch. */
   relayPublisher?: WorkflowLauncher;
@@ -169,7 +170,7 @@ export interface BoxLicence {
   send(url: string, init: { method: string; body?: string | Uint8Array }): Promise<Response>;
 }
 
-export interface RuntimeOptions {
+export interface RuntimeOptions extends Pick<ApiOptions, "billing" | "renewal" | "paystack"> {
   database: ShopperDatabase;
   sequencer?: Sequencer;
   blobs?: Blobs;
@@ -192,7 +193,6 @@ export interface RuntimeOptions {
   hubtel?: ReturnType<typeof createHubtel>;
   settlements?: WorkflowLauncher;
   approvals?: WorkflowLauncher;
-  billing?: WorkflowLauncher;
   priceChange?: WorkflowLauncher;
   /** On a box: the Publisher to its relay org, woken by every catalogue write and the Online Orders switch. */
   relayPublisher?: WorkflowLauncher;
@@ -221,7 +221,6 @@ export interface RuntimeOptions {
   /** Starts each handed-over order's review workflow and wakes it with the shopper's review or a moderator's call. */
   orderReviews?: WorkflowLauncher;
   /** Paystack's client: opens the hosted checkout for card payments. */
-  paystack?: ShopOptions["paystack"];
   licence?: BoxLicence;
   updates?: BoxUpdates;
   licenceSigningKey?: string;

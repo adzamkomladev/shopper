@@ -72,6 +72,7 @@ export interface CloudflareRuntimeEnvironment extends AuthEnvironment, RateLimit
   SETTLEMENT?: Parameters<typeof cloudflareLauncher>[0];
   APPROVAL?: Parameters<typeof cloudflareLauncher>[0];
   BILLING?: Parameters<typeof cloudflareLauncher>[0];
+  RENEWAL?: Parameters<typeof cloudflareLauncher>[0];
   ONBOARDING_FLOWS?: Parameters<typeof cloudflareLauncher>[0];
   KYB_FLOWS?: Parameters<typeof cloudflareLoopLauncher>[0];
   ORDER_FLOWS?: Parameters<typeof cloudflareLauncher>[0];

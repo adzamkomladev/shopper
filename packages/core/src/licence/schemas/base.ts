@@ -26,6 +26,10 @@ export const confirmation = v.object({
   signature: v.string(),
 });
 export type Confirmation = v.InferOutput<typeof confirmation>;
+export const confirmationReply = v.object({
+  ...confirmation.entries,
+  renewed: v.optional(licence),
+});
 
 /** `reloc/1`: the cloud's word that a register now belongs at `upstream`, claimable once with `code`. */
 export const relocation = v.object({

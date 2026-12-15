@@ -1,4 +1,8 @@
 import { Hono } from "hono";
+import { and, eq } from "drizzle-orm";
+import { licencePurchase as p } from "@shopper/db-pg";
+import { licence as signedLicence } from "@shopper/core/licence";
+import * as v from "valibot";
 import { confirmLicence, publicKeyOf, verifySignedRequest } from "@shopper/core/licence";
 import { requirePermission } from "../middleware/require/permission";
 import type { ApiEnvironment, ApiOptions } from "../types";
@@ -18,6 +22,28 @@ export function licenceRoutes(options: ApiOptions) {
         now,
       });
       if (!licence) return c.json({ error: "Not a genuine licence check-in" }, 401);
+      if (options.database) {
+        const [row] = await options.database
+          .select({ value: p.licence })
+          .from(p)
+          .where(
+            and(
+              eq(p.orgId, licence.org),
+              eq(p.licenceId, licence.id),
+              eq(p.machine, licence.machine),
+            ),
+          );
+        const updated = row && v.parse(signedLicence, row.value);
+        if (
+          updated &&
+          updated.key === licence.key &&
+          updated.maintenanceUntil > licence.maintenanceUntil
+        )
+          return c.json({
+            ...(await confirmLicence(signingKey, licence.id, now)),
+            renewed: updated,
+          });
+      }
       return c.json(await confirmLicence(signingKey, licence.id, now));
     });
   const box = options.licence;

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { buildInfo } from "@shopper/config";
-import { payLicencePurchase } from "@shopper/core/billing";
+import { payLicencePurchase, renewalId } from "@shopper/core/billing";
 import { licencePurchase } from "@shopper/db-pg";
 import { toPesewas } from "@shopper/money";
 import type { invoiceWebhook } from "./invoices";
@@ -17,10 +17,21 @@ export async function licenceWebhook(
   if (!row) return undefined;
   if (charge.event !== "charge.success") return "ignored" as const;
   if (toPesewas(row.amount) !== charge.data.amount) return "mismatch" as const;
-  await payLicencePurchase(
+  const saved = await payLicencePurchase(
     options.database!,
     { orgId: row.orgId, appVersion: buildInfo.version },
-    { id: row.id, key: `charge.success:${row.reference}`, at: new Date() },
+    {
+      id: row.id,
+      key: `charge.success:${row.reference}`,
+      at: new Date(),
+      issuer: options.licenceSigningKey,
+    },
   );
+  if (saved.paid && row.renewsLicenceId)
+    await options.renewal?.send(
+      renewalId(row.renewsLicenceId, row.renewsUntil!),
+      "renewal.paid",
+      {},
+    );
   return "paid" as const;
 }

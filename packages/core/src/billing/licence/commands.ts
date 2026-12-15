@@ -3,6 +3,7 @@ import { v7 } from "uuid";
 import { defineCommand } from "@shopper/audit";
 import { licencePurchase, org, user, paymentEvent, ledgerAccount } from "@shopper/db-pg";
 import { postEntry, negate } from "../../ledger/post";
+import { extendSupport } from "./renew";
 import { ManagementError } from "../../management";
 import { BOX_LICENCE, BOX_LICENCE_TERMS } from "../price";
 import type { BillingCheckout } from "../types";
@@ -16,7 +17,7 @@ export const openLicencePurchase = defineCommand({
     const [existing] = await tx
       .select()
       .from(licencePurchase)
-      .where(eq(licencePurchase.orgId, ctx.orgId));
+      .where(and(eq(licencePurchase.orgId, ctx.orgId), eq(licencePurchase.kind, "licence")));
     return existing ? { output: existing } : undefined;
   },
   async run(tx, ctx, input: { initialize: BillingCheckout; baseURL: string }) {
@@ -48,7 +49,7 @@ export const openLicencePurchase = defineCommand({
   audit: (_, row) => ({ purchaseId: row.id, amount: row.amount }),
 });
 
-type Payment = { id: string; key: string; at: Date };
+type Payment = { id: string; key: string; at: Date; issuer?: string };
 export const payLicencePurchase = defineCommand({
   name: "billing.licence.paid",
   async replay(tx, ctx, input: Payment) {
@@ -77,6 +78,7 @@ export const payLicencePurchase = defineCommand({
       )
       .returning();
     if (!row) throw new ManagementError("Purchase not open", 409);
+    if (row.kind === "renewal") await extendSupport(tx, row, input.issuer, input.at);
     await tx.insert(paymentEvent).values({
       orgId: ctx.orgId,
       provider: "paystack",
@@ -99,7 +101,7 @@ export const payLicencePurchase = defineCommand({
       source: "licence",
       sourceId: row.id,
       occurredAt: input.at,
-      memo: "Box licence",
+      memo: row.kind === "licence" ? "Box licence" : "Box support renewal",
       lines: [
         { account: "receivables", amount: row.amount },
         { account: "licence_revenue", amount: negate(row.amount) },

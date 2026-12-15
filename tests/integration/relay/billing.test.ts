@@ -58,7 +58,7 @@ test("Online Orders cannot be switched on once support has ended; off always can
   expect((await addOn(renewed, false)).status).toBe(200);
 });
 
-test("the add-on starts a monthly subscription, invoiced GHS 400 per site with it on", async () => {
+test("the add-on starts a monthly subscription, invoiced GHS 400 plus VAT per active site", async () => {
   const osu = await cloud.box({ site: "Osu Mart" });
   expect((await enrol(osu, true)).status).toBe(201);
   const plan = await subscriptionOf(osu.licence.org);
@@ -90,10 +90,19 @@ test("the add-on starts a monthly subscription, invoiced GHS 400 per site with i
   ).toHaveLength(1);
   const both = await invoice(osu.licence.org, "2027-01-01");
   expect(both).toMatchObject({ status: "open", stores: 2, terminals: 0 });
-  expect(both.amount).toBe(fromDecimal("800"));
+  expect(both).toMatchObject({
+    net: fromDecimal("800"),
+    vat: fromDecimal("160"),
+    amount: fromDecimal("960"),
+  });
   // Only boxes with the add-on on, and not revoked, are billed.
   await asStaff(`/platform/relays/${tema.licence.id}/revoke`, "POST");
-  expect((await invoice(osu.licence.org, "2027-02-01")).amount).toBe(fromDecimal("400"));
+  expect(await invoice(osu.licence.org, "2027-01-01")).toEqual(both);
+  expect(await invoice(osu.licence.org, "2027-02-01")).toMatchObject({
+    net: fromDecimal("400"),
+    vat: fromDecimal("80"),
+    amount: fromDecimal("480"),
+  });
   // A month with the add-on off everywhere raises nothing to pay: void, so no checkout and no dunning, and the
   // period's run is complete in PostgreSQL rather than left waiting.
   await addOn(osu, false);
@@ -113,7 +122,7 @@ test("the add-on starts a monthly subscription, invoiced GHS 400 per site with i
     .where(eq(schema.invoice.orgId, osu.licence.org))
     .orderBy(schema.invoice.periodStart)
     .limit(1);
-  expect(raised).toMatchObject({ periodStart, status: "void", amount: 0 });
+  expect(raised).toMatchObject({ periodStart, status: "void", vat: 0, amount: 0 });
   const [run] = await db
     .select()
     .from(schema.workflowRun)

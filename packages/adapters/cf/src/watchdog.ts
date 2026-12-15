@@ -15,6 +15,7 @@ export async function cloudflareWatchdog(
     STORE_DAY: Parameters<typeof cloudflareLauncher>[0];
     SETTLEMENT?: Parameters<typeof cloudflareLauncher>[0];
     BILLING?: Parameters<typeof cloudflareLauncher>[0];
+    RENEWAL?: Parameters<typeof cloudflareLauncher>[0];
     PAYSTACK_SECRET_KEY?: string;
   },
 ) {
@@ -26,6 +27,7 @@ export async function cloudflareWatchdog(
       settlements:
         env.SETTLEMENT && env.PAYSTACK_SECRET_KEY ? cloudflareLauncher(env.SETTLEMENT) : undefined,
       billing: env.BILLING ? cloudflareLauncher(env.BILLING) : undefined,
+      renewal: env.RENEWAL ? cloudflareLauncher(env.RENEWAL) : undefined,
       appVersion: buildInfo.version,
     },
     new Date(controller.scheduledTime),

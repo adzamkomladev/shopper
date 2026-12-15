@@ -6,7 +6,7 @@ import type { ApiAuthentication, ApiEnvironment } from "../types";
 
 /**
  * A relay org (v1.5) is its on-prem box's projection: its cloud back office only reads, for every member and every
- * route but signing in. The box writes it through the relay; the catalogue lock in the database backs this up.
+ * route but signing in and managing its licence. The catalogue lock in the database backs this up.
  */
 export function refuseRelayEdits(
   db: ShopperDatabase,
@@ -15,7 +15,9 @@ export function refuseRelayEdits(
   return async (c, next) => {
     if (
       ["GET", "HEAD", "OPTIONS"].includes(c.req.method) ||
-      /^\/api\/auth(?:\/|$)/.test(c.req.path)
+      /^\/api\/auth(?:\/|$)/.test(c.req.path) ||
+      /^\/billing\/licence\/[^/]+\/moves$/.test(c.req.path) ||
+      /^\/billing\/licence\/purchases(?:\/[^/]+\/licence)?$/.test(c.req.path)
     )
       return next();
     const principal = await authentication?.resolvePrincipal(c.req.raw);

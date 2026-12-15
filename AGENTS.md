@@ -18,7 +18,7 @@ Read the doc for the area you are touching **before** you change it:
 | [platforms.md](docs/engineering/platforms.md)                       | Cloudflare or Rivet, ports, workflows, actors, queues        |
 | [deployment.md](docs/engineering/deployment.md)                     | Releases, versions, migrations, environments                 |
 | [developer-experience.md](docs/engineering/developer-experience.md) | Setup, commands, tooling, git, MCP servers                   |
-| [ai-workflow.md](docs/engineering/ai-workflow.md)                   | Planning, subagents, models, the Codex review loop           |
+| [ai-workflow.md](docs/engineering/ai-workflow.md)                   | Planning, subagents, models, the pre-merge review loop       |
 | [security.md](docs/engineering/security.md)                         | Auth, sessions, new routes, audit payloads, till storage     |
 | [migration.md](docs/engineering/migration.md)                       | Archive import, the box → cloud move, till relocation        |
 | [guides/](docs/guides)                                              | Changing a flow owners or support follow (keep guides true)  |
@@ -211,7 +211,7 @@ function requireConfig(input: unknown) {
 ## Definition of done
 
 Tests written first and green, `vp check` and `vp run guard` clean, the change reviewed with the
-`pre-merge-review` skill (Codex `gpt-6.2-sol`), UI verified in the real app with the `ui-verify` loop
+`pre-merge-review` skill (Claude Opus 5.5, medium effort), UI verified in the real app with the `ui-verify` loop
 (`playwright-cli`) against Figma and reported with its remaining issues, docs updated when a rule
 or contract changed, and the branch shipped: pushed once, PR opened, CI watched until green (fixed and
 pushed again when red), then merged.

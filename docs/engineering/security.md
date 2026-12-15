@@ -25,6 +25,12 @@ One `RateLimiter` port (`packages/ports/src/limits.ts`) with a fixed policy tabl
 - Better Auth's own limiter is off, so there is one mechanism.
 - Tests: `tests/integration/security/ratelimit.test.ts`, and conformance against both adapters.
 
+The cloud also spends a separate `checkout` budget per client IP for signing Box licences.
+Only `billing.manage` can buy or activate one. Those writes are exceptions to the relay's
+read-only back office. The purchase must belong to the signed-in org, and only the signed
+Paystack webhook can mark it paid. Activation records the licence id and machine hash in
+the audit chain, never the request code or signing material.
+
 ## Online order fulfilment (Day 34)
 
 - Staff routes: `GET /orders` and `GET /orders/:id` need `order.read`; every step (`accept`, `decline`, `start`, `ready`,
@@ -195,6 +201,17 @@ One `RateLimiter` port (`packages/ports/src/limits.ts`) with a fixed policy tabl
   `taxrules.json` must match its signed manifest byte for byte, or nothing is applied (`tests/integration/box/taxpack.test.ts`).
   The till feed (`/till/updates/<channel>/<file>`) serves only named files from the running slot's `till/` folder; a path is
   refused (`tests/integration/till/updates.test.ts`).
+
+### Docker box updates
+
+The updater's Docker socket grants **root access on the host**. Only this container mounts it.
+It has no network and runs no listener. Keep the Compose directory private: it controls the
+commands run on the Docker daemon and contains the database and application credentials.
+The box checks a bundle before requesting installation. The updater treats `apply.json` as
+untrusted: it checks the file name, release signature, version, maintenance and signed digest
+of a private copy of `image.tar` before `docker load`. It does not unpack arbitrary archive paths
+as root. A verified backup precedes replacement. It restores the previous tag and runs the same
+database rollback as the native installer if readiness or `doctor` fails.
 
 ## Data export (Day 41)
 

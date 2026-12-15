@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { fromBase64Url, publicKeyOf, sign } from "../../packages/core/src/licence/keys";
 import { sha256 } from "../../packages/utils/src/crypto";
 import { sealBox } from "../box/seal";
+import { stageDockerRelease } from "../docker/image";
 import { writeManifest } from "../release/sign";
 import { buildUpdate } from "./update";
 import pins from "./pins.json" with { type: "json" };
@@ -28,7 +29,7 @@ export async function buildInstaller(options: {
   /** Build defines for the box, such as `SHOPPER_LICENCE_ISSUER` (the release key is always set). */
   env?: Record<string, string>;
   /** Also writes an update bundle of the same box: `version` is what its manifest claims (default: this build's). */
-  update?: { out: string; version?: string };
+  update?: { out: string; version?: string; dockerDir?: string };
 }) {
   const work = await mkdtemp(join(tmpdir(), "shopper-installer-"));
   const payload = join(work, "payload");
@@ -40,11 +41,19 @@ export async function buildInstaller(options: {
     env: { ...options.env, SHOPPER_RELEASE_KEY: publicKeyOf(options.releaseKey) },
   });
   copyEngine(join(slot, "engine", "rivet-engine"));
-  await writeManifest(slot, options.releaseKey, { kind: "install" });
+  const install = await writeManifest(slot, options.releaseKey, { kind: "install" });
   if (options.update) {
     // Its own copy: the update's manifest is of another kind and version than the installed slot's.
     const copy = join(work, "update-slot");
     await cp(slot, copy, { recursive: true });
+    if (options.update.dockerDir) {
+      const image = await stageDockerRelease(
+        slot,
+        options.update.version ?? install.version,
+        options.update.dockerDir,
+      );
+      await cp(image, join(copy, "image.tar"));
+    }
     await buildUpdate({
       slot: copy,
       out: options.update.out,
@@ -163,12 +172,16 @@ if (import.meta.main) {
   const releaseKey = process.env.SHOPPER_RELEASE_SIGNING_KEY;
   if (!releaseKey) throw new Error("Set SHOPPER_RELEASE_SIGNING_KEY to the release private JWK");
   const update = flag("--update");
+  const dockerDir = flag("--docker");
+  if (dockerDir && !update) throw new Error("--docker requires --update");
   await buildInstaller({
     out: resolve(flag("--out") ?? join(root, "apps/box/dist/shopper-box-installer.run")),
     releaseKey,
     portal: resolve(
       flag("--portal") ?? join(root, "apps/portal/.cloudflare/output/v0/workers/default/assets"),
     ),
-    update: update ? { out: resolve(update) } : undefined,
+    update: update
+      ? { out: resolve(update), dockerDir: dockerDir && resolve(dockerDir) }
+      : undefined,
   });
 }

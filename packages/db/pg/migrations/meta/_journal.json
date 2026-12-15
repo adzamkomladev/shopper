@@ -393,6 +393,48 @@
       "when": 1796883406652,
       "tag": "0055_relay_box_site",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797339568572,
+      "tag": "0056_offer",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1797339903882,
+      "tag": "0057_licence_purchase",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797340043459,
+      "tag": "0058_licence_ledger",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797342324916,
+      "tag": "0059_renewal",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797343272208,
+      "tag": "0060_revocation",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797347206461,
+      "tag": "0061_billing_vat",
+      "breakpoints": true
     }
   ]
 }

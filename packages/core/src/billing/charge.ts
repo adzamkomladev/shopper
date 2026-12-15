@@ -32,7 +32,7 @@ export async function cloudCharge(tx: ShopperTransaction, orgId: string) {
   return {
     stores: counts.length,
     terminals: counts.reduce((sum, count) => sum + count.registers, 0),
-    amount: invoiceAmount(counts.map((count) => count.registers)),
+    net: invoiceAmount(counts.map((count) => count.registers)),
   };
 }
 
@@ -46,5 +46,5 @@ export async function relaySites(tx: ShopperTransaction, orgId: string) {
     .where(
       and(eq(relayBox.orgId, orgId), eq(relayBox.onlineOrders, true), isNull(relayBox.revokedAt)),
     );
-  return { stores: sites!.count, terminals: 0, amount: mulQty(RELAY_ADDON, sites!.count * 1000) };
+  return { stores: sites!.count, terminals: 0, net: mulQty(RELAY_ADDON, sites!.count * 1000) };
 }

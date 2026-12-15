@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-export type SmokeTarget = "edge" | "portal" | "admin" | "shop";
+export type SmokeTarget = "edge" | "portal" | "admin" | "shop" | "site";
 export interface SmokeOptions {
   attempts?: number;
   delayMs?: number;
@@ -66,6 +66,7 @@ async function check(target: SmokeTarget, baseUrl: string, version: string) {
     if (body.includes('"/@id/')) return "shell loads dev-server modules";
   };
   await get("/", shell);
+  if (target === "site") return failures;
   await get(target === "admin" ? "/kyb" : "/products", shell);
   await get("/api/health", (response, body) => {
     if (response.status !== 200) return `status ${response.status}`;
@@ -81,8 +82,10 @@ async function check(target: SmokeTarget, baseUrl: string, version: string) {
 
 if (import.meta.main) {
   const [target, baseUrl] = process.argv.slice(2);
-  if (!["edge", "portal", "admin", "shop"].includes(target ?? "") || !baseUrl)
-    throw new Error("Usage: tsx tooling/cloudflare/smoke.ts <edge|portal|admin|shop> <base-url>");
+  if (!["edge", "portal", "admin", "shop", "site"].includes(target ?? "") || !baseUrl)
+    throw new Error(
+      "Usage: tsx tooling/cloudflare/smoke.ts <edge|portal|admin|shop|site> <base-url>",
+    );
   const manifest = JSON.parse(
     readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
   ) as { version: string };

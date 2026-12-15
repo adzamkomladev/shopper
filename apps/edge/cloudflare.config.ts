@@ -39,6 +39,8 @@ export default defineConfig(({ mode }) => {
   const stage = mode === "staging" ? "staging" : mode === "prod" ? "production" : "dev";
   const name = `shopper-edge-${stage}`;
   const workflow = (flow: string) => `shopper-${flow}-${stage}`;
+  const bindWorkflow = (flow: string, exportName: string) =>
+    bindings.workflow({ name: workflow(flow), worker: name, exportName });
   const remoteInDev = stage === "dev" ? { dev: { remote: true } } : {};
   return {
     accountId,
@@ -191,14 +193,14 @@ export default defineConfig(({ mode }) => {
           worker: name,
           exportName: "OrderReviewWorkflow",
         }),
-        BILLING: bindings.workflow({
-          name: workflow("billing"),
-          worker: name,
-          exportName: "BillingWorkflow",
-        }),
+        BILLING: bindWorkflow("billing", "BillingWorkflow"),
+        RENEWAL: bindWorkflow("renewal", "RenewalWorkflow"),
         BROWSER: bindings.browser({}),
         SHOPPER_S3_BUCKET: bindings.text(`shopper-imports-${stage}`),
         SHOPPER_S3_RECEIPTS_BUCKET: bindings.text(`shopper-receipts-${stage}`),
+        SHOPPER_S3_RELEASES_BUCKET: bindings.text(
+          stage === "production" ? "shopper-releases" : `shopper-releases-${stage}`,
+        ),
         SHOPPER_S3_ENDPOINT: bindings.text(`https://${accountId}.r2.cloudflarestorage.com`),
         SHOPPER_S3_REGION: bindings.text("auto"),
         // The registered Arkesel sender ID (11 characters at most).
@@ -233,6 +235,7 @@ export default defineConfig(({ mode }) => {
         SettlementWorkflow: exports.workflow({ name: workflow("settlement") }),
         ApprovalWorkflow: exports.workflow({ name: workflow("approval") }),
         BillingWorkflow: exports.workflow({ name: workflow("billing") }),
+        RenewalWorkflow: exports.workflow({ name: workflow("renewal") }),
         OnboardingWorkflow: exports.workflow({ name: workflow("onboarding") }),
         KybWorkflow: exports.workflow({ name: workflow("kyb") }),
         OnlineOrderWorkflow: exports.workflow({ name: workflow("online-order") }),

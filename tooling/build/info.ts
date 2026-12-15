@@ -17,6 +17,9 @@ try {
 const tillUpdateUrl = process.env.SHOPPER_TILL_UPDATE_URL ?? "";
 export const buildDefines = {
   SHOPPER_VERSION: JSON.stringify(manifest.version),
+  BOX_DOWNLOAD_BASE: JSON.stringify(
+    `https://github.com/${process.env.GITHUB_REPOSITORY ?? "adzamkomladev/shopper"}/releases/download/v${manifest.version}`,
+  ),
   GIT_SHA: JSON.stringify(process.env.GITHUB_SHA ?? gitSha),
   BUILD_DATE: JSON.stringify(process.env.BUILD_DATE ?? new Date().toISOString()),
   SCHEMA_VERSION: String(
@@ -54,6 +57,7 @@ export function buildTask(command: string) {
     cache: {
       env: [
         "GITHUB_SHA",
+        "GITHUB_REPOSITORY",
         "BUILD_DATE",
         "SHOPPER_TILL_UPDATE_URL",
         "SHOPPER_TILL_DOWNLOAD_URL",

@@ -9,6 +9,11 @@ Only implemented uses are provisioned:
 | Catalogue imports | Private client uploads, short-lived PUT capability, bounded verified processing                 | Dedicated private imports bucket in R2/RustFS               |
 | Sync snapshots    | Private server-generated outputs, authenticated device reads                                    | Existing R2 binding or box generated-object store           |
 | Sale receipts     | Private till-rendered PDFs (`sale_receipt`, ≤ 1 MiB), device-authenticated PUT grant, no expiry | Dedicated private receipts bucket (`RECEIPTS`) in R2/RustFS |
+| Box releases      | `release_download`: paid relay accounts with `billing.manage`, 15-minute GET only               | Private `shopper-releases`, shared `v<version>/<file>` keys |
+
+The publisher owns release files. The portal signs only the six named files for its running version.
+Each grant records actor, org, version and file in the audit chain. Never record the bearer URL.
+Refresh Downloads & licence to obtain new links. The register installer remains on the public till feed.
 
 There are no product-image, export, backup or invoice buckets until an implemented use requires its own access/retention policy. Current assets are private; do not infer public access from a filename or content type. Public product assets will need an explicit policy and serving contract.
 

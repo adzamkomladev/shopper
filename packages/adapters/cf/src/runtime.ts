@@ -58,6 +58,7 @@ export async function cloudflareRuntime(
         receipts: env.RECEIPTS,
         objectStorage: s3(env, env.SHOPPER_S3_BUCKET),
         receiptsObjectStorage: s3(env, env.SHOPPER_S3_RECEIPTS_BUCKET),
+        releaseObjectStorage: s3(env, env.SHOPPER_S3_RELEASES_BUCKET),
       })
     ).blobs,
     renderer: env.BROWSER ? cloudflareRenderer(env.BROWSER) : undefined,
@@ -83,6 +84,7 @@ export async function cloudflareRuntime(
       env.SETTLEMENT && env.PAYSTACK_SECRET_KEY ? cloudflareLauncher(env.SETTLEMENT) : undefined,
     approvals: env.APPROVAL ? cloudflareLauncher(env.APPROVAL) : undefined,
     billing: env.BILLING ? cloudflareLauncher(env.BILLING) : undefined,
+    renewal: env.RENEWAL ? cloudflareLauncher(env.RENEWAL) : undefined,
     authFlows: env.AUTH_FLOWS ? cloudflareLauncher(env.AUTH_FLOWS) : undefined,
     onboarding: env.ONBOARDING_FLOWS ? cloudflareLauncher(env.ONBOARDING_FLOWS) : undefined,
     kyc:

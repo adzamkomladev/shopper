@@ -11,6 +11,7 @@ export { licenceFromRequest } from "./request";
 export { signedRequest, verifySignedRequest } from "./requests";
 export {
   confirmation,
+  confirmationReply,
   licence,
   relocation,
   type Confirmation,

@@ -3,11 +3,12 @@ import * as v from "valibot";
 import { DeviceError, type createDeviceService } from "@shopper/auth/devices";
 import { assertBranch, branchScope } from "../middleware/require/branches";
 import { requirePermission } from "../middleware/require/permission";
-import type { ApiAuthentication, ApiEnvironment } from "../types";
+import type { ApiAuthentication, ApiEnvironment, BoxLicence } from "../types";
 
 export function deviceRoutes(
   devices: ReturnType<typeof createDeviceService>,
   authentication: ApiAuthentication | undefined,
+  licence?: BoxLicence,
 ) {
   const app = new Hono<ApiEnvironment>();
   app.get("/devices", requirePermission(authentication, "device.read"), async (c) => {
@@ -44,9 +45,12 @@ export function deviceRoutes(
         assertBranch(principal!, target?.branchId ?? "");
       }
       try {
+        const status = operation === "enroll" ? await licence?.status() : undefined;
+        if (status && (status.state === "locked" || !status.licence))
+          return c.json({ error: "Activate or check in this box before adding a register." }, 402);
         const result =
           operation === "enroll"
-            ? await devices.enroll(data)
+            ? await devices.enroll(data, status?.licence?.terminals)
             : operation === "relocate"
               ? await devices.relocate(data)
               : operation === "login"

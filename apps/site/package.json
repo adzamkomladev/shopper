@@ -1,0 +1,27 @@
+{
+  "name": "@shopper/site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build:staging": "vp build --mode staging",
+    "deploy:staging": "vp build --mode staging && vpx ../../tooling/cloudflare/deploy.ts site --stage staging",
+    "build:production": "vp build --mode prod",
+    "deploy:production": "vp build --mode prod && vpx ../../tooling/cloudflare/deploy.ts site --stage production"
+  },
+  "dependencies": {
+    "@shopper/config": "workspace:*",
+    "@shopper/core": "workspace:*",
+    "@shopper/money": "workspace:*",
+    "@shopper/ui": "workspace:*",
+    "@tanstack/react-router": "1.170.41",
+    "@tanstack/react-start": "1.168.60",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "2.0.0-beta.v.1",
+    "cf": "1.0.0-beta.17"
+  }
+}

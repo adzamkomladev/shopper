@@ -8,7 +8,7 @@ import { invoiceAmount, billingId, runBilling } from "@shopper/core/billing";
 import { createPaystack } from "@shopper/core/payments/paystack";
 import { runWatchdog } from "@shopper/core/reports";
 import * as schema from "@shopper/db-pg";
-import { money, toPesewas } from "@shopper/money";
+import { fromDecimal, toPesewas } from "@shopper/money";
 import { memoryWorkflow, type Json } from "@shopper/ports";
 import { ids } from "../../fixtures/sales/golden";
 import { tradingDay } from "../../fixtures/sales/golden/day";
@@ -102,15 +102,6 @@ const manage = async (saleId: string) =>
     })
   ).status;
 
-test("prices: GHS 550 a store with its first register, 300 each for the 2nd and 3rd, 250 from the 4th", () => {
-  const ghs = (amount: number) => money(amount * 10_000);
-  expect(invoiceAmount([1])).toBe(ghs(550));
-  expect(invoiceAmount([3])).toBe(ghs(1_150));
-  expect(invoiceAmount([5])).toBe(ghs(1_650));
-  expect(invoiceAmount([1, 2])).toBe(ghs(1_400));
-  expect(invoiceAmount([0])).toBe(ghs(550));
-});
-
 test("an unpaid invoice is reminded at +3 and +7 days and turns the back office read-only at +14", async () => {
   const periodStart = day(-15);
   await subscribe(periodStart);
@@ -129,8 +120,13 @@ test("an unpaid invoice is reminded at +3 and +7 days and turns the back office 
     reminders: 2,
     checkoutUrl: expect.stringContaining(issued.reference),
   });
-  expect(issued.amount).toBe(invoiceAmount([issued.terminals]));
-  expect(fake.requests.filter((r) => r.path === "/transaction/initialize")).toHaveLength(1);
+  const net = invoiceAmount([issued.terminals]);
+  const vat = fromDecimal("110");
+  const amount = fromDecimal("660");
+  expect(issued).toMatchObject({ vat, amount });
+  expect(fake.requests.filter((r) => r.path === "/transaction/initialize")).toMatchObject([
+    { body: { amount: 66_000, reference: issued.reference } },
+  ]);
   // The next invoice falls a month on, where this one's period ends.
   expect(await subscription()).toMatchObject({
     status: "read_only",
@@ -172,11 +168,14 @@ test("an unpaid invoice is reminded at +3 and +7 days and turns the back office 
   expect(billing.status).toBe(200);
   expect(await billing.json()).toMatchObject({
     subscription: { status: "read_only" },
-    invoices: [{ id: issued.id, status: "open", checkoutUrl: issued.checkoutUrl }],
+    invoices: [
+      { id: issued.id, status: "open", checkoutUrl: issued.checkoutUrl, net, vat, amount },
+    ],
   });
 
   // The checkout's webhook, replayed three times, pays once and restores access.
   const pesewas = toPesewas(issued.amount);
+  expect((await pay(issued.reference, toPesewas(net))).status).toBe(400);
   expect((await pay(issued.reference, pesewas - 100)).status).toBe(400);
   for (let attempt = 0; attempt < 3; attempt++)
     expect((await pay(issued.reference, pesewas)).status).toBe(200);

@@ -1,6 +1,6 @@
 import { sha256 } from "@shopper/utils";
 import * as v from "valibot";
-import { and, eq, isNull, gt } from "drizzle-orm";
+import { and, eq, isNull, gt, sql } from "drizzle-orm";
 import { defineCommand } from "@shopper/audit";
 import {
   branch,
@@ -69,7 +69,7 @@ export const issue = defineCommand({
 });
 export const consume = defineCommand({
   name: "device.enrollment.consume",
-  async run(tx, c, input: v.InferOutput<typeof enrollmentInput>) {
+  async run(tx, c, input: v.InferOutput<typeof enrollmentInput> & { terminalLimit?: number }) {
     const now = new Date();
     const [tenant] = await tx.select({ id: org.id }).from(org).where(eq(org.id, c.orgId));
     if (!tenant) throw new DeviceError("Invalid enrollment", 401);
@@ -107,6 +107,17 @@ export const consume = defineCommand({
           },
         });
       return { error: "Invalid or expired enrollment code", status: 401 as const };
+    }
+    if (input.terminalLimit !== undefined) {
+      const [active] = await tx
+        .select({ registers: sql<number>`count(*)::int` })
+        .from(deviceCredential)
+        .where(and(eq(deviceCredential.orgId, c.orgId), isNull(deviceCredential.revokedAt)));
+      if (active!.registers >= input.terminalLimit)
+        throw new DeviceError(
+          "Register limit reached. Revoke an unused register or add a seat.",
+          409,
+        );
     }
     await tx
       .update(deviceEnrollment)

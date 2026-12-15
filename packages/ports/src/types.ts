@@ -23,6 +23,8 @@ export interface Blobs {
   createUpload(orgId: string, key: string, options: BlobUploadOptions): Promise<BlobUpload>;
   // A short-lived GET grant straight from object storage, so a browser reads the bytes without the API.
   createDownload(orgId: string, key: string, expiresInSeconds: number): Promise<string>;
+  // Shared publisher objects have no tenant prefix and never accept client uploads.
+  createReleaseDownload?(key: string, expiresInSeconds: number): Promise<string>;
   delete(orgId: string, key: string): Promise<void>;
   signedUrl(orgId: string, key: string, expiresInSeconds: number): Promise<string>;
 }

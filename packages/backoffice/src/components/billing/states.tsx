@@ -57,9 +57,11 @@ export function BillingSkeleton() {
           },
           { header: "Status", cell: <Skeleton className="h-5.5 w-16 rounded-full" /> },
           {
-            header: "Amount",
+            header: "Total",
             className: "text-right",
-            cell: <Skeleton className="ml-auto h-5 w-24" />,
+            cell: (
+              <CellLines lines={["ml-auto h-5 w-24", "ml-auto h-4 w-28", "ml-auto h-4 w-28"]} />
+            ),
           },
           { header: "", className: "text-right", cell: <Skeleton className="ml-auto h-7 w-24" /> },
         ]}

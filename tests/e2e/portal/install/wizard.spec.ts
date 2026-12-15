@@ -72,6 +72,8 @@ test("a box with a licence is set up in four steps, with the licence last", asyn
   await next(page);
 
   await expect(heading(page, "Licence")).toBeVisible();
+  await expect(page.getByText(/Downloads & licence/)).toBeVisible();
+  await expect(page.getByText(/support/i)).toHaveCount(0);
   await expect(page.getByText(request)).toBeVisible();
   await page.getByLabel("Licence").fill("not json");
   await next(page, "Install");

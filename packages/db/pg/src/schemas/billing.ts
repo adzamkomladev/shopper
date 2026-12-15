@@ -36,6 +36,9 @@ export const invoice = pgTable(
     stores: integer("stores").notNull(),
     terminals: integer("terminals").notNull(),
     amount: moneyColumn("amount").notNull(),
+    vat: moneyColumn("vat")
+      .notNull()
+      .default(sql`0`),
     status: text("status", { enum: invoiceStatuses }).notNull().default("open"),
     checkoutUrl: text("checkout_url"),
     reminders: integer("reminders").notNull().default(0),

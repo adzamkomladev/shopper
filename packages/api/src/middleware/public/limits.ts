@@ -2,7 +2,7 @@ import { ratePolicies, type RateLimiter, type RatePolicy } from "@shopper/ports"
 
 /**
  * Spends the request's budget on every key that applies; a spent key answers 429 with Retry-After.
- * Only unauthenticated entry points are budgeted; signed-in calls are bounded by their permissions.
+ * The signing route also spends a budget after signup.
  */
 export async function enforceRateLimit(
   request: Request,
@@ -35,6 +35,11 @@ async function budgetOf(request: Request, ip: string, orgId?: string) {
     return undefined;
   }
   if (request.method !== "POST") return undefined;
+  if (
+    /^\/billing\/licence\/purchases\/[^/]+\/licence$/.test(path) ||
+    /^\/(?:billing\/licence|platform\/licences)\/[^/]+\/moves$/.test(path)
+  )
+    return budget("checkout", `${ip}:licence-sign`);
   if (/^\/shop\/[^/]+\/signin$/.test(path)) return budget("otp", `${ip}:shop-otp`);
   if (/^\/shop\/[^/]+\/orders$/.test(path)) return budget("checkout", `${ip}:checkout`);
   // A payment code starts a provider request too, so it spends the same budget as paying.

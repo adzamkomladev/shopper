@@ -12,6 +12,7 @@ import { createAuth, seedAuthRoles } from "@shopper/auth";
 import { createDeviceService } from "@shopper/auth/devices";
 import { createProduct, saveCategory, saveSupplier, setPrice } from "@shopper/core/catalogue";
 import { createCustomer } from "@shopper/core/customers";
+import { generateKey } from "@shopper/core/licence";
 import { mutateManagement } from "@shopper/core/management";
 import { migrateDatabase } from "../../../tooling/database/migrate";
 import { provisionOrg, provisioningContext } from "../../../tooling/database/seed";
@@ -72,6 +73,7 @@ export async function startTenants() {
     momoPayment: launcher,
     momoRefund: launcher,
     paystackSecret: "sk_test_tenant_sweep",
+    licenceSigningKey: (await generateKey()).privateKey,
   };
   const [a, b] = [await tenant("a"), await tenant("b")];
   const tillB = await fill(b);

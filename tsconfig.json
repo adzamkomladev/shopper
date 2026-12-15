@@ -73,6 +73,7 @@
     {
       "path": "apps/shop"
     },
+    { "path": "apps/site" },
     {
       "path": "apps/till/ui"
     },

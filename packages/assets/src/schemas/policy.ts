@@ -7,6 +7,12 @@ export const MAX_KYB_BYTES = 5 * 1024 * 1024;
 export const MAX_PRODUCT_IMAGE_BYTES = 2 * 1024 * 1024;
 export const UPLOAD_SECONDS = 900;
 export const assetPolicy = {
+  release_download: {
+    bucket: "releases",
+    visibility: "private",
+    directUpload: false,
+    seconds: 900,
+  },
   catalogue_import: { bucket: "imports", visibility: "private", directUpload: true },
   sync_snapshot: { bucket: "snapshots", visibility: "private", directUpload: false },
   sale_receipt: { bucket: "receipts", visibility: "private", directUpload: true },

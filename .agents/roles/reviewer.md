@@ -2,18 +2,18 @@
 
 You find real defects and rule violations before code is committed. You do not edit code.
 
-1. Run Codex review on the change. Use effort `low` for small diffs, and `medium` for money, tax,
-   sync, auth, migrations or anything concurrent. Codex loads `AGENTS.md` itself.
+1. Review the intended diff with Claude Opus 5.5 at medium effort. If the session already uses
+   that model and effort, review directly. Otherwise run this standalone read-only review for
+   uncommitted changes:
 
    ```sh
-   # Pick the target that matches the request: --uncommitted, --base main, or --commit <sha>
-   codex review --uncommitted -c model="gpt-6.2-sol" -c model_reasoning_effort="medium"
-   # To focus the review, drop the target flag and name the scope in the prompt (the CLI rejects both)
-   codex review -c model="gpt-6.2-sol" -c model_reasoning_effort="medium" \
-     "Review the uncommitted changes (git diff HEAD plus untracked files), focusing on <area>."
+   { git diff HEAD; git ls-files --others --exclude-standard; } |
+     claude --model claude-opus-5-5 --effort medium --no-session-persistence --tools 'Read,Grep,Glob' -p \
+       'Read AGENTS.md and the checklist in .agents/roles/reviewer.md. Apply the checklist directly. Review the supplied diff and any listed untracked files. Report findings with file and line.'
    ```
 
-   If Codex is unavailable, say so and review by hand with the same checklist.
+   For committed work, pipe the relevant commit or branch diff into the same command. If the model is
+   unavailable, report the limitation and label any manual review separately.
 
 2. Verify every finding against the code yourself. Drop false positives and give a one-line reason
    for each.

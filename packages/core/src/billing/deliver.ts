@@ -6,6 +6,7 @@ import type { Delivery } from "@shopper/ports";
 import { formatDay } from "@shopper/utils";
 import type { StatementDeliveryDeps } from "../customers";
 import { renderEmail } from "../emails";
+import { invoiceView } from "./commands";
 import { invoiceMessage } from "./schemas/base";
 
 type Deps = Pick<StatementDeliveryDeps, "db" | "mail" | "baseUrl">;
@@ -25,11 +26,12 @@ export async function deliverInvoiceEmail(deps: Deps, delivery: Delivery) {
   if (!row || (row.invoice.status === "paid" && message.type !== "invoice.issued"))
     return await delivery.ack();
   const settings = `${deps.baseUrl.replace(/\/$/, "")}/settings/billing`;
-  const link = row.invoice.checkoutUrl ?? settings;
-  const amount = formatGHS(row.invoice.amount);
-  const period = `${formatDay(row.invoice.periodStart)} to ${formatDay(row.invoice.periodEnd)}`;
+  const bill = invoiceView(row.invoice);
+  const link = bill.checkoutUrl ?? settings;
+  const amount = formatGHS(bill.amount);
+  const period = `${formatDay(bill.periodStart)} to ${formatDay(bill.periodEnd)}`;
   const opening = {
-    "invoice.issued": `Your Shopper invoice for ${period} is ready: ${amount} for ${row.invoice.stores} store(s) and ${row.invoice.terminals} register(s).`,
+    "invoice.issued": `Your Shopper invoice for ${period} is ready: ${amount} for ${bill.stores} store(s) and ${bill.terminals} register(s).`,
     "invoice.reminder": `A reminder that your Shopper invoice for ${period}, ${amount}, is still unpaid.`,
     "invoice.read_only": `Your Shopper invoice for ${period}, ${amount}, is 14 days overdue, so the back office is now read-only. Your tills keep selling.`,
   }[message.type];
@@ -63,8 +65,10 @@ export async function deliverInvoiceEmail(deps: Deps, delivery: Delivery) {
           kind: "facts",
           rows: [
             { label: "Period", value: period },
-            { label: "Stores", value: String(row.invoice.stores) },
-            { label: "Registers", value: String(row.invoice.terminals) },
+            { label: "Stores", value: String(bill.stores) },
+            { label: "Registers", value: String(bill.terminals) },
+            { label: "Subtotal", value: formatGHS(bill.net) },
+            { label: "VAT", value: formatGHS(bill.vat) },
             { label: "Amount due", value: amount },
           ],
         },

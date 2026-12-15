@@ -1,15 +1,14 @@
 ---
 name: pre-merge-review
-description: Review Shopper changes before commit or PR using Codex (gpt-6.2-sol) plus a rules checklist, and the ui-reviewer for UI changes. Use before every commit, PR, or when the user asks for a review.
+description: Review Shopper changes before commit or PR using Claude Opus 5.5 at medium effort and a rules checklist. Use before every commit, PR, or when the user asks for a review.
 ---
 
 # Pre-merge review
 
 1. Run `vp check`, `vp run guard`, and `vp test --run`. Fix failures first; review a red build only
    if the user asks.
-2. Spawn the `reviewer` agent (or follow `.agents/roles/reviewer.md` inline). It runs
-   `codex review` on `gpt-6.2-sol` and verifies each finding.
-3. If any `.tsx`, CSS, or UI package changed, also spawn `ui-reviewer`. It runs the `ui-verify` loop
+2. Follow `.agents/roles/reviewer.md` inline or use the reviewer role when delegation is allowed.
+3. If any `.tsx`, CSS, or UI package changed, also follow the `ui-reviewer` role inline or delegate it when allowed. It runs the `ui-verify` loop
    with `playwright-cli` (Playwright MCP as fallback) and judges the result; a UI change without real
    screenshots at desktop, laptop, tablet, mobile and till sizes is not reviewed. If the caller
    (human or agent) cannot run a browser, say so and list what is unverified.

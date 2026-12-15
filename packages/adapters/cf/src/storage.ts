@@ -21,6 +21,7 @@ export async function cloudflareBlobs(
     receipts?: R2Bucket;
     objectStorage?: ObjectStorageOptions;
     receiptsObjectStorage?: ObjectStorageOptions;
+    releaseObjectStorage?: ObjectStorageOptions;
   },
 ) {
   const access = await blobUrlAccess(options);
@@ -40,6 +41,9 @@ export async function cloudflareBlobs(
     return { bucket: binding, key: scoped.replaceAll("/", ":") };
   };
   const blobs: Blobs = {
+    createReleaseDownload: options.releaseObjectStorage
+      ? objectStorage(options.releaseObjectStorage).createReleaseDownload
+      : undefined,
     async put(orgId, key, value) {
       const object = target(orgId, key);
       await object.bucket.put(object.key, new Uint8Array(value));

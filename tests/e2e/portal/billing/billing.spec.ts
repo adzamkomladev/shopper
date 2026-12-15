@@ -20,6 +20,10 @@ test("a read-only org sees the banner everywhere and pays the overdue invoice fr
   const invoices = page.getByRole("region", { name: "Invoices" });
   const overdue = invoices.getByRole("row").filter({ hasText: "INV-2026-10" });
   await expect(overdue).toContainText("Overdue");
+  await expect(page.getByRole("main")).toContainText("Prices exclude 20% VAT");
+  await expect(overdue).toContainText("GH₵ 6,720.00");
+  await expect(overdue).toContainText("VAT GH₵ 1,120.00");
+  await expect(overdue).toContainText("Net GH₵ 5,600.00");
   await expect(overdue.getByRole("link", { name: "Pay now" })).toHaveAttribute(
     "href",
     "https://checkout.paystack.com/inv-2026-10",

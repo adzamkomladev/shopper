@@ -86,7 +86,7 @@ test("in the last 30 days every page warns, and the licence says when it locks",
   await shoot(page, info, "licence-grace", { sizes: SIZES });
 });
 
-test("an unlicensed box shows the request code to send to Shopper", async ({ page }, info) => {
+test("an unlicensed box directs the owner to self-service activation", async ({ page }, info) => {
   await replay(page, "/billing/status", {
     readOnly: false,
     licence: { state: "locked", reason: "missing" },
@@ -96,6 +96,7 @@ test("an unlicensed box shows the request code to send to Shopper", async ({ pag
   await expect(heading(page, "Billing")).toBeVisible();
   const main = page.getByRole("main");
   await expect(main).toContainText("This box has no licence yet");
+  await expect(main).toContainText("Downloads & licence");
   await expect(main.getByLabel("Request code", { exact: true })).toHaveText(request);
   await expect(page.getByRole("button", { name: "Check in now" })).toHaveCount(0);
   await expect(page.getByRole("status").filter({ hasText: "no valid licence" })).toBeVisible();
@@ -114,11 +115,8 @@ test("a valid licence shows its terms and no banner", async ({ page }, info) => 
   );
   await page.goto("/billing");
   await expect(page.getByRole("main")).toContainText("Perpetual licence");
+  await page.getByRole("button", { name: "Install renewal" }).click();
+  await expect(page.getByLabel("Paste licence.json")).toBeFocused();
   await expect(page.getByRole("status").filter({ hasText: "licence" })).toHaveCount(0);
-  await shoot(page, info, "licence-valid", {
-    sizes: [
-      [1440, 900],
-      [390, 844],
-    ],
-  });
+  await shoot(page, info, "licence-valid", { sizes: SIZES });
 });

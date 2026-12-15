@@ -16,6 +16,7 @@ import type { PortalContext } from "@shopper/api/portal";
 import { buildInfo } from "@shopper/config";
 import { sql } from "drizzle-orm";
 import { createMaileroo } from "@shopper/auth";
+import { generateKey } from "@shopper/core/licence";
 import { sha256 } from "@shopper/utils";
 import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
@@ -73,9 +74,11 @@ const blobs = await boxBlobs(e2eRun.path(".shopper/portal/blobs", "portal/blobs"
   },
   // KYB scans and receipt PDFs live under receipts/; the run's one bucket keeps them too.
   receiptsObjectStorage: { ...rustfs, bucket: e2eRun.bucket },
+  releaseObjectStorage: { ...rustfs, bucket: e2eRun.bucket },
 });
 const archiveExports = boxArchiveExport({ database: database.db, blobs: blobs.blobs }).launcher;
 const kyb = await e2eKyb({ database: database.db, blobs: blobs.blobs, mail, baseUrl: baseURL });
+const licenceSigningKey = publicOnboarding ? (await generateKey()).privateKey : undefined;
 const server = await import(
   pathToFileURL(resolve(`${app}/${e2eRun.outDir}/server/server.js`)).href
 );
@@ -104,6 +107,9 @@ const portalRuntime = async (request: Request) => {
       clientIP,
       blobs: blobs.blobs,
       kyb: kyb.kyb,
+      paystack: kyb.paystack,
+      paystackSecret: kyb.paystackSecret,
+      licenceSigningKey,
       notifications: kyb.notifications,
       platform: platformOrg ? { orgSlug: platformOrg } : undefined,
     }),

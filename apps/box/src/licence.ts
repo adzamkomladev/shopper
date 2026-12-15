@@ -1,7 +1,9 @@
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import * as v from "valibot";
 import {
   generateKey,
+  confirmationReply,
   licenceStatus,
   publicKeyOf,
   signedRequest,
@@ -43,8 +45,32 @@ export function boxLicence(
     };
   }
 
+  async function renew(value: unknown) {
+    const current = await status();
+    const old = current.licence;
+    if (!old || current.reason === "machine") return undefined;
+    const updated = await licenceStatus({
+      issuer: options.issuer,
+      machine: old.machine,
+      licence: value,
+      now: new Date(),
+    });
+    const next = updated.licence;
+    if (
+      !next ||
+      next.id !== old.id ||
+      next.org !== old.org ||
+      next.machine !== old.machine ||
+      next.key !== old.key ||
+      next.maintenanceUntil <= old.maintenanceUntil
+    )
+      return undefined;
+    await writeFile(file("licence.json"), JSON.stringify(next, null, 2));
+    return next.id;
+  }
   return {
     status,
+    renew,
     async checkIn() {
       const current = await status();
       const server = environment.SHOPPER_LICENCE_URL;
@@ -55,9 +81,15 @@ export function boxLicence(
         { method: "POST", body: "{}" },
       );
       const response = await send(request).catch(() => undefined);
+      if (response?.status === 410)
+        return { ...current, error: "This licence was moved to another box." };
       if (!response?.ok) return { ...current, error: "The licence server could not be reached." };
-      // Only the issuer can sign a confirmation, so whatever arrives is checked by the next status.
-      await writeFile(file("confirmation.json"), await response.text());
+      const result = v.safeParse(confirmationReply, await response.json().catch(() => null));
+      if (!result.success)
+        return { ...current, error: "The licence server returned an invalid response." };
+      const reply = result.output;
+      if (reply.renewed) await renew(reply.renewed);
+      await writeFile(file("confirmation.json"), JSON.stringify(reply));
       return status();
     },
     async send(url, init) {

@@ -2,15 +2,16 @@ import { and, eq, lte, ne, sql } from "drizzle-orm";
 import { v7 } from "uuid";
 import { defineCommand, enqueueAfterCommit, type CommandContext } from "@shopper/audit";
 import { invoice, paymentEvent, subscription, type ShopperTransaction } from "@shopper/db-pg";
+import { sub } from "@shopper/money";
 import { orgOwners } from "../audit/anchor";
 import { READ_ONLY_AFTER_DAYS } from "./access";
 import { cloudCharge, relaySites } from "./charge";
+import { billingTotal } from "./price";
 
 type Invoice = typeof invoice.$inferSelect;
 
 /**
- * Raises the period's invoice for the org's stores and live registers, priced by `invoiceAmount`, and moves the
- * subscription's next invoice to where this period ends. A period already raised answers its invoice.
+ * Bill the subscription plus VAT once per period. Replays use the stored amounts, including pre-VAT invoices.
  */
 export const issueInvoice = defineCommand({
   name: "billing.invoice.issued",
@@ -21,6 +22,7 @@ export const issueInvoice = defineCommand({
       .where(and(eq(invoice.orgId, context.orgId), eq(invoice.periodStart, input.periodStart)));
     if (raised) return invoiceView(raised);
     const charge = (await relaySites(tx, context.orgId)) ?? (await cloudCharge(tx, context.orgId));
+    const total = billingTotal(charge.net);
     const [periodEnd] = (
       await tx.execute<{ day: string }>(
         sql`SELECT (${input.periodStart}::date + interval '1 month')::date::text AS day`,
@@ -35,9 +37,12 @@ export const issueInvoice = defineCommand({
         reference: id,
         periodStart: input.periodStart,
         periodEnd: periodEnd!.day,
-        ...charge,
+        stores: charge.stores,
+        terminals: charge.terminals,
+        vat: total.vat,
+        amount: total.amount,
         // Nothing to pay (an add-on switched off all month): raised void, so it is neither sent nor dunned.
-        status: charge.amount === 0 ? "void" : "open",
+        status: total.amount === 0 ? "void" : "open",
       })
       .returning();
     await tx
@@ -176,6 +181,8 @@ export function invoiceView(row: Invoice) {
     periodEnd: row.periodEnd,
     stores: row.stores,
     terminals: row.terminals,
+    net: sub(row.amount, row.vat),
+    vat: row.vat,
     amount: row.amount,
     status: row.status,
     checkoutUrl: row.checkoutUrl,

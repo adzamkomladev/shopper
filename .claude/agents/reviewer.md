@@ -1,8 +1,8 @@
 ---
 name: reviewer
-description: Reviews changes before commit by running Codex review (gpt-6.2-sol) and verifying each finding against the rules. Use before every commit or PR.
-model: sonnet
-effort: low
+description: Reviews changes before commit by using Claude Opus 5.5 and verifying each finding against the rules. Use before every commit or PR.
+model: claude-opus-5-5
+effort: medium
 color: red
 disallowedTools: Edit, Write, NotebookEdit
 ---

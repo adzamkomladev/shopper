@@ -1,6 +1,5 @@
 name: Release box
-# The signed box installer and update bundle for a release tag, kept as this run's artifact. Smoke-test the bundle on the
-# staging box, then publish the same bytes to the tag's GitHub release (docs/engineering/deployment.md, "Box release").
+# Stage the installer, signed update and Compose downloads together. No public image registry.
 on:
   # Run it from the release tag ("Use workflow from": v1.5.2): the code that holds the signing key is the tagged code.
   workflow_dispatch:
@@ -26,6 +25,7 @@ jobs:
           test -n "$SHOPPER_LICENCE_ISSUER"
           test "$TAG" = "v$(jq -r .version package.json)"
       - uses: ./.github/actions/setup
+      - run: SHOPPER_RELEASE=1 vp test --run tests/integration/billing/licence/prices.test.ts --maxWorkers=2
       - run: vp build
         working-directory: apps/portal
       # Only the step that signs sees the private key.
@@ -34,12 +34,15 @@ jobs:
         run: |
           test -n "$SHOPPER_RELEASE_SIGNING_KEY"
           vp run box:installer -- --out "apps/box/dist/shopper-box-installer-${TAG#v}.run" \
-            --update "apps/box/dist/shopper-box-update-${TAG#v}.tgz"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: shopper-box-${{ github.ref_name }}
-          path: |
-            apps/box/dist/shopper-box-installer-*.run
-            apps/box/dist/shopper-box-update-*.tgz
-          retention-days: 90
-          compression-level: 0
+            --update "apps/box/dist/shopper-box-update-${TAG#v}.tgz" --docker apps/box/dist
+          test -s "apps/box/dist/shopper-box-image-${TAG#v}.tar"
+          test -s apps/box/dist/compose.yml
+          test -s apps/box/dist/.env.example
+          test -s apps/box/dist/init.sh
+      - name: Publish private downloads
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          R2_PARENT_KEY_ID: ${{ secrets.R2_PARENT_KEY_ID }}
+          CF_SEND_TELEMETRY: "false"
+        run: bash tooling/cloudflare/releases.sh

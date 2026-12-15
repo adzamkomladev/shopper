@@ -13,6 +13,7 @@ import { deliverStoreDayReminder, deliverStoreDaySummary } from "../reports/day/
 import { deliverApprovalRequest } from "../approvals/deliver";
 import { deliverReceiptEmail } from "../receipts/email/deliver";
 import { deliverInvoiceEmail } from "../billing/deliver";
+import { deliverRenewal } from "../billing/licence/deliver";
 import { deliverOnboardingEvent, deliverOnboardingNudge } from "../onboarding/deliver";
 import { deliverKybNotice } from "../kyb/deliver";
 import { deliverShopCode } from "../shop/deliver";
@@ -31,6 +32,8 @@ export type { NotificationDeps } from "./types";
  */
 export async function deliverNotification(deps: NotificationDeps, delivery: Delivery) {
   switch (delivery.message.type) {
+    case "renewal.reminder":
+      return await deliverRenewal(deps, delivery);
     case "stock.low":
     case "stock.negative":
       if (!deps.sms) return await delivery.retry();

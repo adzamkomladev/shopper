@@ -23,6 +23,7 @@ export const journalSources = [
   "shift",
   "stock",
   "settlement",
+  "licence",
   "manual",
   "reversal",
 ] as const;
@@ -56,7 +57,7 @@ export const journalEntry = pgTable(
     foreignKey({ columns: [t.orgId, t.reversesId], foreignColumns: [t.orgId, t.id] }),
     check(
       "journal_entry_source_kind",
-      sql`${t.source} IN ('sale', 'refund', 'order', 'credit', 'loyalty', 'shift', 'stock', 'settlement', 'manual', 'reversal')`,
+      sql`${t.source} IN ('sale', 'refund', 'order', 'credit', 'loyalty', 'shift', 'stock', 'settlement', 'licence', 'manual', 'reversal')`,
     ),
     check(
       "journal_entry_reversal",

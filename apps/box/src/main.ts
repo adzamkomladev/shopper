@@ -2,6 +2,7 @@ import { websocket } from "hono/bun";
 import { buildInfo } from "@shopper/config";
 import { runBackup } from "./cli/backup";
 import { runDoctor } from "./cli/doctor";
+import { runUpdater } from "./cli/updater";
 import { migrateBox } from "./boot";
 import { embeddedPack } from "./pack";
 import { verifyRelease } from "./release";
@@ -35,6 +36,7 @@ async function main() {
     );
   if (process.argv[2] === "doctor") return runDoctor(process.env).then(() => process.exit(0));
   await verifyRelease(process.env, buildInfo.releaseKey);
+  if (process.argv[2] === "updater") return runUpdater();
   const pack = await embeddedPack();
   if (pack && process.env.DATABASE_URL) await migrateBox(process.env.DATABASE_URL, pack);
   Bun.serve(boxServer(websocket, pack).config);

@@ -4,9 +4,10 @@ import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { v7 } from "uuid";
 import { boxCache, boxRateLimiter } from "@shopper/adapters-box";
 import { serveRuntime } from "@shopper/api/runtime";
-import { billingId } from "@shopper/core/billing";
+import { billingId, deliverInvoiceEmail, invoiceAmount, issueInvoice } from "@shopper/core/billing";
+import { billingTotal } from "@shopper/core/billing/price";
 import * as schema from "@shopper/db-pg";
-import { money, toPesewas } from "@shopper/money";
+import { fromDecimal, money, toPesewas } from "@shopper/money";
 import { goldenWorld } from "../../support/sales/golden/setup";
 import { ids } from "../../support/till/sales";
 import { baseURL, secret } from "../../support/api/portal";
@@ -20,6 +21,48 @@ beforeAll(async () => {
 }, 300_000);
 afterAll(async () => world?.local.close());
 
+test("the register ladder is net; four stores with four registers cost GHS 6,720 with VAT", () => {
+  expect(invoiceAmount([1])).toBe(fromDecimal("550"));
+  expect(invoiceAmount([3])).toBe(fromDecimal("1150"));
+  expect(invoiceAmount([5])).toBe(fromDecimal("1650"));
+  expect(invoiceAmount([1, 2])).toBe(fromDecimal("1400"));
+  expect(invoiceAmount([0])).toBe(fromDecimal("550"));
+  expect(billingTotal(invoiceAmount([4, 4, 4, 4]))).toEqual({
+    net: fromDecimal("5600"),
+    vat: fromDecimal("1120"),
+    amount: fromDecimal("6720"),
+  });
+});
+
+test("the invoice email shows the net, VAT and gross amount due", async () => {
+  const invoice = await issueInvoice(world.db, world.command, { periodStart: "2026-03-01" });
+  const sent: string[] = [];
+  await deliverInvoiceEmail(
+    {
+      db: world.db,
+      baseUrl: baseURL,
+      mail: async (email) => {
+        sent.push(email.plain);
+        return "sent";
+      },
+    },
+    {
+      message: {
+        id: v7(),
+        orgId: ids.org,
+        v: 1,
+        sequence: "0",
+        type: "invoice.issued",
+        payload: { invoiceId: invoice.id, userId: ids.cashier },
+      },
+      attempts: 1,
+      ack: async () => {},
+      retry: async () => {},
+    },
+  );
+  expect(sent[0]).toContain("Subtotal: GH₵ 550.00\nVAT: GH₵ 110.00\nAmount due: GH₵ 660.00");
+});
+
 test("an invoice paid through the runtime's webhook sends invoice.paid to its period's workflow", async () => {
   const periodStart = "2026-01-01";
   const id = v7();
@@ -32,6 +75,13 @@ test("an invoice paid through the runtime's webhook sends invoice.paid to its pe
     periodEnd: "2026-02-01",
     stores: 1,
     terminals: 1,
+    amount,
+  });
+  // A pre-VAT invoice keeps its original checkout amount even when issuance is replayed.
+  expect(await issueInvoice(world.db, world.command, { periodStart })).toMatchObject({
+    id,
+    net: amount,
+    vat: 0,
     amount,
   });
   const sent: [string, string][] = [];

@@ -49,10 +49,13 @@ export function createBackofficeRoutes(
     // The front door: an owner still setting up the shop starts in the wizard, everyone else on the products.
     beforeLoad: async ({ context }: { context: BackofficeContext }) => {
       await requireSession(context.queryClient);
-      const [progress, held] = await Promise.all([
-        context.queryClient.fetchQuery(setupQuery()),
+      const [status, held] = await Promise.all([
+        context.queryClient.ensureQueryData(billingStatusQuery()),
         context.queryClient.ensureQueryData(permissionsQuery()),
       ]);
+      if (status.relay)
+        throw redirect({ to: held.includes("billing.manage") ? "/billing/licence" : "/products" });
+      const progress = await context.queryClient.fetchQuery(setupQuery());
       throw redirect({ to: startsInSetup(progress, held) ? "/setup" : "/products" });
     },
   });

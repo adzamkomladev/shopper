@@ -2,6 +2,7 @@ import { beforeAll, expect, test } from "vite-plus/test";
 import { createDeviceService } from "@shopper/auth/devices";
 import { deviceListResponse } from "@shopper/auth/schemas";
 import { createApi } from "@shopper/api";
+import { generateKey, issueLicence } from "@shopper/core/licence";
 import * as v from "valibot";
 import {
   api,
@@ -116,4 +117,32 @@ test("device list is permission checked, tenant scoped, redacted, and reports re
   expect(JSON.stringify(rows)).not.toContain(first.enrollment.code);
   expect(JSON.stringify(rows)).not.toContain("pinHash");
   expect(JSON.stringify(rows)).not.toContain("tokenHash");
+
+  const licence = await issueLicence((await generateKey()).privateKey, {
+    id: context.orgId,
+    org: context.orgId,
+    site: "Test",
+    machine: "a".repeat(64),
+    key: (await generateKey()).publicKey,
+    terminals: 1,
+    issuedAt: new Date().toISOString(),
+    maintenanceUntil: "2025-01-01",
+  });
+  const status = async () => ({ state: "valid" as const, licence, request: "" });
+  const box = createApi({
+    database: db,
+    authentication: auth,
+    devices: createDeviceService(db, deviceCache.cache, context.appVersion, context.orgId),
+    licence: { status, checkIn: status, send: async () => new Response() },
+  });
+  const blocked = await enroll(api, box, context.orgId, owner, "Over seat limit");
+  expect(blocked.response.status).toBe(409);
+  expect(
+    (
+      await request(box, owner, "/devices/revoke", "POST", {
+        deviceId: firstCreated.deviceId,
+      })
+    ).status,
+  ).toBe(200);
+  expect((await enroll(api, box, context.orgId, owner, "Replacement")).response.status).toBe(201);
 });

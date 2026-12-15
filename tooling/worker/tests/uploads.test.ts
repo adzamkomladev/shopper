@@ -3,15 +3,31 @@ import { afterAll, expect, test } from "vite-plus/test";
 import { v7 } from "uuid";
 import { cloudflareBlobs } from "@shopper/adapters-cf";
 import { objectStorage } from "@shopper/ports";
-import { receiptUploadConformance, uploadConformance } from "@shopper/conformance";
-import { dropBucket, rustfs, testBucket } from "@shopper/tests/support/assets/rustfs";
+import {
+  receiptUploadConformance,
+  releaseConformance,
+  uploadConformance,
+} from "@shopper/conformance";
+import { dropBucket, rustfs, seedRelease, testBucket } from "@shopper/tests/support/assets/rustfs";
 
 // This file's own RustFS buckets, dropped after it, so parallel runs never share objects.
 const importsBucket = testBucket();
 const receiptsBucket = testBucket();
+const releases = testBucket();
+releaseConformance("workerd R2 signer", test, async (now) => {
+  const bucket = await releases;
+  await seedRelease(bucket, "vtest/compose.yml");
+  return (
+    await cloudflareBlobs((env as { BLOBS: R2Bucket }).BLOBS, {
+      baseUrl: "https://shopper.test/blobs",
+      secret: new Uint8Array(32),
+      releaseObjectStorage: { ...rustfs, bucket, now },
+    })
+  ).blobs;
+});
 afterAll(async () => {
   await Promise.all(
-    [importsBucket, receiptsBucket].map(async (bucket) => dropBucket(await bucket)),
+    [importsBucket, receiptsBucket, releases].map(async (bucket) => dropBucket(await bucket)),
   );
 });
 

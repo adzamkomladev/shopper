@@ -4,13 +4,26 @@ import { boxBlobs } from "@shopper/adapters-box";
 import {
   blobsConformance,
   receiptUploadConformance,
+  releaseConformance,
   uploadConformance,
 } from "@shopper/conformance";
-import { rustfs } from "../../../tooling/storage/buckets";
+import { rustfs, seedRelease } from "../../../tooling/storage/buckets";
 import { fileBucket } from "../../support/assets/buckets";
 
 const importsBucket = fileBucket();
 const receiptsBucket = fileBucket();
+const releases = fileBucket();
+releaseConformance("RustFS box adapter", test, async (now) => {
+  const bucket = await releases;
+  await seedRelease(bucket, "vtest/compose.yml");
+  return (
+    await boxBlobs(".shopper/test-blobs", {
+      baseUrl: "https://shopper.test/blobs",
+      secret: new Uint8Array(32),
+      releaseObjectStorage: { ...rustfs, bucket, now },
+    })
+  ).blobs;
+});
 
 uploadConformance("RustFS box adapter", test, async (now) => {
   const { blobs } = await boxBlobs(".shopper/test-blobs", {

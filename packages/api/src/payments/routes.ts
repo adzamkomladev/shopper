@@ -19,6 +19,7 @@ import { verifyWebhook, type PaystackWebhook } from "@shopper/core/payments/pays
 import { ManagementError } from "@shopper/core/management";
 import type { ApiOptions } from "../types";
 import { invoiceWebhook } from "./invoices";
+import { licenceWebhook } from "./licences";
 import { orderPaymentReport, orderRefundReport } from "./orders";
 
 export function paymentRoutes(options: ApiOptions) {
@@ -43,7 +44,7 @@ export function paymentRoutes(options: ApiOptions) {
     if (!options.database) return c.json({ error: "Payments unavailable" }, 503);
     const billed =
       (event.event === "charge.success" || event.event === "charge.failed") &&
-      (await invoiceWebhook(options, event));
+      ((await invoiceWebhook(options, event)) ?? (await licenceWebhook(options, event)));
     if (billed === "mismatch") return c.json({ error: "Payment amount mismatch" }, 400);
     if (billed) return c.json({ received: true });
     // Online orders first: their references are order payments, not the till's.

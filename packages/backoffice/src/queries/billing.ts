@@ -6,6 +6,22 @@ import { formatDay } from "@shopper/utils";
 import { currentShop } from "../stores/shops";
 
 const STATUS_MS = 60_000;
+export function useInstallRenewal() {
+  const client = useQueryClient();
+  return useMutation({
+    gcTime: 0,
+    mutationFn: async (value: string) => {
+      const body: unknown = await new Response(value).json().catch(() => null);
+      if (!body || typeof body !== "object")
+        throw new Error("Paste the full contents of licence.json.");
+      return apiFetch("/licence/renewals", licenceView, { method: "POST", body });
+    },
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ["billing"] });
+      toast.success("Support renewed.");
+    },
+  });
+}
 
 /** The Shopper subscription and its invoices with their payment links. */
 export const billingQuery = (shop = currentShop()) =>

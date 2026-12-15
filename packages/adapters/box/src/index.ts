@@ -15,6 +15,7 @@ export { boxQueue } from "./queue";
 export { boxRateLimiter } from "./ratelimit";
 export { boxKycFlows } from "./workflows/kyc";
 export { boxOnboardingFlows } from "./workflows/onboarding";
+export { boxRenewalFlows } from "./workflows/renewal";
 export { boxKybFlows } from "./workflows/kyb";
 export { boxAccountFlows } from "./workflows/account";
 export { boxRelayPublisher } from "./workflows/relay";

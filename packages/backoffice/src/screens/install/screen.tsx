@@ -20,7 +20,7 @@ const LEADS = {
   code: "Enter the code the installer showed. It proves you are the person setting this box up.",
   shop: "Tell us what to call the shop and the store this box serves.",
   owner: "The owner has every permission and can add everyone else.",
-  licence: "This box checks a licence from Shopper. The code below lets support issue yours.",
+  licence: "Open Downloads & licence in your Shopper portal and paste this box’s request code.",
 } as const;
 
 /**

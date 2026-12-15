@@ -60,6 +60,7 @@ type NavItem = {
   box?: true;
   /** Only in the cloud (its billing status names no licence). */
   cloud?: true;
+  relay?: true;
 };
 
 export const NAV_ITEMS: readonly NavItem[] = [
@@ -213,6 +214,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     section: "Organisation",
     permission: "migration.run",
     cloud: true,
+  },
+  {
+    to: "/billing/licence",
+    label: "Downloads & licence",
+    icon: ServerIcon,
+    section: "Organisation",
+    permission: "billing.manage",
+    relay: true,
   },
   {
     to: "/billing",

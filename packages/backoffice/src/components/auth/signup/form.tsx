@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { useForm } from "@tanstack/react-form";
-import { Link } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
+import { Offer } from "./offer";
 import { CircleAlertIcon, Loader2Icon } from "lucide-react";
 import { Alert, AlertDescription } from "@shopper/ui/components/alert";
 import { Button } from "@shopper/ui/components/button";
@@ -13,10 +14,17 @@ import { useStartRegistration, type Started } from "../../../queries/auth/signup
 
 export function SignupForm({ onStarted }: { onStarted: (started: Started) => void }) {
   const start = useStartRegistration(onStarted);
+  const search = useSearch({ from: "/signup" });
   // The code follows the shop name until the person types their own.
   const codeEdited = useRef(false);
   const form = useForm({
-    defaultValues: { name: "", email: "", shopName: "", shopCode: "" },
+    defaultValues: {
+      offer: search.offer ?? "cloud",
+      name: "",
+      email: "",
+      shopName: "",
+      shopCode: "",
+    },
     validators: { onSubmit: signupSchema },
     onSubmit: ({ value }) => start.mutate(value),
     onSubmitInvalid: focusFirstInvalid,
@@ -35,6 +43,9 @@ export function SignupForm({ onStarted }: { onStarted: (started: Started) => voi
         }}
       >
         <FieldGroup className="gap-4">
+          <form.Field name="offer">
+            {(field) => <Offer value={field.state.value} onChange={field.handleChange} />}
+          </form.Field>
           <form.Field name="name">
             {(field) => <TextField field={field} label="Your name" autoFocus autoComplete="name" />}
           </form.Field>

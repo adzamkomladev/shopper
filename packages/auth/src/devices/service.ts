@@ -110,11 +110,15 @@ export function createDeviceService(
     issueEnrollment: (p: DevicePrincipal, input: unknown) =>
       issue(db, ctx(p), v.parse(enrollmentIssueInput, input)),
     relocate: (input: unknown) => relocateDevice(db, appVersion, input),
-    async enroll(input: unknown) {
+    async enroll(input: unknown, terminalLimit?: number) {
       const data = v.parse(enrollmentInput, input);
       data.orgId = data.orgId.toLowerCase();
       if (orgId && data.orgId !== orgId.toLowerCase()) throw new DeviceError("Invalid enrollment");
-      const result = await consume(db, { orgId: data.orgId, appVersion }, data);
+      const result = await consume(
+        db,
+        { orgId: data.orgId, appVersion },
+        { ...data, terminalLimit },
+      );
       if ("error" in result) throw new DeviceError(result.error!, result.status!);
       return result;
     },

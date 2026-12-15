@@ -62,6 +62,7 @@ async function awaitShop(flow: Flow, deps: OnboardingFlowDeps, id: string) {
           expiresAt: row.expiresAt.getTime(),
           verified: Boolean(row.verifiedAt),
           completed: Boolean(row.completedAt),
+          offer: row.offer,
         };
       }),
     );
@@ -71,7 +72,7 @@ async function awaitShop(flow: Flow, deps: OnboardingFlowDeps, id: string) {
           registeredOnboarding(db, context, {}, checkpoint("provisioned", "completed")),
         ),
       );
-      return true;
+      return state.offer !== "box";
     }
     if (state.at >= state.expiresAt) {
       await flow.step("abandon", policy, () =>

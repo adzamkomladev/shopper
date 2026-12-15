@@ -26,6 +26,7 @@ export const systemAccountKeys = [
   "owner_equity",
   "retained_earnings",
   "sales",
+  "licence_revenue",
   "sales_returns",
   "interest",
   "rounding",

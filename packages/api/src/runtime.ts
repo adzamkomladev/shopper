@@ -56,7 +56,10 @@ async function route(request: Request, options: RuntimeOptions): Promise<Respons
   if (/^\/shop(?:\/|$)/.test(url.pathname)) return shop(request, options);
   // A box checking in or moving in signs every request with its licence: no session, no shop selector.
   if (url.pathname === "/licence/confirmations")
-    return createApi({ licenceSigningKey: options.licenceSigningKey }).fetch(request);
+    return createApi({
+      database: options.database,
+      licenceSigningKey: options.licenceSigningKey,
+    }).fetch(request);
   if (/^\/migration\/(?:imports|handover)(?:\/|$)/.test(url.pathname))
     return createApi({
       database: options.database,
@@ -151,6 +154,8 @@ async function route(request: Request, options: RuntimeOptions): Promise<Respons
       hubtel: options.hubtel,
       realtime: options.realtime,
       billing: options.billing,
+      renewal: options.renewal,
+      licenceSigningKey: options.licenceSigningKey,
       orderFlows: options.orderFlows,
       orderPayments: options.orderPayments,
       orderReviews: options.orderReviews,
@@ -186,6 +191,7 @@ async function route(request: Request, options: RuntimeOptions): Promise<Respons
   return createApi({
     database: options.database,
     authentication: { ...authentication, resolvePrincipal },
+    paystack: options.paystack,
     devices,
     priceChange: options.priceChange,
     relayPublisher: options.relayPublisher,

@@ -4,6 +4,7 @@ import { org, relayBox, subscription, type ShopperTransaction } from "@shopper/d
 import type { Licence } from "../licence";
 import { ManagementError } from "../management";
 import { provisionOrg } from "../provisioning";
+import { licenceMoved } from "../billing/licence/move";
 
 /**
  * Shopper staff enrol an on-prem box with its relay org: the org named by its licence, created in relay mode on first
@@ -22,6 +23,8 @@ export const enrolRelay = defineCommand({
     },
   ) {
     const licence = input.licence;
+    if (await licenceMoved(tx, licence.org, licence.id))
+      throw new ManagementError("This licence was moved to another box.", 409);
     if (input.onlineOrders) refuseLapsed(licence.maintenanceUntil);
     const [existing] = await tx
       .select({ mode: org.mode })

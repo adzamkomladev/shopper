@@ -15,7 +15,7 @@ import { postgresFixture } from "../../fixtures/postgres";
 import { migrateDatabase } from "../../../tooling/database/migrate";
 import { mailerooFixture } from "../workflows/maileroo";
 
-const secret = "onboarding workflow secret with thirty two characters";
+export const secret = "onboarding workflow secret with thirty two characters";
 const baseURL = "http://shopper.test";
 export const HOUR = 3_600_000;
 export const DAY = 24 * HOUR;
@@ -27,7 +27,7 @@ let fixture: Awaited<ReturnType<typeof postgresFixture>>;
 
 const mailer = () =>
   createMaileroo({ apiKey: mail.apiKey, from: "noreply@shopper.test", endpoint: mail.endpoint });
-let authFlows: ReturnType<typeof boxAuthFlows>;
+export let authFlows: ReturnType<typeof boxAuthFlows>;
 let onboardingFlows: ReturnType<typeof boxOnboardingFlows>;
 export const queue = boxQueue(NOTIFICATION_RETRY, async (delivery) => {
   delivered.push(delivery.message);
@@ -72,9 +72,10 @@ export const service = () =>
   });
 
 /** Signs a shop up; `verify` and `complete` take it further, as the owner would from the emailed link. */
-export async function signup() {
+export async function signup(offer?: string) {
   const email = `${v7()}@example.com`;
   const started = await service().start({
+    offer,
     name: "Ama",
     email,
     shopName: "Ama Mart",

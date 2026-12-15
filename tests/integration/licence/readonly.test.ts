@@ -87,6 +87,30 @@ test("an unlicensed box shows the request code Shopper issues a licence from", a
   expect((await box.request("/licence/checks", { method: "POST" })).status).toBe(401);
 });
 
+test("an offline owner can paste a renewed licence but not roll back its term", async () => {
+  const code = JSON.parse(Buffer.from((await licence!.status()).request, "base64url").toString());
+  const original = await issueLicence(issuer.privateKey, {
+    ...code,
+    id: v7(),
+    org: ids.org,
+    site: "Offline",
+    issuedAt: new Date().toISOString(),
+    terminals: 5,
+    maintenanceUntil: "2027-01-01",
+  });
+  await writeFile(join(dir, "licence.json"), JSON.stringify(original));
+  const install = (body: unknown) =>
+    as("/licence/renewals", { method: "POST", body: JSON.stringify(body) });
+  const next = await issueLicence(issuer.privateKey, {
+    ...original,
+    maintenanceUntil: "2028-01-01",
+  });
+  expect((await install({ ...next, signature: "forged" })).status).toBe(400);
+  expect((await install(next)).status).toBe(200);
+  expect((await install(original)).status).toBe(400);
+  expect((await licence!.status()).licence).toEqual(next);
+});
+
 test("expired: the back office is read-only, the till still sells, and a check-in unlocks it", async () => {
   const request = JSON.parse(
     Buffer.from((await (await as("/billing")).json()).licence.request, "base64url").toString(),

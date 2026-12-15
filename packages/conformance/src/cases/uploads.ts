@@ -2,6 +2,27 @@ import assert from "node:assert/strict";
 import type { Blobs } from "@shopper/ports";
 import type { ConformanceTest } from "../types";
 
+export function releaseConformance(
+  name: string,
+  test: ConformanceTest,
+  fixture: (now?: () => number) => Promise<Blobs>,
+) {
+  test(`${name}: release grants read only the named private file until expiry`, async () => {
+    const key = "vtest/compose.yml";
+    const blobs = await fixture();
+    assert.ok(blobs.createReleaseDownload);
+    const url = new URL(await blobs.createReleaseDownload(key, 900));
+    assert.equal(url.searchParams.get("X-Amz-Expires"), "900");
+    assert.equal(await (await fetch(url)).text(), "signed release");
+    assert.equal((await fetch(url, { method: "PUT", body: "bad" })).status, 403);
+    url.pathname += ".other";
+    assert.equal((await fetch(url)).status, 403);
+    const expired = await fixture(() => Date.now() - 3_600_000);
+    assert.ok(expired.createReleaseDownload);
+    assert.equal((await fetch(await expired.createReleaseDownload(key, 900))).status, 403);
+  });
+}
+
 export function uploadConformance(
   name: string,
   test: ConformanceTest,

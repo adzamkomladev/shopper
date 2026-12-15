@@ -2,6 +2,7 @@ import { createRoute, lazyRouteComponent, type AnyRoute } from "@tanstack/react-
 import { BillingPending } from "../components/billing/states";
 import { routeStates } from "../components/route/states";
 import { billingQuery } from "../queries/billing";
+import { licenceQuery } from "../queries/licence/licence";
 import type { BackofficeContext } from "../types";
 import { whenHeld } from "./held";
 
@@ -20,5 +21,14 @@ export function billingRoutes(shopRoute: AnyRoute) {
     ...routeStates,
     pendingComponent: BillingPending,
   });
-  return [billingRoute];
+  const licenceRoute = createRoute({
+    getParentRoute: () => shopRoute,
+    path: "/billing/licence",
+    loader: ({ context }: Context) =>
+      whenHeld(context, "billing.manage", () => context.queryClient.fetchQuery(licenceQuery())),
+    component: lazyRouteComponent(() => import("../screens/licence/screen"), "LicenceScreen"),
+    ...routeStates,
+    pendingComponent: BillingPending,
+  });
+  return [billingRoute, licenceRoute];
 }

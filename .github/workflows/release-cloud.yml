@@ -29,6 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
+      - run: SHOPPER_RELEASE=1 vp test --run tests/integration/billing/licence/prices.test.ts --maxWorkers=2
       - run: vp run deploy:production -- $FLAGS
         working-directory: apps/edge
       - run: vp run deploy:production -- $FLAGS
@@ -37,3 +38,5 @@ jobs:
         working-directory: apps/admin
       - run: vp run deploy:production -- $FLAGS
         working-directory: apps/shop
+      - run: vp run deploy:production -- $FLAGS
+        working-directory: apps/site

@@ -26,6 +26,7 @@ jobs:
           test -n "$SHOPPER_LICENCE_ISSUER"
           test "$TAG" = "v$(jq -r .version package.json)"
       - uses: ./.github/actions/setup
+      - run: SHOPPER_RELEASE=1 vp test --run tests/integration/billing/licence/prices.test.ts --maxWorkers=2
       - run: vp build
         working-directory: apps/portal
       # Only the step that signs sees the private key.

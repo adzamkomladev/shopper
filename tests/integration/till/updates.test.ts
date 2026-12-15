@@ -45,6 +45,19 @@ afterEach(async () => {
   await once(server, "close");
 });
 
+test("a manual pilot ignores cloud and Box feeds even on required updates and retry", () => {
+  const updater = new FeedUpdater();
+  updater.autoDownload = updater.autoInstallOnAppQuit = true;
+  updates = createUpdates(updater as never, feed, () => {}, { manualOnly: true });
+  updates.policy({ channel: "pilot", required: true, shiftOpen: false });
+  updates.policy({ channel: "stable", feed, required: true, shiftOpen: false });
+  updates.check();
+  expect(updater.urls).toEqual([]);
+  expect(updater.autoDownload).toBe(false);
+  expect(updater.autoInstallOnAppQuit).toBe(false);
+  expect(updates.install()).toBe(false);
+});
+
 test("the feed follows the channel the host reports, and a newer version downloads until ready", async () => {
   const { updater, states } = start();
   updates!.policy({ channel: "stable", required: false, shiftOpen: false });

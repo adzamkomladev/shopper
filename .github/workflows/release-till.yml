@@ -3,13 +3,46 @@ name: Release till
 # `vp run till:promote` once the pilot shop has run it (docs/engineering/deployment.md).
 on:
   workflow_dispatch:
+    inputs:
+      manual_pilot:
+        description: Unsigned private pilot with automatic updates disabled
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
   group: release-till
   cancel-in-progress: false
 jobs:
+  manual:
+    if: inputs.manual_pilot
+    runs-on: windows-latest
+    timeout-minutes: 45
+    environment: till-release
+    env:
+      NODE_OPTIONS: --max-old-space-size=2048
+      SHOPPER_TILL_MANUAL_ONLY: "1"
+      SHOPPER_TILL_UPSTREAM: ${{ vars.SHOPPER_TILL_UPSTREAM }}
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      - run: |
+          if (!$env:SHOPPER_TILL_UPSTREAM) { throw 'Missing enrolment server' }
+          vp run till:package -- --win nsis --x64 --channel pilot --publish never
+      - name: Verify and upload only to the private pilot destination
+        env:
+          UPLOAD_URL: ${{ secrets.SHOPPER_MANUAL_PILOT_PUT }}
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $file = Get-Item "apps/till/electron/release/Shopper-Setup-$version-x64.exe"
+          if ((Get-AuthenticodeSignature $file.FullName).Status -ne 'NotSigned') { throw 'Unexpected signature status' }
+          if (Test-Path 'apps/till/electron/release/win-unpacked/resources/app-update.yml') { throw 'Unexpected update feed' }
+          $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash
+          Write-Output "SHA256 $hash $($file.Name)"
+          curl.exe --fail --silent --show-error --upload-file $file.FullName -H "Content-Type: application/octet-stream" "$env:UPLOAD_URL"
   release:
+    if: ${{ !inputs.manual_pilot }}
     runs-on: windows-latest
     timeout-minutes: 60
     # Signing and R2 secrets live on this environment, so a release needs its approval.

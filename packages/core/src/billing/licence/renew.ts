@@ -6,7 +6,7 @@ import { licencePurchase as p, relayBox, user, type ShopperTransaction } from "@
 import { orgOwners } from "../../audit/anchor";
 import { issueLicence, licence } from "../../licence";
 import { ManagementError } from "../../management";
-import { BOX_LICENCE_TERMS, BOX_SUPPORT_RENEWAL } from "../price";
+import { billingTotal, BOX_LICENCE_TERMS, BOX_SUPPORT_RENEWAL } from "../price";
 import type { BillingCheckout } from "../types";
 import type { RenewalParams } from "../schemas/base";
 
@@ -57,13 +57,14 @@ export const remindRenewal = defineCommand({
     const id = existing?.id ?? v7();
     if (!existing) {
       if (!input.initialize || !owners[0]) throw new Error("Renewal checkout unavailable");
+      const charge = billingTotal(BOX_SUPPORT_RENEWAL);
       const [owner] = await tx
         .select({ email: user.email })
         .from(user)
         .where(and(eq(user.orgId, ctx.orgId), eq(user.id, owners[0].id)));
       const checkout = await input.initialize({
         reference: id,
-        amount: BOX_SUPPORT_RENEWAL,
+        amount: charge.amount,
         email: owner!.email,
         metadata: { purchaseId: id },
       });
@@ -74,7 +75,8 @@ export const remindRenewal = defineCommand({
         reference: id,
         renewsLicenceId: input.licenceId,
         renewsUntil: input.maintenanceUntil,
-        amount: BOX_SUPPORT_RENEWAL,
+        amount: charge.amount,
+        vat: charge.vat,
         maintenanceMonths: BOX_LICENCE_TERMS.maintenanceMonths,
         terminals: original.terminals,
         checkoutUrl: checkout.url,

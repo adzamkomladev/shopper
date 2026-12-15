@@ -428,6 +428,13 @@
       "when": 1797343272208,
       "tag": "0060_revocation",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797347206461,
+      "tag": "0061_billing_vat",
+      "breakpoints": true
     }
   ]
 }

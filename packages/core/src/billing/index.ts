@@ -1,4 +1,12 @@
-export { BOX_LICENCE, BOX_LICENCE_TERMS, BOX_SUPPORT_RENEWAL, invoiceAmount } from "./price";
+export {
+  BOX_LICENCE,
+  BOX_LICENCE_TERMS,
+  BOX_SUPPORT_RENEWAL,
+  BOX_REGISTER,
+  BOX_PREPAY,
+  boxQuote,
+  invoiceAmount,
+} from "./price";
 export { billingId, isReadOnly } from "./access";
 export { issueInvoice, payInvoice, invoiceView } from "./commands";
 export { deliverInvoiceEmail } from "./deliver";
@@ -11,5 +19,5 @@ export { runRenewal } from "../workflows/renewal";
 export { renewalParams } from "./schemas/base";
 export { renewalId, installRenewal } from "./licence/renew";
 export { issuePurchasedLicence, PaymentRequired } from "./licence/issue";
-export { activation } from "./schemas/base";
+export { activation, boxOptions } from "./schemas/base";
 export { openLicencePurchase, payLicencePurchase } from "./licence/commands";

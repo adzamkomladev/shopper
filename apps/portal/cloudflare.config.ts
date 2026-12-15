@@ -163,6 +163,9 @@ export default defineConfig(({ mode }) => {
         BROWSER: bindings.browser({}),
         SHOPPER_S3_BUCKET: bindings.text(`shopper-imports-${stage}`),
         SHOPPER_S3_RECEIPTS_BUCKET: bindings.text(`shopper-receipts-${stage}`),
+        SHOPPER_S3_RELEASES_BUCKET: bindings.text(
+          stage === "production" ? "shopper-releases" : `shopper-releases-${stage}`,
+        ),
         SHOPPER_S3_ENDPOINT: bindings.text(`https://${accountId}.r2.cloudflarestorage.com`),
         SHOPPER_S3_REGION: bindings.text("auto"),
         // The registered Arkesel sender ID (11 characters at most).

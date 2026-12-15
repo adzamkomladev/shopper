@@ -180,7 +180,7 @@ export function LicenceStep({
   pending,
   error,
   action = "Install",
-  help = "Send the request code to Shopper support. Paste the licence.json they return.",
+  help = "Download licence.json from the portal, then paste its contents here.",
 }: Step<"licence"> & { request?: string; help?: string }) {
   const form = useForm({
     defaultValues: { licence: values.licence ?? "" },

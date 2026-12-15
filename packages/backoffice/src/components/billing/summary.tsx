@@ -1,3 +1,5 @@
+import { STORE, SECOND_AND_THIRD, FOURTH_ON, BILLING_VAT_BPS } from "@shopper/core/billing/price";
+import { formatGHS } from "@shopper/money";
 import { Badge } from "@shopper/ui/components/badge";
 import {
   Card,
@@ -40,8 +42,9 @@ export function SubscriptionSummary({
         </CardTitle>
       </CardHeader>
       <CardContent className="text-sm text-muted-foreground">
-        Next invoice on {statementDay(subscription.nextInvoiceOn)}. GH₵ 550 a store with its first
-        register, 300 each for the 2nd and 3rd, and 250 from the 4th.
+        Next invoice on {statementDay(subscription.nextInvoiceOn)}. {formatGHS(STORE)} per store
+        includes the first register. The second and third cost {formatGHS(SECOND_AND_THIRD)} each,
+        then {formatGHS(FOURTH_ON)} each. Prices exclude {BILLING_VAT_BPS / 100}% VAT.
       </CardContent>
     </Card>
   );

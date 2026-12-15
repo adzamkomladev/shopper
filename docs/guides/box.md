@@ -5,6 +5,17 @@ activate on a different device with internet access, even if the shop itself is 
 
 ## Buying and activating
 
+The perpetual licence costs GHS 20,000 for one store with up to five registers. Add GHS 3,500
+per extra register. Support and updates are required for year one: GHS 6,000 for one year or
+GHS 15,000 for three years prepaid. Checkout adds 20% VAT. With five registers and one year
+of support, you pay GHS 31,200 including VAT. Annual renewal is GHS 7,200 including VAT.
+If you let support lapse, your installed version keeps running.
+
+Self-installation uses your own hardware. Separately priced options before VAT are one day
+of on-site setup (GHS 1,500), a hardware bundle (GHS 6,540), a pre-imaged spare (GHS 3,120)
+and data migration (GHS 2,500). Remote support requires your own internet and Tailscale access.
+Check your agreement for included hours. Extra work costs GHS 150 per hour before VAT.
+
 1. Choose **Buy a box licence** on [Shopper](https://shopper-site.temtem.dev) or open
    [sign-up with Box selected](https://shopper.temtem.dev/signup?offer=box). Check the offer,
    register and verify your email.
@@ -81,6 +92,12 @@ folder private. Do not let other users edit the Compose file, `.env` or scripts.
    between computers. Keep the file; the portal can download it again for this machine.
 4. The box is ready. The owner signs in at https://shopper.local and follows the
    [owner guide](admin.md) and the setup wizard, as in the cloud.
+
+Activation works offline. For later check-ins, set `SHOPPER_LICENCE_URL=https://shopper-api.temtem.dev`
+in `/etc/shopper/box.env` and restart `shopper-box`, or set it in Docker's `.env` and run
+`docker compose up -d`. Use **Billing → Licence** to check in while connected. After 30 days
+without confirmation the back office warns you; after 60 it becomes read-only until confirmed.
+Tills continue selling. This is separate from the yearly support end date.
 
 ## 3. Registers
 

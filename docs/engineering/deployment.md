@@ -200,7 +200,15 @@ The box is one sealed Bun executable plus the pinned Rivet engine, installed fro
   `vp run box:installer -- --out <installer> --update <bundle> --docker <directory>` stages the native installer,
   update bundle, `shopper-box-image-<version>.tar`, `compose.yml`, `.env.example` and `init.sh`. The signed update
   contains the same Docker archive as `image.tar`. The image tag comes from the build, not a registry.
-  Keep the files private. Smoke-test those exact bytes on the staging box; never rebuild a published bundle,
+  The publish step uses the `box-release` environment's `CLOUDFLARE_ACCOUNT_ID` variable and
+  `CLOUDFLARE_API_TOKEN` and `R2_PARENT_KEY_ID` secrets (the parent R2 token and its access key ID).
+  It uses `cf` for temporary credentials scoped to the release tag and the runner's `aws s3 cp`
+  for multipart transfer to R2 (the `cf` single PUT endpoint is limited to 300 MB).
+  Create private `shopper-releases` (nonproduction: `shopper-releases-dev` and `shopper-releases-staging`),
+  with public access off. Give the portal and edge S3 signing credentials read access to their stage's
+  bucket. Set `SHOPPER_TILL_UPDATE_URL` to the public register feed for cloud builds.
+  Both production workflows reject zero licence or renewal prices.
+  Smoke-test those exact bytes on the staging box; never rebuild a published bundle,
   since its signed build date decides which licences may install it. Ship a new version instead.
   Known gap: the bundle carries no register feed (`till/<channel>/` in the slot, `apps/box/src/tillfeed.ts`) because no
   register release exists yet; registers on a box keep their version until the `Release box` run copies the stable feed in.
@@ -442,7 +450,9 @@ for old sales.
 
 ## Payments, billing and approvals (Day 23)
 
-Box sales (Day 55) require migrations 0056–0060, `SHOPPER_LICENCE_SIGNING_KEY`, Paystack and
+Box sales (Day 55) require migrations 0056–0061, `SHOPPER_LICENCE_SIGNING_KEY` (set this secret
+on the portal and edge, and on admin for support moves; its public key must match the one embedded
+in the installer), Paystack and
 the `RENEWAL` binding (`RenewalWorkflow` on edge, bound through edge on portal). The existing
 watchdog starts a run for each issued term. Its key is `renewal-<licenceId>-<maintenanceUntil>`
 because the shared workflow port disallows colons. Reminders use the notification queue and Maileroo.

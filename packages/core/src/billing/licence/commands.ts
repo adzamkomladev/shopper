@@ -5,7 +5,9 @@ import { licencePurchase, org, user, paymentEvent, ledgerAccount } from "@shoppe
 import { postEntry, negate } from "../../ledger/post";
 import { extendSupport } from "./renew";
 import { ManagementError } from "../../management";
-import { BOX_LICENCE, BOX_LICENCE_TERMS } from "../price";
+import { sub } from "@shopper/money";
+import { boxQuote } from "../price";
+import type { BoxOptions } from "../schemas/base";
 import type { BillingCheckout } from "../types";
 
 export const openLicencePurchase = defineCommand({
@@ -20,7 +22,8 @@ export const openLicencePurchase = defineCommand({
       .where(and(eq(licencePurchase.orgId, ctx.orgId), eq(licencePurchase.kind, "licence")));
     return existing ? { output: existing } : undefined;
   },
-  async run(tx, ctx, input: { initialize: BillingCheckout; baseURL: string }) {
+  async run(tx, ctx, input: BoxOptions & { initialize: BillingCheckout; baseURL: string }) {
+    const quote = boxQuote(input.extraTerminals, input.years);
     const [owner] = await tx
       .select({ email: user.email })
       .from(user)
@@ -29,7 +32,7 @@ export const openLicencePurchase = defineCommand({
     const checkout = await input.initialize({
       reference: id,
       email: owner!.email,
-      amount: BOX_LICENCE,
+      amount: quote.amount,
       metadata: { purchaseId: id },
       callbackUrl: new URL("/billing/licence", input.baseURL).href,
     });
@@ -39,14 +42,22 @@ export const openLicencePurchase = defineCommand({
         orgId: ctx.orgId,
         id,
         reference: id,
-        amount: BOX_LICENCE,
-        ...BOX_LICENCE_TERMS,
+        amount: quote.amount,
+        vat: quote.vat,
+        terminals: quote.terminals,
+        maintenanceMonths: quote.maintenanceMonths,
         checkoutUrl: checkout.url,
       })
       .returning();
     return row!;
   },
-  audit: (_, row) => ({ purchaseId: row.id, amount: row.amount }),
+  audit: (_, row) => ({
+    purchaseId: row.id,
+    amount: row.amount,
+    vat: row.vat,
+    terminals: row.terminals,
+    maintenanceMonths: row.maintenanceMonths,
+  }),
 });
 
 type Payment = { id: string; key: string; at: Date; issuer?: string };
@@ -104,7 +115,8 @@ export const payLicencePurchase = defineCommand({
       memo: row.kind === "licence" ? "Box licence" : "Box support renewal",
       lines: [
         { account: "receivables", amount: row.amount },
-        { account: "licence_revenue", amount: negate(row.amount) },
+        { account: "licence_revenue", amount: negate(sub(row.amount, row.vat)) },
+        { account: "vat", amount: negate(row.vat) },
       ],
     });
     return { id: row.id, paid: true };

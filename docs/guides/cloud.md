@@ -6,6 +6,10 @@ https://shopper.temtem.dev.
 
 ## 1. Sign up
 
+Each store costs GHS 550 per month including its first register. Registers two and three
+cost GHS 300 each, then GHS 250 each from the fourth onwards. The invoice adds 20% VAT.
+Four stores with four registers each cost GHS 5,600 plus GHS 1,120 VAT per month.
+
 1. Choose **Start with Cloud** on [Shopper](https://shopper-site.temtem.dev) or select **Cloud** on
    [the sign-up form](https://shopper.temtem.dev/signup?offer=cloud). Cloud is a monthly subscription.
    To run your own local server with a one-time licence, choose [Box](box.md) instead.

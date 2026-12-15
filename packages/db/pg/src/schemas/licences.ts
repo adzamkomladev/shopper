@@ -33,6 +33,9 @@ export const licencePurchase = pgTable(
     renewsUntil: date("renews_until"),
     reference: text("reference").notNull(),
     amount: moneyColumn("amount").notNull(),
+    vat: moneyColumn("vat")
+      .notNull()
+      .default(sql`0`),
     terminals: integer("terminals").notNull(),
     maintenanceMonths: integer("maintenance_months").notNull(),
     status: text("status", { enum: ["open", "paid"] })

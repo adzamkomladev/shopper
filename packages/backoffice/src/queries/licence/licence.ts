@@ -4,10 +4,15 @@ import { apiFetch } from "../../api/client";
 import { currentShop } from "../../stores/shops";
 import { offer, downloads, purchase } from "../../schemas/licence";
 
-export const licenceQuery = (shop = currentShop()) =>
+type Options = { extraTerminals: number; years: number };
+export const licenceQuery = (options: Options = { extraTerminals: 0, years: 1 }) =>
   queryOptions({
-    queryKey: ["licence", shop?.id],
-    queryFn: () => apiFetch("/billing/licence", offer),
+    queryKey: ["licence", currentShop()?.id, options],
+    queryFn: () =>
+      apiFetch(
+        `/billing/licence?extraTerminals=${options.extraTerminals}&years=${options.years}`,
+        offer,
+      ),
     refetchOnWindowFocus: "always",
     retry: false,
   });
@@ -20,8 +25,8 @@ export const downloadsQuery = (shop = currentShop()) =>
 export function useBuy() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: () =>
-      apiFetch("/billing/licence/purchases", purchase, { method: "POST", body: {} }),
+    mutationFn: (body: Options) =>
+      apiFetch("/billing/licence/purchases", purchase, { method: "POST", body }),
     onSuccess: (row) => {
       if (row.status === "open") window.location.assign(row.checkoutUrl);
       else void client.invalidateQueries({ queryKey: ["licence"] });

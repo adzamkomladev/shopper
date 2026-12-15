@@ -9,6 +9,14 @@ export const rustfs = {
 };
 const client = new AwsClient({ ...rustfs, service: "s3" });
 
+export async function seedRelease(bucket: string, key: string) {
+  const response = await client.fetch(`${rustfs.endpoint}/${bucket}/${encodeKey(key)}`, {
+    method: "PUT",
+    body: "signed release",
+  });
+  if (!response.ok) throw new Error(`RustFS release seed: ${response.status}`);
+}
+
 /** Per-task bucket prefixes; `vp run services:clean` drops leftovers that carry them. */
 export const TASK_BUCKET = /^shopper-(?:test|e2e)-[a-z0-9-]+$/;
 

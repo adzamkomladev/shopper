@@ -3,6 +3,13 @@ import {
   BOX_LICENCE,
   BOX_LICENCE_TERMS,
   BOX_SUPPORT_RENEWAL,
+  BOX_REGISTER,
+  BOX_PREPAY,
+  BOX_SERVICES,
+  BILLING_VAT_BPS,
+  SECOND_AND_THIRD,
+  FOURTH_ON,
+  boxQuote,
   invoiceAmount,
 } from "@shopper/core/billing/price";
 import { formatGHS } from "@shopper/money";
@@ -42,6 +49,9 @@ export function Landing() {
             in the cloud or on a computer in your shop.
           </p>
         </div>
+        <p className="mb-3 text-sm text-muted-foreground">
+          Prices exclude {BILLING_VAT_BPS / 100}% VAT, added at checkout or on your invoice.
+        </p>
         <div className="grid divide-y rounded-panel border bg-card shadow-sm md:grid-cols-2 md:divide-x md:divide-y-0">
           <article className="flex flex-col gap-4 p-6 sm:p-8" aria-labelledby="cloud">
             <h2 id="cloud" className="text-xl font-semibold">
@@ -54,9 +64,11 @@ export function Landing() {
               / month
             </p>
             <p className="grow text-muted-foreground">
-              One store with one register. Add more as you grow. We host your back office so you can
-              check sales from anywhere.
+              Per store, including the first register. Registers 2 and 3 cost{" "}
+              {formatGHS(SECOND_AND_THIRD)} each per month. From register 4, pay{" "}
+              {formatGHS(FOURTH_ON)} each per month.
             </p>
+            <p>Four registers at one store: {formatGHS(invoiceAmount([4]))} per month.</p>
             <Button size="touch" asChild>
               <a href={`${portal}/signup?offer=cloud`}>Start with Cloud</a>
             </Button>
@@ -67,14 +79,18 @@ export function Landing() {
             </h2>
             <p>
               <strong className="text-3xl font-semibold tabular-nums">
-                {formatGHS(BOX_LICENCE)}
+                {formatGHS(boxQuote().net)}
               </strong>{" "}
-              once
+              first year
             </p>
             <p className="grow text-muted-foreground">
-              Run your back office on your own Linux computer. Includes{" "}
-              {BOX_LICENCE_TERMS.terminals} registers and {BOX_LICENCE_TERMS.maintenanceMonths}{" "}
-              months of support and updates.
+              {formatGHS(BOX_LICENCE)} for a perpetual licence at one store with up to{" "}
+              {BOX_LICENCE_TERMS.terminals} registers, plus {formatGHS(BOX_SUPPORT_RENEWAL)} for the
+              required first year of support and updates.
+            </p>
+            <p>
+              Each extra register costs {formatGHS(BOX_REGISTER)} once. Prepay three years of
+              support for {formatGHS(BOX_PREPAY)} instead of paying annually.
             </p>
             <Button size="touch" variant="outline" asChild>
               <a href={`${portal}/signup?offer=box`}>Buy a box licence</a>
@@ -96,6 +112,14 @@ export function Landing() {
               [
                 "Do I have to renew?",
                 `Your box keeps working. Renew support for ${formatGHS(BOX_SUPPORT_RENEWAL)} to get another ${BOX_LICENCE_TERMS.maintenanceMonths} months of updates.`,
+              ],
+              [
+                "Can I supply my own hardware?",
+                `Yes. Install on your own Linux computer or request a hardware bundle (box, UPS, switch, router and enclosure) for ${formatGHS(BOX_SERVICES.hardware)}. A pre-imaged spare costs ${formatGHS(BOX_SERVICES.spare)}. One day of on-site setup costs ${formatGHS(BOX_SERVICES.commissioning)} and data migration costs ${formatGHS(BOX_SERVICES.migration)}. These are separate from online checkout.`,
+              ],
+              [
+                "What does support cover?",
+                `Remote support covers updates, E-VAT changes, repairs and backup checks. You provide internet and Tailscale access. Work beyond the agreed hours costs ${formatGHS(BOX_SERVICES.hourly)} per hour. Training, data cleanup and new branches are separate projects.`,
               ],
             ].map(([question, answer]) => (
               <details key={question} className="py-4 first:pt-1">

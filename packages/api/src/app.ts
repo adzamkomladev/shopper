@@ -141,7 +141,8 @@ export function createApi(options: ApiOptions = {}) {
   app.route("/", fulfilmentRoutes(options));
   app.route("/", managementRoutes(options));
   app.route("/", administrationRoutes(options));
-  if (options.devices) app.route("/", deviceRoutes(options.devices, options.authentication));
+  if (options.devices)
+    app.route("/", deviceRoutes(options.devices, options.authentication, options.licence));
   if (options.database) app.route("/", shiftRoutes(options.database, options.authentication));
   if (options.database) app.route("/", auditRoutes(options.database, options.authentication));
   if (options.database)

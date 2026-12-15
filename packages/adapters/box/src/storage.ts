@@ -42,6 +42,7 @@ export async function boxBlobs(
   options: BlobUrlOptions & {
     objectStorage?: ObjectStorageOptions;
     receiptsObjectStorage?: ObjectStorageOptions;
+    releaseObjectStorage?: ObjectStorageOptions;
   },
 ) {
   const access = await blobUrlAccess(options);
@@ -57,6 +58,9 @@ export async function boxBlobs(
     local;
   return {
     blobs: {
+      createReleaseDownload: options.releaseObjectStorage
+        ? objectStorage(options.releaseObjectStorage).createReleaseDownload
+        : undefined,
       put: (orgId: string, key: string, value: Uint8Array) => selected(key).put(orgId, key, value),
       get: (orgId: string, key: string, maxBytes?: number) =>
         selected(key).get(orgId, key, maxBytes),

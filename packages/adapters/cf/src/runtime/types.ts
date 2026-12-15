@@ -11,6 +11,7 @@ export interface AuthEnvironment {
   SHOPPER_S3_ENDPOINT?: string;
   SHOPPER_S3_BUCKET?: string;
   SHOPPER_S3_RECEIPTS_BUCKET?: string;
+  SHOPPER_S3_RELEASES_BUCKET?: string;
   SHOPPER_S3_ACCESS_KEY_ID?: string;
   SHOPPER_S3_SECRET_ACCESS_KEY?: string;
   SHOPPER_S3_REGION?: string;

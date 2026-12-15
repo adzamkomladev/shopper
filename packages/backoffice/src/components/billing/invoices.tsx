@@ -1,6 +1,6 @@
 "use no memo";
 import { ExternalLinkIcon } from "lucide-react";
-import { money } from "@shopper/money";
+import { formatGHS, money } from "@shopper/money";
 import { Badge } from "@shopper/ui/components/badge";
 import { Button } from "@shopper/ui/components/button";
 import { DataTable, type DataTableColumn } from "@shopper/ui/components/data-table";
@@ -41,9 +41,18 @@ export function InvoiceTable({ invoices }: { invoices: InvoiceRow[] }) {
     },
     {
       id: "amount",
-      header: "Amount",
+      header: "Total",
       meta: { align: "right" },
-      cell: ({ row }) => <Money amount={money(row.original.amount)} className="font-semibold" />,
+      cell: ({ row }) => (
+        <div className="flex flex-col text-xs text-muted-foreground tabular-nums">
+          <Money
+            amount={money(row.original.amount)}
+            className="text-sm font-semibold text-foreground"
+          />
+          <span>Net {formatGHS(money(row.original.net))}</span>
+          <span>VAT {formatGHS(money(row.original.vat))}</span>
+        </div>
+      ),
     },
     {
       id: "pay",

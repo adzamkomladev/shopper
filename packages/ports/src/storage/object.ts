@@ -10,22 +10,21 @@ export function objectStorage(options: ObjectStorageOptions) {
   v.parse(objectStorageOptionsSchema, options);
   const aws = new AwsClient({ ...options, service: "s3", retries: 0 });
   const now = options.now ?? Date.now;
-  const url = (orgId: string, key: string) => {
+  const targetUrl = (path: string) => {
     const result = new URL(options.endpoint);
-    result.pathname = `${result.pathname.replace(/\/$/, "")}/${options.bucket}/${scopedKey(orgId, key)}`;
+    result.pathname = `${result.pathname.replace(/\/$/, "")}/${options.bucket}/${path}`;
     return result;
   };
+  const url = (orgId: string, key: string) => targetUrl(scopedKey(orgId, key));
   // A query-signed request for one key, valid for `seconds` from now.
   const presign = async (
-    orgId: string,
-    key: string,
+    target: URL,
     seconds: number,
     method: "GET" | "PUT",
     headers: Record<string, string> = {},
   ) => {
     if (!Number.isInteger(seconds) || seconds < 1 || seconds > 3600)
       throw new RangeError("Grant lifetime must be 1–3600 seconds");
-    const target = url(orgId, key);
     target.searchParams.set("X-Amz-Expires", String(seconds));
     const instant = now();
     const request = await aws.sign(target, {
@@ -42,11 +41,16 @@ export function objectStorage(options: ObjectStorageOptions) {
   return {
     async createUpload(orgId: string, key: string, input: BlobUploadOptions) {
       const headers = { "Content-Type": input.contentType };
-      const grant = await presign(orgId, key, input.expiresInSeconds, "PUT", headers);
+      const grant = await presign(url(orgId, key), input.expiresInSeconds, "PUT", headers);
       return { url: grant.url, method: "PUT" as const, headers, expiresAt: grant.expiresAt };
     },
     async createDownload(orgId: string, key: string, expiresInSeconds: number) {
-      return (await presign(orgId, key, expiresInSeconds, "GET")).url;
+      return (await presign(url(orgId, key), expiresInSeconds, "GET")).url;
+    },
+    async createReleaseDownload(key: string, expiresInSeconds: number) {
+      if (!/^v[\w.-]+\/(?:\.env\.example|[\w-][\w.-]*)$/.test(key))
+        throw new Error("Invalid release key");
+      return (await presign(targetUrl(key), expiresInSeconds, "GET")).url;
     },
     async put(orgId: string, key: string, value: Uint8Array) {
       await checked(

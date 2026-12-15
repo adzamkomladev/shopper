@@ -7,7 +7,7 @@ import { startPaystackFake, signWebhook } from "../../../tooling/paystack/server
 import { toPesewas, type Money } from "@shopper/money";
 import { sessionCookie } from "../portal/runtime";
 import { db, signup, secret } from "../onboarding/world";
-import type { WorkflowLauncher } from "@shopper/ports";
+import type { Blobs, WorkflowLauncher } from "@shopper/ports";
 
 const cache = boxCache(":memory:");
 export const code = (machine: string, key: string) =>
@@ -29,6 +29,7 @@ export async function buyer(offer = "box") {
   await shop.complete();
   const options = {
     database: db,
+    blobs: undefined as Blobs | undefined,
     cache: cache.cache,
     rateLimiter: boxRateLimiter(),
     clientIP: "192.0.2.3",
@@ -78,7 +79,14 @@ export async function buyer(offer = "box") {
       options,
     );
   };
-  return { orgId: shop.id, call, open: () => call("/billing/licence/purchases", {}), options, pay };
+  return {
+    orgId: shop.id,
+    email: shop.email,
+    call,
+    open: () => call("/billing/licence/purchases", {}),
+    options,
+    pay,
+  };
 }
 
 export async function activeBox(request?: string) {

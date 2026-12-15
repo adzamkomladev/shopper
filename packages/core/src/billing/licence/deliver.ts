@@ -27,7 +27,7 @@ export async function deliverRenewal(deps: NotificationDeps, delivery: Delivery)
   if (!row) return delivery.ack();
   const link = row.purchase.checkoutUrl;
   const heading = "Renew your Box support";
-  const text = `Support ends on ${formatDay(row.purchase.renewsUntil!)}. Renew for ${row.purchase.maintenanceMonths} months for ${formatGHS(row.purchase.amount)} to keep updates and Online Orders available. Your box keeps selling without renewal.`;
+  const text = `Support ends on ${formatDay(row.purchase.renewsUntil!)}. Renew for ${row.purchase.maintenanceMonths} months for ${formatGHS(row.purchase.amount)} including ${formatGHS(row.purchase.vat)} VAT to keep updates and Online Orders available. Your box keeps selling without renewal.`;
   await deps.mail({
     email: row.email,
     subject: `${row.name}: ${heading}`,

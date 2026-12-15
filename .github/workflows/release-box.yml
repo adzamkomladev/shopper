@@ -39,17 +39,10 @@ jobs:
           test -s apps/box/dist/compose.yml
           test -s apps/box/dist/.env.example
           test -s apps/box/dist/init.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: shopper-box-${{ github.ref_name }}
-          include-hidden-files: true
-          if-no-files-found: error
-          path: |
-            apps/box/dist/shopper-box-installer-*.run
-            apps/box/dist/shopper-box-update-*.tgz
-            apps/box/dist/shopper-box-image-*.tar
-            apps/box/dist/compose.yml
-            apps/box/dist/.env.example
-            apps/box/dist/init.sh
-          retention-days: 90
-          compression-level: 0
+      - name: Publish private downloads
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          R2_PARENT_KEY_ID: ${{ secrets.R2_PARENT_KEY_ID }}
+          CF_SEND_TELEMETRY: "false"
+        run: bash tooling/cloudflare/releases.sh

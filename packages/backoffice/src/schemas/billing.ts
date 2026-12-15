@@ -8,6 +8,8 @@ export const invoiceRow = v.object({
   periodEnd: v.string(),
   stores: v.number(),
   terminals: v.number(),
+  net: v.number(),
+  vat: v.number(),
   amount: v.number(),
   status: v.picklist(["open", "paid", "void"]),
   checkoutUrl: v.nullable(v.string()),

@@ -2,7 +2,8 @@ import { afterEach, test, expect, vi } from "vite-plus/test";
 import { eq, and } from "drizzle-orm";
 import * as adapters from "@shopper/adapters-box";
 import { licencePurchase as p, workflowRun } from "@shopper/db-pg";
-import { BOX_SUPPORT_RENEWAL, renewalId } from "@shopper/core/billing";
+import { renewalId } from "@shopper/core/billing";
+import { fromDecimal } from "@shopper/money";
 import { runWatchdog } from "@shopper/core/reports";
 import { licenceStatus } from "@shopper/core/licence";
 import { activeBox, issuer, code } from "../../../support/billing/licence";
@@ -36,7 +37,7 @@ test("a checkout emailed before a move renews the replacement even before its wa
     throw new Error("No replacement workflow yet");
   });
   owner.options.renewal = { start: async () => {}, send };
-  expect((await owner.pay(row!.reference, BOX_SUPPORT_RENEWAL)).status).toBe(200);
+  expect((await owner.pay(row!.reference, fromDecimal("7200"))).status).toBe(200);
   expect(send).not.toHaveBeenCalled();
   const updated = (await (await owner.call("/billing/licence")).json()).purchase.licence;
   expect(updated.id).toBe(next.id);
@@ -61,8 +62,7 @@ test.each([true, false])(
     await runWatchdog({ withDatabase, anchors: idle, storeDays: idle, renewal }, new Date());
     await settle();
     const mails = () =>
-      mail.requests.filter((m) => m.subject.includes("support") && m.to.address === email);
-    const email = mail.requests.at(-1)!.to.address;
+      mail.requests.filter((m) => m.subject.includes("support") && m.to.address === owner.email);
     expect(mails()).toHaveLength(0);
     await settle(DAY);
     const renewalRows = () =>
@@ -73,7 +73,8 @@ test.each([true, false])(
     const [row] = await renewalRows();
     expect(row).toMatchObject({
       renewsLicenceId: licence.id,
-      amount: BOX_SUPPORT_RENEWAL,
+      amount: fromDecimal("7200"),
+      vat: fromDecimal("1200"),
       status: "open",
     });
     expect(mails()).toHaveLength(1);

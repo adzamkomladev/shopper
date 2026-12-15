@@ -58,6 +58,7 @@ export async function cloudflareRuntime(
         receipts: env.RECEIPTS,
         objectStorage: s3(env, env.SHOPPER_S3_BUCKET),
         receiptsObjectStorage: s3(env, env.SHOPPER_S3_RECEIPTS_BUCKET),
+        releaseObjectStorage: s3(env, env.SHOPPER_S3_RELEASES_BUCKET),
       })
     ).blobs,
     renderer: env.BROWSER ? cloudflareRenderer(env.BROWSER) : undefined,

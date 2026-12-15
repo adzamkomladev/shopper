@@ -74,6 +74,7 @@ const blobs = await boxBlobs(e2eRun.path(".shopper/portal/blobs", "portal/blobs"
   },
   // KYB scans and receipt PDFs live under receipts/; the run's one bucket keeps them too.
   receiptsObjectStorage: { ...rustfs, bucket: e2eRun.bucket },
+  releaseObjectStorage: { ...rustfs, bucket: e2eRun.bucket },
 });
 const archiveExports = boxArchiveExport({ database: database.db, blobs: blobs.blobs }).launcher;
 const kyb = await e2eKyb({ database: database.db, blobs: blobs.blobs, mail, baseUrl: baseURL });

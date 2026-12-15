@@ -3,6 +3,8 @@
  * is in the archive by default; the coverage test fails when a name below no longer exists.
  */
 export const EXCLUDED_TABLES: Record<string, string> = {
+  licence_revocation: "The issuing service retains revoked machine identities across moves.",
+  licence_purchase: "Payment and activation entitlements stay with the issuing service.",
   session: "Back-office sign-in sessions are live credentials.",
   verification: "One-time sign-in codes.",
   session_key:

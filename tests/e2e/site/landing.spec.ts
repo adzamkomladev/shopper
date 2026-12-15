@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { BOX_LICENCE, BOX_LICENCE_TERMS, invoiceAmount } from "@shopper/core/billing";
-import { formatGHS } from "@shopper/money";
+import { formatGHS, fromDecimal } from "@shopper/money";
 import { shoot } from "../../support/customers/shots";
 
 test("a shop owner compares offers and can reach either signup by keyboard", async ({
@@ -20,6 +20,8 @@ test("a shop owner compares offers and can reach either signup by keyboard", asy
   );
   const licence = page.getByRole("article", { name: "Box" });
   await expect(licence).toContainText(formatGHS(BOX_LICENCE));
+  await expect(licence).toContainText(formatGHS(fromDecimal("26000")));
+  await expect(page.getByText(/exclude.*VAT/i).first()).toBeVisible();
   await expect(licence).toContainText(`${BOX_LICENCE_TERMS.terminals} registers`);
   const signup = "https://shopper-staging.temtem.dev/signup?offer=";
   await expect(cloud).toHaveAttribute("href", signup + "cloud");

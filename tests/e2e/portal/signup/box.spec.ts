@@ -26,6 +26,10 @@ test("buy a Box, activate it, and save the signed licence again", async ({
   await submitPassword(page);
   await expect(page).toHaveURL(/\/billing\/licence/);
   await expect(page.getByRole("button", { name: /Pay with Paystack/ })).toBeVisible();
+  await expect(page.getByText(/31,200/)).toBeVisible();
+  await page.getByLabel("Additional registers").fill("2");
+  await page.getByLabel("Prepay three years").check();
+  await expect(page.getByText(/50,400/)).toBeVisible();
   await inspectSignup(page, info, "buy");
   await page.context().setOffline(true);
   await expect(page.getByRole("button", { name: /Pay with Paystack/ })).toBeDisabled();
@@ -40,6 +44,10 @@ test("buy a Box, activate it, and save the signed licence again", async ({
   await page.getByRole("button", { name: "Pay now" }).click();
   const input = page.getByLabel("Request code");
   await expect(input).toBeVisible();
+  await expect(page.getByRole("link", { name: "Box installer" })).toHaveAttribute(
+    "href",
+    /X-Amz-Expires=900/,
+  );
   await inspectSignup(page, info, "activate");
   await page.keyboard.press("a");
   await expect(input).toBeFocused();
@@ -61,6 +69,7 @@ test("buy a Box, activate it, and save the signed licence again", async ({
     key: key.publicKey,
     format: "lic/1",
     site: data.shopName,
+    terminals: 7,
   });
   await page.keyboard.press("m");
   await expect(input).toBeFocused();

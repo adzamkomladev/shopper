@@ -25,12 +25,14 @@ const STATE = {
 } as const;
 
 const REASON = {
-  missing: "This box has no licence yet. Send the request code below to Shopper support.",
-  unreadable: "The licence file can't be read. Send the request code below to Shopper support.",
+  missing:
+    "This box has no licence yet. Paste the request code into Downloads & licence in your Shopper portal.",
+  unreadable:
+    "The licence file can't be read. Download it again from Downloads & licence in your Shopper portal.",
   forged:
-    "The licence file was not issued by Shopper. Send the request code below to Shopper support.",
+    "The licence file was not issued by Shopper. Get the signed file from Downloads & licence in your Shopper portal.",
   machine:
-    "The licence belongs to another machine. Send this box's request code below to Shopper support.",
+    "The licence belongs to another machine. Use this request code to move it in Downloads & licence in your Shopper portal.",
   expired:
     "The box has not checked in for 60 days, so the back office is read-only. Tills keep selling. Check in now once the box is online.",
 } as const;

@@ -1,13 +1,10 @@
-import { mkdir, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
-import { execFile } from "node:child_process";
+import { mkdir, readdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { promisify } from "node:util";
 import * as v from "valibot";
 import { BoxUpdateError, type BoxUpdates } from "@shopper/api";
 import {
   boxUpdateId,
   boxUpdateParams,
-  changedFiles,
   recordUpdate,
   runBoxUpdate,
   scheduleUpdate,
@@ -18,13 +15,12 @@ import {
 import type { Launch } from "@shopper/adapters-box";
 import { readBundle } from "./bundle";
 import { applyTaxPackBundle } from "./taxpack";
-
-const run = promisify(execFile);
+import { stageSlot } from "./slot";
 
 /**
  * The box's update bundles: those in `SHOPPER_UPDATES_DIR` (put there by USB or scp, never uploaded through the
- * browser), verified against Shopper's release key and the licence's maintenance date, then staged into the spare A/B
- * slot after a verified backup. A root helper (deploy/bin/shopper-apply) flips `current` and restarts the box.
+ * browser), verified against Shopper's release key and the licence's maintenance date. Docker delegates backup
+ * and image switching to its updater; native installs stage a spare slot for shopper-apply.
  */
 export function boxUpdates(options: {
   env: Record<string, string | undefined>;
@@ -38,6 +34,7 @@ export function boxUpdates(options: {
 }): BoxUpdates {
   const updates = options.env.SHOPPER_UPDATES_DIR ?? ".shopper/updates";
   const root = options.env.SHOPPER_SLOTS_DIR ?? "/opt/shopper";
+  const docker = options.env.SHOPPER_DOCKER === "1";
   const state = (name: string) => join(updates, name);
   const readState = async (name: string): Promise<Record<string, string> | undefined> =>
     readFile(state(name), "utf8").then(
@@ -91,22 +88,18 @@ export function boxUpdates(options: {
 
   async function unpack(file: string) {
     const { path, manifest } = await prepare(file);
+    if (docker) {
+      if (!manifest.files["image.tar"])
+        throw new BoxUpdateError(422, "This update has no Docker image.");
+      return manifest.version;
+    }
     await options.backup().catch((error: unknown) => {
       throw new BoxUpdateError(
         409,
-        `The update needs a verified backup first, and it failed: ${error instanceof Error ? error.message : error}`,
+        `The update needs a verified backup first, and it failed: ${error instanceof Error ? error.message : String(error)}`,
       );
     });
-    const dir = join(root, "slots", await spareSlot());
-    await emptySlot(dir);
-    await run("tar", ["-xzf", path, "-C", dir]);
-    const changed = await changedFiles(manifest, (name) =>
-      readFile(join(dir, name)).catch(() => undefined),
-    );
-    if (changed.length) {
-      await emptySlot(dir);
-      throw new BoxUpdateError(422, `${changed.join(", ")} is not what Shopper signed.`);
-    }
+    await stageSlot(join(root, "slots", await spareSlot()), path, manifest);
     return manifest.version;
   }
 
@@ -114,10 +107,9 @@ export function boxUpdates(options: {
     try {
       await mkdir(updates, { recursive: true });
       await rm(state("result.json"), { force: true });
-      await writeFile(
-        state("apply.json"),
-        JSON.stringify({ slot: await spareSlot(), version, file }),
-      );
+      const request = { slot: docker ? undefined : await spareSlot(), version, file };
+      await writeFile(state("apply.tmp"), JSON.stringify(request));
+      await rename(state("apply.tmp"), state("apply.json"));
     } finally {
       reserved = false;
     }
@@ -187,7 +179,7 @@ export function boxUpdates(options: {
         return { kind: "taxpack", applied: await applyTaxPackBundle(path, manifest, deps, who) };
       }
       const version = await stage(file);
-      // The audit entry commits before the handoff: the root helper restarts this process.
+      // The audit entry commits before the handoff: the helper restarts this process.
       await options
         .withDatabase((db) =>
           recordUpdate(
@@ -237,11 +229,4 @@ export function boxUpdates(options: {
         );
     },
   };
-}
-
-// The slot's folder belongs to the box's user but its parent does not, so it is emptied, never removed.
-async function emptySlot(dir: string) {
-  await mkdir(dir, { recursive: true });
-  for (const name of await readdir(dir))
-    await rm(join(dir, name), { recursive: true, force: true });
 }

@@ -36,6 +36,8 @@ services:
     <<: *image
     restart: unless-stopped
     environment:
+      SHOPPER_DOCKER: "1"
+      SHOPPER_LICENCE_URL: ${SHOPPER_LICENCE_URL:-}
       DATABASE_URL: ${DATABASE_URL:?}
       SHOPPER_AUTH_SECRET: ${SHOPPER_AUTH_SECRET:?}
       SHOPPER_LINK_SECRET: ${SHOPPER_LINK_SECRET:?}
@@ -71,6 +73,30 @@ services:
       XDG_CONFIG_HOME: /data
     volumes: ["tls:/data"]
     depends_on: [box]
+  mdns:
+    <<: *image
+    network_mode: host
+    restart: unless-stopped
+    user: root
+    command: ["sh", "/opt/shopper/mdns.sh"]
+    environment:
+      SHOPPER_INTERFACE: ${SHOPPER_INTERFACE:-}
+  updater:
+    <<: *image
+    network_mode: none
+    restart: unless-stopped
+    user: root
+    command: ["shopper-box", "updater"]
+    depends_on: [box]
+    environment:
+      COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME:?}
+      SHOPPER_LICENCE_DIR: ${SHOPPER_LICENCE_DIR:?}
+      SHOPPER_MACHINE_ID_FILE: ${SHOPPER_MACHINE_ID_FILE:?}
+    volumes:
+      - shop:/var/lib/shopper
+      - /var/run/docker.sock:/var/run/docker.sock
+      - .:/config:ro
+      - ./.env:/config/.env:rw
 volumes:
   database:
   engine:

@@ -6,6 +6,7 @@ test("the sealed box serves setup through Caddy and keeps its licence request ac
   try {
     const request = async () => {
       await site.start();
+      expect(site.compose("logs", "mdns")).toContain("shopper.local");
       expect(site.compose("exec", "-T", "box", "shopper-box", "doctor")).toContain("doctor.ok");
       expect(site.get("/setup")).toContain("<title>Shopper</title>");
       const code = JSON.parse(site.get("/api/install")).licence.request;

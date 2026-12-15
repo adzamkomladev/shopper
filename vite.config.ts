@@ -24,6 +24,7 @@ const heavy = [
 const machine = [
   "tests/integration/installer/*.test.ts",
   "tests/integration/box/docker/boot.test.ts",
+  "tests/integration/box/docker/update.test.ts",
 ];
 // Release builds: packaging rebuilds the till host and Electron into the dist/ other files run from.
 const solo = [

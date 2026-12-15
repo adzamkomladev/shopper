@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { appendFileSync, cpSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
@@ -18,6 +18,7 @@ test("the downloaded Compose files initialise once, with private credentials and
     expect(statSync(join(cwd, ".env")).mode & 0o777).toBe(0o600);
     expect(init()).not.toContain("Setup code:");
     expect(env()).toBe(first);
+    appendFileSync(join(cwd, ".env"), "\nSHOPPER_LICENCE_URL=https://licence.example\n");
     const config = JSON.parse(
       execFileSync("docker", ["compose", "-f", "compose.yml", "config", "--format", "json"], {
         cwd,
@@ -27,6 +28,16 @@ test("the downloaded Compose files initialise once, with private credentials and
     const services = config.services;
     expect(services.postgres.image).toBe(`postgres:${pins.postgresMajor}`);
     expect(services.engine.image).toBe(pins.engineImage);
+    expect(services.mdns.network_mode).toBe("host");
+    expect(services.updater.network_mode).toBe("none");
+    expect(services.updater.volumes).toContainEqual(
+      expect.objectContaining({ target: "/var/run/docker.sock" }),
+    );
+    expect(services.box.volumes).not.toContainEqual(
+      expect.objectContaining({ target: "/var/run/docker.sock" }),
+    );
+    expect(services.box.environment.SHOPPER_DOCKER).toBe("1");
+    expect(services.box.environment.SHOPPER_LICENCE_URL).toBe("https://licence.example");
     expect(services.caddy.ports).toEqual(
       expect.arrayContaining([expect.objectContaining({ target: 443 })]),
     );

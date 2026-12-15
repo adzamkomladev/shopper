@@ -2,3 +2,4 @@
 !Caddyfile
 !slot
 !prepare.sh
+!mdns.sh

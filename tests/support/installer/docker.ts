@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -37,10 +37,15 @@ export async function dockerBox() {
       ],
       { encoding: "utf8" },
     );
-  const destroy = async () => {
+  const destroy = async (...updates: string[]) => {
     try {
       compose("down", "-v");
     } finally {
+      spawnSync(
+        "docker",
+        ["image", "rm", ...[version, ...updates].map((tag) => `shopper-box:${tag}`)],
+        { stdio: "ignore" },
+      );
       await rm(cwd, { recursive: true, force: true });
     }
   };
@@ -51,6 +56,11 @@ export async function dockerBox() {
   postgres: {mem_limit: 768m}
   engine: {mem_limit: 512m}
   box: {mem_limit: 1g}
+  mdns:
+    network_mode: bridge
+    environment: {SHOPPER_INTERFACE: eth0}
+    mem_limit: 64m
+  updater: {mem_limit: 512m}
   caddy:
     mem_limit: 128m
     ports: !override ["127.0.0.1:19443:443"]

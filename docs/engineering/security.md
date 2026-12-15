@@ -196,6 +196,17 @@ One `RateLimiter` port (`packages/ports/src/limits.ts`) with a fixed policy tabl
   The till feed (`/till/updates/<channel>/<file>`) serves only named files from the running slot's `till/` folder; a path is
   refused (`tests/integration/till/updates.test.ts`).
 
+### Docker box updates
+
+The updater's Docker socket grants **root access on the host**. Only this container mounts it.
+It has no network and runs no listener. Keep the Compose directory private: it controls the
+commands run on the Docker daemon and contains the database and application credentials.
+The box checks a bundle before requesting installation. The updater treats `apply.json` as
+untrusted: it checks the file name, release signature, version, maintenance and signed digest
+of a private copy of `image.tar` before `docker load`. It does not unpack arbitrary archive paths
+as root. A verified backup precedes replacement. It restores the previous tag and runs the same
+database rollback as the native installer if readiness or `doctor` fails.
+
 ## Data export (Day 41)
 
 - **No credentials leave.** A Shopper Archive carries no password or PIN hash, sign-in session, session key, device

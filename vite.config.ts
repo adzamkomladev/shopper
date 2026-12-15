@@ -21,7 +21,10 @@ const heavy = [
   "tests/integration/box/drills/*.test.ts",
 ];
 // A whole store server installed with no network inside a systemd container (Docker, --privileged): its own CI job.
-const machine = ["tests/integration/installer/*.test.ts"];
+const machine = [
+  "tests/integration/installer/*.test.ts",
+  "tests/integration/box/docker/boot.test.ts",
+];
 // Release builds: packaging rebuilds the till host and Electron into the dist/ other files run from.
 const solo = [
   "tests/integration/till/electron/package.test.ts",

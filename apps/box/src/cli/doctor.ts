@@ -14,7 +14,11 @@ const once = { maxAttempts: 1, delayMs: 0, backoff: "constant" } as const;
 export async function runDoctor(env: Record<string, string | undefined>) {
   let ping = () => {};
   const ran = new Promise<void>((resolve) => (ping = resolve));
-  const launcher = boxEngine(env).launch("doctor", doctorParams, async (flow) => {
+  // The live server shares the engine but cannot run this CLI process's private ping handler.
+  const launcher = boxEngine({
+    ...env,
+    RIVET_POOL: `${env.RIVET_POOL ?? "shopper-box"}-doctor`,
+  }).launch("doctor", doctorParams, async (flow) => {
     await flow.step("ping", once, async () => (ping(), null));
   });
   await launcher.start(`doctor_${crypto.randomUUID()}`, {});

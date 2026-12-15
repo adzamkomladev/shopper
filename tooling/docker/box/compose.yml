@@ -1,0 +1,78 @@
+name: shopper
+x-image: &image
+  image: shopper-box:${SHOPPER_VERSION:?Run init.sh first}
+  pull_policy: never
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes: ["database:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 45
+  engine:
+    image: rivetdev/engine@sha256:12589daa5d87c77ad0508570dc0e44d03d49f0209abe15cb1cb4950ba332a523
+    restart: unless-stopped
+    environment:
+      RIVET__STORAGE__LOG_DIRECTORY: /data
+      RIVET__STORAGE__AUTO_PROVISION_PARTITIONS: "true"
+      RIVET__OBJECT_STORAGE__PRIMARY__FILE_SYSTEM__PATH: /data/objects
+      RIVET__AUTH__ADMIN_TOKEN: ${RIVET_TOKEN:?}
+    volumes: ["engine:/data"]
+  prepare:
+    <<: *image
+    command: ["sh", "/opt/shopper/prepare.sh"]
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      SHOPPER_DB_PASSWORD: ${SHOPPER_DB_PASSWORD:?}
+    volumes: ["shop:/var/lib/shopper"]
+    depends_on:
+      postgres: { condition: service_healthy }
+  box:
+    <<: *image
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?}
+      SHOPPER_AUTH_SECRET: ${SHOPPER_AUTH_SECRET:?}
+      SHOPPER_LINK_SECRET: ${SHOPPER_LINK_SECRET:?}
+      SHOPPER_AUTH_URL: ${SHOPPER_AUTH_URL:?}
+      SHOPPER_RELEASE_DIR: ${SHOPPER_RELEASE_DIR:?}
+      SHOPPER_LICENCE_DIR: ${SHOPPER_LICENCE_DIR:?}
+      SHOPPER_BLOBS_PATH: ${SHOPPER_BLOBS_PATH:?}
+      SHOPPER_CACHE_PATH: ${SHOPPER_CACHE_PATH:?}
+      SHOPPER_UPDATES_DIR: ${SHOPPER_UPDATES_DIR:?}
+      SHOPPER_MACHINE_ID_FILE: ${SHOPPER_MACHINE_ID_FILE:?}
+      SHOPPER_SETUP_CODE_HASH: ${SHOPPER_SETUP_CODE_HASH:?}
+      SHOPPER_SINGLE_SHOP: ${SHOPPER_SINGLE_SHOP:?}
+      RIVET_ENDPOINT: ${RIVET_ENDPOINT:?}
+      RIVET_TOKEN: ${RIVET_TOKEN:?}
+      RIVET_POOL: ${RIVET_POOL:?}
+      TMPDIR: ${TMPDIR:?}
+      PORT: ${PORT:?}
+      SHOPPER_BACKUP_RECIPIENT: ${SHOPPER_BACKUP_RECIPIENT}
+      SHOPPER_BACKUP_REMOTE: ${SHOPPER_BACKUP_REMOTE}
+    volumes: ["shop:/var/lib/shopper"]
+    depends_on:
+      prepare: { condition: service_completed_successfully }
+      engine: { condition: service_started }
+  caddy:
+    <<: *image
+    restart: unless-stopped
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile"]
+    ports: ["80:80", "443:443"]
+    environment:
+      SHOPPER_CADDY_PKI: /data/caddy/pki/authorities/local
+      SHOPPER_UPSTREAM: box:3001
+      XDG_DATA_HOME: /data
+      XDG_CONFIG_HOME: /data
+    volumes: ["tls:/data"]
+    depends_on: [box]
+volumes:
+  database:
+  engine:
+  shop:
+  tls:

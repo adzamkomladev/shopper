@@ -21,7 +21,7 @@
 		file_server
 	}
 	handle {
-		reverse_proxy 127.0.0.1:3001
+		reverse_proxy {$SHOPPER_UPSTREAM:127.0.0.1:3001}
 	}
 }
 

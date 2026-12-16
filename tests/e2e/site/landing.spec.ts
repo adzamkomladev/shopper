@@ -57,6 +57,34 @@ test("a shop owner compares offers and can reach either signup by keyboard", asy
   expect(errors).toEqual([]);
 });
 
+test("short laptop windows show the whole receipt and both actions before scrolling", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [
+    [1324, 600],
+    [1024, 540],
+    [1280, 640],
+    [1366, 768],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.screenshot({ path: info.outputPath(`hero-${width}-${height}.png`) });
+    for (const control of [
+      page.getByRole("link", { name: "Compare plans" }),
+      page.getByRole("button", { name: "Take cash offline" }),
+      page.getByRole("region", { name: "Try a sample sale" }),
+    ]) {
+      const box = await control.boundingBox();
+      expect(box).not.toBeNull();
+      expect
+        .soft(box!.y + box!.height, `${width}×${height} ${control.toString()}`)
+        .toBeLessThanOrEqual(height - 16);
+    }
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  }
+});
+
 test("try an offline sale and keep the chosen theme on return", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("html")).toHaveCSS("scrollbar-width", "none");

@@ -1,5 +1,7 @@
 @import "@shopper/ui/styles.css";
 
+@custom-variant short-hero (@media (width >= 64rem) and (height < 45rem));
+
 .receipt-stage {
   background-image: repeating-linear-gradient(
     120deg,

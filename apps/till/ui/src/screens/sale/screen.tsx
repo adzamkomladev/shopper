@@ -194,8 +194,11 @@ export function SaleScreen({
     >
       <SaleHeader host={host} onRegister={onRegister} onSyncNow={actions.syncNow} sync={sync} />
       <SaleBanners actions={actions} describedBy={bannerId} rows={rows} snapshot={snapshot} />
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 overflow-y-auto lg:grid-cols-12 lg:overflow-hidden">
-        <section aria-label="Add items" className="flex flex-col gap-4 lg:col-span-7 lg:min-h-0">
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-1 sm:gap-6 lg:grid-cols-12 lg:overflow-hidden">
+        <section
+          aria-label="Add items"
+          className={`flex flex-col gap-2 sm:gap-4 lg:col-span-7 lg:min-h-0 ${tendering && !searching ? "max-lg:order-last" : ""}`}
+        >
           <ScanEntry
             activeIndex={searching && matches.length > 0 ? active : null}
             describedBy={locked ? bannerId : undefined}
@@ -226,7 +229,9 @@ export function SaleScreen({
             <SaleTiles controls={controls} customer={customer} onScan={focusScan} />
           )}
         </section>
-        <div className="flex min-h-0 flex-col gap-3 lg:col-span-5">
+        <div
+          className={`flex min-w-0 flex-col gap-3 lg:col-span-5 ${tendering ? "lg:min-h-0" : "min-h-0"}`}
+        >
           {controls.notice && (
             <p className="text-sm text-muted-foreground" role="status">
               {controls.notice}

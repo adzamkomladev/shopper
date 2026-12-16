@@ -132,13 +132,13 @@ function Gone({
       </EmptyHeader>
       <EmptyContent className="flex-row flex-wrap justify-center">
         {cart && (
-          <Button asChild variant="outline" size="touch" className="rounded-full px-6 font-bold">
+          <Button asChild variant="outline" size="touch" className="px-6 font-bold">
             <Link to="/$shop/cart" params={{ shop }} search={{ branch: branchId }}>
               Review your cart
             </Link>
           </Button>
         )}
-        <Button asChild size="touch" className="rounded-full px-6 font-bold">
+        <Button asChild size="touch" className="px-6 font-bold">
           <Link to="/$shop" params={{ shop }} search={{ branch: branchId }}>
             Browse the store
           </Link>

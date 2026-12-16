@@ -33,7 +33,7 @@ export function AddToCart({
       <Button
         type="button"
         size="touch"
-        className="h-12 rounded-full px-6 text-base font-bold"
+        className="h-12 px-6 text-base font-bold"
         onClick={() => {
           addToCart(shop, product.id, quantity);
           added(product.name);
@@ -96,7 +96,7 @@ export function QuickAdd({
       ref={takeFocus}
       type="button"
       size="icon"
-      className="size-10 rounded-full shadow-md"
+      className="size-10 shadow-md"
       aria-label={`Add ${product.name} to cart`}
       onClick={() => {
         swapped.current = true;

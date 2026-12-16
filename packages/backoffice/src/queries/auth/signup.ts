@@ -8,7 +8,9 @@ import { publicFetch } from "../../api/auth/public/api";
 
 type Delivery = Started["deliveryStatus"];
 
-export function useStartRegistration(onStarted: (started: Started) => void) {
+export function useStartRegistration(
+  onStarted: (started: Started, offer: SignupValues["offer"]) => void,
+) {
   return useMutation({
     gcTime: 0,
     mutationFn: async (values: SignupValues) => {
@@ -16,7 +18,7 @@ export function useStartRegistration(onStarted: (started: Started) => void) {
         method: "POST",
         body: values,
       });
-      onStarted(started);
+      onStarted(started, values.offer);
     },
   });
 }

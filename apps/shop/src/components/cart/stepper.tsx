@@ -27,13 +27,13 @@ export function QuantityStepper({
     <div
       role="group"
       aria-label={`Quantity of ${name}`}
-      className={`flex items-center gap-1 rounded-full border bg-card p-1 ${className}`}
+      className={`flex items-center gap-1 rounded-md border bg-card p-1 ${className}`}
     >
       <Button
         type="button"
         variant="ghost"
         size="icon"
-        className="size-9 rounded-full"
+        className="size-9"
         aria-label={`One less ${name}`}
         onClick={() => onChange(quantityThousandths - step)}
       >
@@ -46,7 +46,7 @@ export function QuantityStepper({
         type="button"
         variant="ghost"
         size="icon"
-        className="size-9 rounded-full"
+        className="size-9"
         ref={moreRef}
         aria-label={`One more ${name}`}
         disabled={max !== undefined && quantityThousandths + step > max}

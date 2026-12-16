@@ -129,5 +129,5 @@ export function Calendar({ value, onSelect, min, max, className }: CalendarProps
 }
 
 function focusDay(node: HTMLButtonElement | null) {
-  node?.focus({ preventScroll: true });
+  node?.focus();
 }

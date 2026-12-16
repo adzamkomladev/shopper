@@ -8,7 +8,7 @@ export function ReceiptSkeleton() {
       aria-busy="true"
       aria-label="Loading the receipt"
     >
-      <Skeleton className="-ml-2 h-10 w-33 rounded-full" />
+      <Skeleton className="-ml-2 h-10 w-33 rounded-md" />
       <Skeleton className="h-53 rounded-panel" />
       {/* The paper at its drawn width (at most three quarters of 576 dots) and a typical receipt's length. */}
       <Skeleton className="mx-auto aspect-7/10 w-full max-w-108 rounded-xl" />

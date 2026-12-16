@@ -1,1 +1,36 @@
 @import "@shopper/ui/styles.css";
+
+.receipt-stage {
+  background-image: repeating-linear-gradient(
+    120deg,
+    transparent 0 1rem,
+    var(--backdrop-light) 1rem 1.05rem
+  );
+  background-blend-mode: soft-light;
+}
+
+.receipt::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 0.5rem;
+  background:
+    linear-gradient(135deg, var(--card) 50%, transparent 50%),
+    linear-gradient(-135deg, var(--card) 50%, transparent 50%);
+  background-size: 0.75rem 100%;
+}
+
+.barcode {
+  mask-image: repeating-linear-gradient(
+    to right,
+    black 0 4%,
+    transparent 4% 6%,
+    black 6% 8%,
+    transparent 8% 12%,
+    black 12% 13%,
+    transparent 13% 14%,
+    black 14% 21%,
+    transparent 21% 24%
+  );
+  mask-size: 33% 100%;
+}

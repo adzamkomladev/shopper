@@ -42,7 +42,7 @@ function Receipt() {
       <Button
         asChild
         variant="ghost"
-        className="-ml-2 h-10 rounded-full font-semibold"
+        className="-ml-2 h-10 font-semibold"
         aria-keyshortcuts="Escape"
       >
         <Link to="/$shop/account" params={{ shop }}>
@@ -65,12 +65,7 @@ function Receipt() {
           ) : null}
         </div>
         {sale.pdf ? (
-          <Button
-            asChild
-            size="touch"
-            className="h-12 w-full rounded-2xl font-bold"
-            aria-keyshortcuts="D"
-          >
+          <Button asChild size="touch" className="h-12 w-full font-bold" aria-keyshortcuts="D">
             <a href={pdf} download>
               <Download aria-hidden /> Download PDF
             </a>

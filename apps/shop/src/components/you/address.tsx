@@ -87,7 +87,7 @@ export function AddressForm({
             inputMode={field.name === "phone" ? "tel" : undefined}
             value={draft[field.name]}
             onChange={(event) => setDraft({ ...draft, [field.name]: event.target.value })}
-            className="h-11 rounded-xl px-3 text-base"
+            className="h-11 px-3 text-base"
           />
         </Field>
       ))}
@@ -100,15 +100,11 @@ export function AddressForm({
       </label>
       <FieldError>{save.error?.message}</FieldError>
       <div className="flex gap-2">
-        <Button
-          type="submit"
-          className="h-11 flex-1 rounded-xl font-semibold"
-          disabled={save.isPending}
-        >
+        <Button type="submit" className="h-11 flex-1 font-semibold" disabled={save.isPending}>
           {save.isPending ? <Loader2 aria-hidden className="animate-spin" /> : null}
           {address ? "Save address" : "Add address"}
         </Button>
-        <Button type="button" variant="ghost" className="h-11 rounded-xl" onClick={onCancel}>
+        <Button type="button" variant="ghost" className="h-11" onClick={onCancel}>
           Cancel
         </Button>
       </div>

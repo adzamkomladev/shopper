@@ -27,14 +27,14 @@ export function DateTimePicker({ min, max, ...props }: Props) {
       icon={<CalendarClockIcon aria-hidden />}
       openLabel="Choose a date and time"
       panel={(choose) => (
-        <div className="flex gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row">
           <Calendar
             value={day}
             min={min}
             max={max}
             onSelect={(next) => choose(within(`${next}T${time || "00:00"}`), true)}
           />
-          <div className="border-l pl-3">
+          <div className="flex justify-center border-t pt-3 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-3">
             <TimeColumns
               value={time}
               onSelect={(next, done) => choose(within(`${day || today()}T${next}`), !done)}

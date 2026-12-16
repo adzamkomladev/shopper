@@ -40,11 +40,11 @@ export function CartControls({
   const quantity = row?.line.quantityThousandths ?? 0;
   const name = row === undefined ? "line" : priced ? row.name : "Unavailable product";
   return (
-    <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 px-2">
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-2 sm:gap-3">
       <Button
         aria-keyshortcuts="F11"
         aria-label="Clear cart"
-        className="h-12 min-w-36 flex-1 rounded-xl text-base text-destructive hover:text-destructive sm:max-w-48"
+        className="h-11 min-w-36 flex-1 text-base text-destructive hover:text-destructive sm:h-12 sm:max-w-48"
         disabled={!canClear}
         onClick={onClear}
         variant="outline"
@@ -54,7 +54,6 @@ export function CartControls({
       <div className="flex items-center gap-2">
         <Button
           aria-label={`Decrease quantity of ${name}`}
-          className="rounded-full"
           disabled={disabled || !priced || quantity <= QUANTITY_STEP}
           onClick={() => onQuantity(quantity - QUANTITY_STEP)}
           size="icon-touch"
@@ -76,7 +75,6 @@ export function CartControls({
         )}
         <Button
           aria-label={`Increase quantity of ${name}`}
-          className="rounded-full"
           disabled={disabled || !priced}
           onClick={() => onQuantity(quantity + QUANTITY_STEP)}
           size="icon-touch"

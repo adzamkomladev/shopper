@@ -50,7 +50,7 @@ export function PayCode({
           aria-label="Payment code"
           aria-describedby="pay-code-message"
           aria-invalid={Boolean(refused) || undefined}
-          className="absolute inset-0 size-full cursor-text rounded-2xl bg-transparent text-transparent caret-transparent outline-none"
+          className="absolute inset-0 size-full cursor-text rounded-md bg-transparent text-transparent caret-transparent outline-none"
           inputMode="numeric"
           autoComplete="one-time-code"
           autoFocus

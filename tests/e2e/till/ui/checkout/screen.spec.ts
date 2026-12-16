@@ -73,6 +73,14 @@ for (const size of sizes) {
       await expect(cart(page)).toContainText("4 items");
       await expect(cart(page)).toContainText("GH₵ 126.50");
       await expect(checkoutButton(page)).toBeEnabled();
+      await expect(checkoutButton(page)).toBeInViewport({ ratio: 1 });
+      for (const button of [
+        checkoutButton(page),
+        page.getByRole("button", { name: "Lookup" }),
+        page.getByRole("button", { name: "Scan product" }),
+      ]) {
+        await expect(button).toHaveCSS("border-radius", "6px");
+      }
       await rows(page).nth(0).click();
       await expect(rows(page).nth(0)).toHaveAttribute("aria-current", "true");
       await expectFits(page, size.width);
@@ -96,6 +104,28 @@ for (const size of sizes) {
       await page.setViewportSize({ width: size.width, height: size.height });
       await checkoutButton(page).click();
       await expect(tender(page)).toBeVisible();
+      const methods = page.getByRole("group", { name: "Payment methods" });
+      await expect(methods.getByRole("button", { name: "On account" })).toBeVisible();
+      expect(
+        await methods
+          .locator("button, button span")
+          .evaluateAll((labels) =>
+            labels
+              .filter((label) => label.scrollWidth > label.clientWidth)
+              .map((label) => label.textContent),
+          ),
+      ).toEqual([]);
+      if (size.width === 390) {
+        await expect(
+          page.getByText("Add a customer to sell on account or with points"),
+        ).toBeInViewport();
+      }
+      await expect(tender(page).getByRole("button", { name: /^Charge/ })).toBeInViewport({
+        ratio: 1,
+      });
+      await tender(page)
+        .getByRole("button", { name: /^Charge/ })
+        .click({ trial: true });
       await expect(cart(page)).toHaveCount(0);
       await expect(page.getByRole("textbox", { name: "Amount tendered" })).toHaveValue("126.50");
       await expectFits(page, size.width);

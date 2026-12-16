@@ -15,7 +15,8 @@ export const STEPS: {
     step: "store",
     needs: ["store.read", "store.write"],
     title: "Store",
-    description: "A store groups your branches and sets how cash totals are rounded.",
+    description:
+      "Start with a store, even if you have just one location. You’ll add its first branch next.",
   },
   {
     step: "branch",
@@ -35,7 +36,7 @@ export const STEPS: {
     needs: ["store.write"],
     title: "Products",
     description:
-      "Import your price list from a spreadsheet, add products one by one, or do it later.",
+      "Import a price list or add products one by one. Skip for now marks this step complete without adding products.",
   },
   {
     step: "team",
@@ -48,13 +49,12 @@ export const STEPS: {
     step: "till",
     needs: ["branch.read", "device.enroll"],
     title: "Till",
-    description:
-      "Install Shopper on the till computer, then enrol it with a one-time code or its QR.",
+    description: "Enrolment connects a till to the branch where it records sales.",
   },
   {
     step: "done",
     needs: ["store.write"],
-    title: "Done",
+    title: "Review",
     description: "Check what is set up, then start selling.",
   },
 ];

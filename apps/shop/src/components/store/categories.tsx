@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import type { StoreInfo } from "../../schemas/store";
 
 const chip =
-  "inline-flex h-9 shrink-0 items-center rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
+  "inline-flex h-9 shrink-0 items-center rounded-md border px-4 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
 const on = "border-foreground bg-foreground text-background";
 const off = "border-border bg-card text-foreground hover:bg-shop-glow";
 

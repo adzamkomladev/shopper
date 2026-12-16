@@ -1,15 +1,22 @@
 import { readTheme, subscribeTheme } from "@shopper/ui/hooks/theme";
+import { ThemePicker } from "@shopper/ui/components/theme/menu";
 import type { Theme } from "@shopper/ui/hooks/types";
 
 /**
  * Figma "Application title bar". In Electron the window is frameless: this bar drags it and the OS
  * draws the window controls over its right edge. In a browser it is a plain header.
  */
-export function TitleBar() {
+export function TitleBar({ signedIn = false }: { signedIn?: boolean }) {
   return (
-    <div className="app-drag flex h-10 shrink-0 items-center gap-3 border-b bg-card px-4 select-none">
-      <span aria-hidden="true" className="size-6 rounded-full bg-border" />
+    <div className="app-drag flex min-h-10 shrink-0 items-center gap-3 border-b bg-card px-4 select-none">
+      <span
+        aria-hidden="true"
+        className="grid size-6 place-items-center rounded-md bg-primary text-sm font-semibold text-primary-foreground"
+      >
+        S
+      </span>
       <p className="text-sm font-semibold tracking-tight">Shopper App</p>
+      {!signedIn && <ThemePicker touch />}
     </div>
   );
 }

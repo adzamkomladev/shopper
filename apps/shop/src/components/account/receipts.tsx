@@ -66,7 +66,7 @@ function ReceiptCard({ shop, item }: { shop: string; item: ShopReceiptItem }) {
     <Link
       to="/$shop/receipts/$saleId"
       params={{ shop, saleId: item.id }}
-      className="group flex items-center gap-3 rounded-2xl bg-card p-4 shadow-sm transition duration-150 outline-none hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-4 focus-visible:ring-ring/40 active:scale-99 sm:gap-4"
+      className="group flex items-center gap-3 rounded-md bg-card p-4 shadow-sm transition duration-150 outline-none hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-4 focus-visible:ring-ring/40 active:scale-99 sm:gap-4"
       style={{ viewTransitionName: `receipt-${item.id}` }}
     >
       <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-shop-glow text-primary sm:size-12">

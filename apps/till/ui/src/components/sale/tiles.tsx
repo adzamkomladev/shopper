@@ -71,14 +71,14 @@ export function SaleTiles({
     },
   ];
   return (
-    <ul aria-label="Sale actions" className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+    <ul aria-label="Sale actions" className="grid grid-cols-3 gap-2 sm:gap-3">
       {tiles.map(({ label, shortcut, icon: Icon, disabled, reason, onClick }) => (
         <li className="contents" key={label}>
           <Button
             aria-keyshortcuts={shortcut}
             aria-label={label}
             className={cn(
-              "h-20 w-full flex-col items-stretch justify-between rounded-panel border-border bg-card p-3 text-base sm:h-24",
+              "h-auto min-h-14 w-full flex-col items-stretch justify-between gap-1 border-border bg-card p-2 text-xs sm:min-h-20 sm:p-3 sm:text-base lg:min-h-24",
               // A reason has to be readable, so a tile turned off by access keeps its full colour.
               reason && "disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100",
             )}

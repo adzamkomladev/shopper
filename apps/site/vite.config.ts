@@ -18,6 +18,6 @@ export default defineConfig(({ command }) => ({
     babel({ presets: [reactCompilerPreset()] }),
   ],
   define: buildDefines,
-  ssr: { noExternal: true },
+  ssr: command === "build" ? { noExternal: true } : {},
   server: { port: 5176 },
 }));

@@ -2,7 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@shopper/ui/components/tabs";
 import { useShortcuts } from "@shopper/ui/hooks/shortcuts";
 import { Gate } from "../register/states";
-import { focusIfIdle } from "../../lib/focus";
+import { focusIfIdle, revealTab } from "../../lib/focus";
 import { ReportSkeleton } from "./states";
 
 type ReportTab = "dashboard" | "sales" | "products" | "stock" | "branches";
@@ -42,7 +42,12 @@ export function ReportsPage({
       <Tabs value={active} activationMode="manual" className="min-h-0 flex-1 gap-6">
         <TabsList aria-label="Reports">
           {TABS.map(({ value, to, label }, index) => (
-            <TabsTrigger key={value} value={value} asChild>
+            <TabsTrigger
+              key={value}
+              value={value}
+              asChild
+              ref={value === active ? revealTab : undefined}
+            >
               <Link to={to} aria-keyshortcuts={String(index + 1)}>
                 {label}
               </Link>

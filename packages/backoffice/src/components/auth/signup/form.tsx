@@ -10,9 +10,17 @@ import { TextField } from "../../fields/text";
 import { focusFirstInvalid } from "../../../lib/focus";
 import { SHOP_CODE_HELP, signupSchema, suggestShopCode } from "../../../schemas/auth/onboarding";
 import { AuthPanel } from "../frame";
-import { useStartRegistration, type Started } from "../../../queries/auth/signup";
+import {
+  useStartRegistration,
+  type Started,
+  type SignupValues,
+} from "../../../queries/auth/signup";
 
-export function SignupForm({ onStarted }: { onStarted: (started: Started) => void }) {
+export function SignupForm({
+  onStarted,
+}: {
+  onStarted: (started: Started, offer: SignupValues["offer"]) => void;
+}) {
   const start = useStartRegistration(onStarted);
   const search = useSearch({ from: "/signup" });
   // The code follows the shop name until the person types their own.

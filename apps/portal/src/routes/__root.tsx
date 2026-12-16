@@ -10,10 +10,12 @@ import {
   useRouter,
 } from "@tanstack/react-router";
 import { themeScript } from "@shopper/ui/hooks/theme";
+import { favicon } from "@shopper/ui/favicon";
 import { HostMeta } from "../components/host/meta";
 
 export const Route = createRootRouteWithContext<BackofficeContext>()({
   head: () => ({
+    links: [favicon],
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },

@@ -22,7 +22,10 @@ test("buy a Box, activate it, and save the signed licence again", async ({
   await page.getByLabel("Shop code").fill(data.shopCode);
   await waitForPublicSlot();
   await page.keyboard.press("Enter");
+  await expect(page.getByText(/pay for the licence/)).toBeVisible();
+  await expect(page.getByText(/Box installer/)).toBeVisible();
   await verifyFromEmail(page, request, data);
+  await expect(page.getByText(/continue to setup or licence payment/)).toBeVisible();
   await submitPassword(page);
   await expect(page).toHaveURL(/\/billing\/licence/);
   await expect(page.getByRole("button", { name: /Pay with Paystack/ })).toBeVisible();

@@ -89,5 +89,5 @@ function Months({
 }
 
 function focusMonth(node: HTMLButtonElement | null) {
-  node?.focus({ preventScroll: true });
+  node?.focus();
 }

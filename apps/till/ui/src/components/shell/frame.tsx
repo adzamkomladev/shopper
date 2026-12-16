@@ -79,7 +79,7 @@ export function ShellFrame({
   );
   return (
     <div className="flex h-svh min-h-0 flex-col" ref={register}>
-      <TitleBar />
+      <TitleBar signedIn />
       {/* The till starts as an icon rail, so the sale keeps the width; Ctrl+M or Ctrl+B opens it. */}
       <SidebarProvider
         app="till"

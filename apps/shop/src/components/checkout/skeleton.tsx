@@ -12,8 +12,8 @@ export function CheckoutSkeleton() {
         <div className="space-y-3 rounded-panel border bg-card p-5">
           <Skeleton className="h-7 w-40" />
           <div className="grid gap-2 sm:grid-cols-2">
-            <Skeleton className="h-[4.5rem] rounded-2xl" />
-            <Skeleton className="h-[4.5rem] rounded-2xl" />
+            <Skeleton className="h-[4.5rem] rounded-md" />
+            <Skeleton className="h-[4.5rem] rounded-md" />
           </div>
         </div>
         <div className="space-y-3 rounded-panel border bg-card p-5">
@@ -22,7 +22,7 @@ export function CheckoutSkeleton() {
             {[20, 24, 36].map((width) => (
               <Skeleton
                 key={width}
-                className="h-9 rounded-full"
+                className="h-9 rounded-md"
                 style={{ width: `${width * 4}px` }}
               />
             ))}
@@ -30,7 +30,7 @@ export function CheckoutSkeleton() {
           <Skeleton className="h-5 w-56" />
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
             {Array.from({ length: 12 }, (_, chip) => (
-              <Skeleton key={chip} className="h-14 rounded-2xl" />
+              <Skeleton key={chip} className="h-14 rounded-md" />
             ))}
           </div>
         </div>

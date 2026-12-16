@@ -1,24 +1,21 @@
 import { useNavigate, useRouter } from "@tanstack/react-router";
-import { CheckIcon } from "lucide-react";
+import { CheckIcon, ClipboardListIcon } from "lucide-react";
 import { STEPS } from "../../lib/setup/steps";
 import type { SetupStep } from "../../schemas/setup";
 
 type Props = { current: SetupStep; done: Partial<Record<SetupStep, boolean>> };
 
-/** The steps in order with where each stands; a phone scrolls them in a row, a laptop stacks them. */
+/** Keep every destination visible, including the review after the six tasks. */
 export function SetupRail({ current, done }: Props) {
   const router = useRouter();
   const navigate = useNavigate();
   return (
-    <nav
-      aria-label="Setup steps"
-      className="-mx-1 overflow-x-auto px-1 lg:mx-0 lg:overflow-visible lg:px-0"
-    >
-      <ol className="flex gap-2 lg:flex-col">
+    <nav aria-label="Setup steps">
+      <ol className="grid grid-cols-4 gap-1 sm:grid-cols-7 lg:grid-cols-1 lg:gap-2">
         {STEPS.map(({ step, title }, index) => {
           const finished = Boolean(done[step]);
           return (
-            <li key={step} className="shrink-0">
+            <li key={step} className="max-sm:last:col-span-2">
               {/* A plain link: the router's Link marks itself the current page, and in a wizard it is the current step. */}
               <a
                 href={router.buildLocation({ to: "/setup", search: { step } }).href}
@@ -31,13 +28,19 @@ export function SetupRail({ current, done }: Props) {
                 aria-current={step === current ? "step" : undefined}
                 aria-describedby={`setup-${step}-state`}
                 aria-keyshortcuts={`Alt+${index + 1}`}
-                className="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground aria-[current=step]:bg-muted aria-[current=step]:text-foreground"
+                className="flex flex-col items-center gap-1 rounded-md py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground aria-[current=step]:bg-muted aria-[current=step]:text-foreground lg:flex-row lg:gap-3 lg:px-3 lg:py-2 lg:text-sm"
               >
                 <span
                   aria-hidden
                   className={`grid size-6 shrink-0 place-items-center rounded-full border text-xs tabular-nums ${finished ? "border-primary bg-primary text-primary-foreground" : ""}`}
                 >
-                  {finished ? <CheckIcon className="size-3.5" /> : index + 1}
+                  {step === "done" ? (
+                    <ClipboardListIcon className="size-3.5" />
+                  ) : finished ? (
+                    <CheckIcon className="size-3.5" />
+                  ) : (
+                    index + 1
+                  )}
                 </span>
                 {title}
               </a>

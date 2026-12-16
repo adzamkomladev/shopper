@@ -16,13 +16,7 @@ export function ClearCart({ shop }: { shop: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="rounded-full"
-        onClick={() => setOpen(true)}
-      >
+      <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)}>
         Clear cart
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>

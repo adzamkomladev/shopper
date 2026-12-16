@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@shopper/ui/components/tabs";
-import { focusIfIdle } from "../../lib/focus";
+import { focusIfIdle, revealTab } from "../../lib/focus";
 
 type TaxTab = "summary" | "returns" | "fiscal" | "rules" | "settings";
 
@@ -39,7 +39,12 @@ export function TaxPage({ active, action, children }: Props) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <TabsList aria-label="Tax">
             {TABS.map(({ value, to, label }) => (
-              <TabsTrigger key={value} value={value} asChild>
+              <TabsTrigger
+                key={value}
+                value={value}
+                asChild
+                ref={value === active ? revealTab : undefined}
+              >
                 <Link to={to}>{label}</Link>
               </TabsTrigger>
             ))}

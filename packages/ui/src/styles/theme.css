@@ -106,6 +106,27 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* Keep touch, wheel and keyboard scrolling, including inside nested panes. */
+  @media (forced-colors: none) {
+    * {
+      @apply no-scrollbar;
+    }
+  }
+  [data-slot="button"]:not(:disabled, [aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) {
+    [data-slot="button"]:is([data-variant="default"], [data-variant="outline"]):enabled:hover:not(
+        :active
+      ) {
+      @apply -translate-y-px shadow-sm;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="button"]:active {
+      scale: none !important;
+    }
+  }
   body {
     @apply bg-background font-sans text-foreground antialiased;
   }

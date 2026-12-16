@@ -27,16 +27,26 @@ async function open(page: Page, width = 1366, height = 768) {
 
 test("each refusal says what to do, and a good code moves on to sign-in", async ({ page }) => {
   await open(page);
+  await expect(page.getByRole("button", { name: "Theme" })).toBeVisible();
+  expect(await page.locator("main").evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+  await expect(page.getByRole("button", { name: "Set up this till" })).toHaveCSS(
+    "border-radius",
+    "6px",
+  );
   await expectNoSeriousAxe(page);
   if (shots) {
     mkdirSync(shots, { recursive: true });
     for (const [width, height] of [
       [1366, 768],
       [1920, 1080],
+      [1440, 900],
       [768, 1024],
       [390, 844],
     ] as const) {
       await page.setViewportSize({ width, height });
+      expect(await page.locator("main").evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(
+        false,
+      );
       await page.screenshot({ path: `${shots}/till-enrol-${width}.png` });
     }
     await page.setViewportSize({ width: 1366, height: 768 });

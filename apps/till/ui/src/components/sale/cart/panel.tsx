@@ -57,7 +57,7 @@ export function CartPanel({
   return (
     <section
       aria-label="Basket"
-      className="@container flex min-h-152 min-w-0 flex-1 flex-col gap-4 rounded-panel border bg-card p-4 shadow-sm lg:min-h-0"
+      className="@container flex min-h-110 min-w-0 flex-1 flex-col gap-2 rounded-panel border bg-card p-3 shadow-sm sm:min-h-128 sm:gap-4 sm:p-4 lg:min-h-0"
       hidden={hidden}
     >
       {customer}
@@ -74,11 +74,11 @@ export function CartPanel({
         onRemove={onRemove}
         row={selected}
       />
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</div>
       <CartTotals count={count} saved={saved} totals={totals} />
       <Button
         aria-keyshortcuts="Control+Enter"
-        className="h-14 shrink-0 rounded-panel text-base disabled:bg-secondary disabled:text-muted-foreground disabled:opacity-100"
+        className="h-12 shrink-0 text-base disabled:bg-secondary disabled:text-muted-foreground disabled:opacity-100 sm:h-14"
         disabled={!canCheckout}
         onClick={onCheckout}
       >

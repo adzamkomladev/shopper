@@ -8,6 +8,7 @@ test("the till connection screen uses shared UI controls and theme tokens", asyn
   await expect(host).toBeVisible();
   const connect = host.getByRole("button", { name: /Connect register/ });
   await expect(connect).toBeVisible();
+  await expect(page.getByRole("button", { name: "Theme" })).toBeVisible();
 
   const { background, primary } = await connect.evaluate((button) => {
     const probe = document.body.appendChild(document.createElement("div"));
@@ -19,4 +20,6 @@ test("the till connection screen uses shared UI controls and theme tokens", asyn
   expect(primary).not.toBe("rgba(0, 0, 0, 0)");
   expect(background).toBe(primary);
   await expectNoSeriousAxe(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(connect).toBeInViewport({ ratio: 1 });
 });

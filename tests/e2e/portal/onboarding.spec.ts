@@ -33,6 +33,7 @@ test("a new owner signs up, verifies the emailed link and lands signed in", asyn
   const link = await emailedLink(request, data.email);
   await page.goto(`${link.pathname}${link.search}`);
   await expect(page.getByRole("heading", { name: "Verify your email" })).toBeVisible();
+  await expect(page.getByText(/Verify this address to choose your password/)).toBeVisible();
   // Opening the link only previews it: nothing is verified until the button is pressed.
   await expect(page.getByLabel("Password")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Verify email" })).toBeFocused();

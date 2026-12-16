@@ -58,7 +58,6 @@ export function SlotPicker({
             type="button"
             variant={key === shown ? "default" : "outline"}
             aria-pressed={key === shown}
-            className="rounded-full"
             onClick={() => setShown(key)}
           >
             {dayLabel(`${key}T12:00:00.000Z`)}
@@ -83,7 +82,7 @@ export function SlotPicker({
               key={slot.start}
               htmlFor={id}
               title={slotLabel(slot.start, slot.end)}
-              className="flex cursor-pointer items-center gap-2 rounded-2xl border bg-card px-3 py-2.5 has-[:checked]:border-primary has-[:checked]:bg-shop-glow has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50"
+              className="flex cursor-pointer items-center gap-2 rounded-md border bg-card px-3 py-2.5 has-[:checked]:border-primary has-[:checked]:bg-shop-glow has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50"
             >
               <RadioGroupItem
                 id={id}

@@ -17,7 +17,8 @@ export function VerifyStep({ link, email, shopName }: Props) {
       description={
         <>
           You're setting up <strong className="text-foreground">{shopName}</strong> with{" "}
-          <strong className="text-foreground">{email}</strong>.
+          <strong className="text-foreground">{email}</strong>. Verify this address to choose your
+          password.
         </>
       }
     >

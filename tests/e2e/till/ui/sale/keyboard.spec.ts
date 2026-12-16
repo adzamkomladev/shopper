@@ -116,6 +116,10 @@ test("while the host is disconnected every edit is disabled and Reconnect explai
 
 test("while a basket call is in flight edits wait", async ({ page }) => {
   await openSale(page, "busy");
+  await expect(page.getByRole("button", { name: /Increase quantity/ })).toHaveCSS(
+    "border-radius",
+    "6px",
+  );
   await page.keyboard.press("F4");
   await expect(page.getByRole("textbox", { name: /Quantity of/ })).toHaveCount(0);
   await expect(

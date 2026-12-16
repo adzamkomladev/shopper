@@ -34,7 +34,7 @@ export function ProductGrid({
           </p>
         </div>
         {q ? (
-          <Button variant="outline" className="rounded-full" onClick={onClear}>
+          <Button variant="outline" onClick={onClear}>
             Clear the search
           </Button>
         ) : null}
@@ -88,12 +88,12 @@ function PageLink({
 }) {
   if (disabled)
     return (
-      <Button variant="outline" className="h-11 rounded-full" disabled aria-label={`${label} page`}>
+      <Button variant="outline" className="h-11" disabled aria-label={`${label} page`}>
         {children}
       </Button>
     );
   return (
-    <Button asChild variant="outline" className="h-11 rounded-full bg-card">
+    <Button asChild variant="outline" className="h-11 bg-card">
       <Link
         to="."
         search={(previous: Record<string, unknown>) => ({ ...previous, page })}

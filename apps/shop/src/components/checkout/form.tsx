@@ -129,7 +129,7 @@ export function CheckoutForm({
                 <label
                   key={option}
                   htmlFor={`kind-${option}`}
-                  className="flex cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 has-[:checked]:border-primary has-[:checked]:bg-shop-glow has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50"
+                  className="flex cursor-pointer items-center gap-3 rounded-md border px-4 py-3 has-[:checked]:border-primary has-[:checked]:bg-shop-glow has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50"
                 >
                   <RadioGroupItem id={`kind-${option}`} value={option} />
                   {option === "pickup" ? (
@@ -256,7 +256,7 @@ export function CheckoutForm({
         <Button
           type="submit"
           size="touch"
-          className="h-14 w-full rounded-2xl text-base font-bold"
+          className="h-14 w-full text-base font-bold"
           disabled={place.isPending || !quote.data || (siteKey !== null && !token)}
         >
           {place.isPending ? <Loader2 aria-hidden className="animate-spin" /> : null}

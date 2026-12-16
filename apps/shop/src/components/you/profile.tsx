@@ -42,7 +42,7 @@ export function Profile({ shop, account }: { shop: string; account: ShopAccount 
           autoComplete="name"
           value={name}
           onChange={(event) => setName(event.target.value)}
-          className="h-12 rounded-xl px-3 text-base"
+          className="h-12 px-3 text-base"
         />
       </Field>
       <Field data-invalid={save.isError || undefined}>
@@ -54,13 +54,13 @@ export function Profile({ shop, account }: { shop: string; account: ShopAccount 
           value={email}
           aria-invalid={save.isError || undefined}
           onChange={(event) => setEmail(event.target.value)}
-          className="h-12 rounded-xl px-3 text-base"
+          className="h-12 px-3 text-base"
         />
         <FieldError>{save.error?.message}</FieldError>
       </Field>
       <Button
         type="submit"
-        className="h-11 rounded-xl px-5 font-semibold"
+        className="h-11 px-5 font-semibold"
         disabled={!changed || save.isPending}
       >
         {save.isPending ? <Loader2 aria-hidden className="animate-spin" /> : null}

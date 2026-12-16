@@ -51,12 +51,12 @@ export function Landing() {
         </nav>
       </header>
       <main>
-        <div className="grid items-center gap-10 py-10 sm:py-16 lg:grid-cols-2 lg:gap-14">
+        <div className="grid items-center gap-10 py-10 sm:py-16 lg:grid-cols-2 lg:gap-14 short-hero:py-6">
           <div>
             <p className="mb-6 text-sm font-semibold text-primary">
               Point of sale for Ghanaian supermarkets
             </p>
-            <h1 className="text-5xl font-semibold tracking-tighter sm:text-7xl xl:text-8xl">
+            <h1 className="text-5xl font-semibold tracking-tighter sm:text-7xl xl:text-8xl short-hero:text-7xl">
               Keep selling.
               <br />
               <span className="text-primary">Even offline.</span>

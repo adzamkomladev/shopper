@@ -105,7 +105,8 @@ If none of these fit, stop and ask. Do not work around the guard with a custom w
   state saved per app (`shopper.sidebar.<app>`), a sheet below `md`. The till starts as a rail and passes
   `touch`, which makes every row and the toggle 44 px. Pages register no extra nav.
 - **Header:** sidebar toggle, where you are, Search (opens the command palette; `/` and Mod+K).
-- **Theme:** light, dark or system from the user menu (`ThemeMenu`). Tokens use `light-dark()`; a
+- **Theme:** light, dark or system from the user menu (`ThemeMenu`) or `ThemePicker` on public
+  and signed-out screens. Notifications follow the same choice. Tokens use `light-dark()`; a
   `data-theme` on `<html>` forces one, set by the inline `themeScript` in each app's head before paint.
   Electron follows through the page's `theme-color` meta.
 - **Shortcuts:** buttons in the web apps carry `aria-keyshortcuts` (and a title) instead of key chips;
@@ -142,7 +143,8 @@ If none of these fit, stop and ask. Do not work around the guard with a custom w
   (calendar, hour and minute columns, months); values stay the ISO strings the native inputs gave
   (`2026-11-01`, `08:30`, `2026-11`, `2026-11-01T08:30`), so `fill()` in tests still works. Choices
   use the shadcn `Select`, never `<select>`.
-- **Scrollbars.** The sidebar and tab rows scroll without a visible bar (`no-scrollbar` utility).
+- **Scrollbars.** The shared theme hides scrollbar tracks except in forced-colors mode. Keep
+  scrollable content reachable by keyboard, touch and wheel. Fix overflow at its source.
 
 - `DataTable` columns take `meta: { align?: "right", className? }`. Money columns use
   `align: "right"`. The file starts with `"use no memo"` because TanStack Table and Virtual return

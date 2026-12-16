@@ -46,7 +46,7 @@ export function CartPanel({
           <EmptyDescription>Add what you need from the store and it waits here.</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
-          <Button asChild size="touch" className="rounded-full px-6 font-bold">
+          <Button asChild size="touch" className="px-6 font-bold">
             <Link to="/$shop" params={{ shop }} search={{ branch: branchId }}>
               Browse the store
             </Link>
@@ -117,7 +117,6 @@ export function CartPanel({
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="rounded-full"
                         onClick={() =>
                           setQuantity(shop, line.productId, quoted.availableThousandths)
                         }
@@ -129,7 +128,7 @@ export function CartPanel({
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="ml-auto rounded-full text-muted-foreground"
+                      className="ml-auto text-muted-foreground"
                       aria-label={`Remove ${name}`}
                       onClick={() => setQuantity(shop, line.productId, 0)}
                     >
@@ -148,7 +147,7 @@ export function CartPanel({
           asChild={!blocked && !!quote}
           size="touch"
           disabled={blocked || !quote}
-          className="h-14 w-full rounded-2xl text-base font-bold"
+          className="h-14 w-full text-base font-bold"
         >
           {!blocked && quote ? (
             <Link to="/$shop/checkout" params={{ shop }} search={{ branch: branchId }}>

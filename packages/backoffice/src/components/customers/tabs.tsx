@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@shopper/ui/components/tabs";
-import { focusIfIdle } from "../../lib/focus";
+import { focusIfIdle, revealTab } from "../../lib/focus";
 import type { PermissionCode } from "../../lib/roles/permissions";
 import { usePermissions } from "../../queries/session/permissions";
 
@@ -47,7 +47,12 @@ export function CustomersPage({ active, title = "Customers", action, children }:
           {tabs.length > 0 && (
             <TabsList aria-label="Customers">
               {tabs.map(({ value, to, label }) => (
-                <TabsTrigger key={value} value={value} asChild>
+                <TabsTrigger
+                  key={value}
+                  value={value}
+                  asChild
+                  ref={value === active ? revealTab : undefined}
+                >
                   <Link to={to}>{label}</Link>
                 </TabsTrigger>
               ))}

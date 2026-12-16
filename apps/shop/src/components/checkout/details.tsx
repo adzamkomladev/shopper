@@ -33,7 +33,7 @@ export function DetailField({
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={!!error || undefined}
         aria-describedby={describedBy || undefined}
-        className="h-12 rounded-xl px-4 text-base md:text-base"
+        className="h-12 px-4 text-base md:text-base"
       />
       {description ? <FieldDescription id={`${id}-help`}>{description}</FieldDescription> : null}
       {error ? <FieldError id={`${id}-error`}>{error}</FieldError> : null}

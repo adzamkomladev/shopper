@@ -26,7 +26,17 @@ test("a shop owner compares offers and can reach either signup by keyboard", asy
   const signup = "https://shopper-staging.temtem.dev/signup?offer=";
   await expect(cloud).toHaveAttribute("href", signup + "cloud");
   await expect(box).toHaveAttribute("href", signup + "box");
+  await page.getByRole("link", { name: "Compare plans" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Where will your shop run?" })).toBeInViewport();
   await page.keyboard.press("Tab");
+  const more = page.getByRole("button", { name: "Add a register" });
+  await expect(more).toBeFocused();
+  for (let count = 1; count < 6; count++) await page.keyboard.press("Enter");
+  await expect(page.getByRole("article", { name: "Cloud" })).toContainText(
+    formatGHS(invoiceAmount([6])),
+  );
+  await expect(licence).toContainText(formatGHS(fromDecimal("29500")));
   await page.keyboard.press("Tab");
   await expect(cloud).toBeFocused();
   await page.keyboard.press("Tab");
@@ -45,4 +55,21 @@ test("a shop owner compares offers and can reach either signup by keyboard", asy
   await page.keyboard.press("Enter");
   await expect(page.getByText(/Tills keep selling/)).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("try an offline sale and keep the chosen theme on return", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveCSS("scrollbar-width", "none");
+  const theme = page.getByRole("button", { name: "Theme" });
+  await theme.press("Enter");
+  await page.getByRole("menuitemradio", { name: "Dark" }).press("Enter");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "Take cash offline" }).press("Enter");
+  await expect(page.getByRole("status")).toContainText("Saved on this till");
+  await page.getByRole("button", { name: "Reconnect" }).press("Enter");
+  await expect(page.getByRole("status")).toContainText("Synced");
+  await page.getByRole("button", { name: "Try again" }).press("Enter");
+  await expect(page.getByRole("button", { name: "Take cash offline" })).toBeVisible();
 });

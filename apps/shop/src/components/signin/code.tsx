@@ -71,7 +71,7 @@ export function CodeStep({
           aria-label="Sign-in code"
           aria-describedby="code-message"
           aria-invalid={invalid || undefined}
-          className="absolute inset-0 size-full cursor-text rounded-2xl bg-transparent text-transparent caret-transparent outline-none"
+          className="absolute inset-0 size-full cursor-text rounded-md bg-transparent text-transparent caret-transparent outline-none"
           inputMode="numeric"
           autoComplete="one-time-code"
           autoFocus
@@ -103,12 +103,12 @@ export function CodeStep({
         )}
       </p>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Button variant="ghost" className="rounded-full font-semibold" onClick={() => onRestart()}>
+        <Button variant="ghost" className="font-semibold" onClick={() => onRestart()}>
           Change number
         </Button>
         <Button
           variant={ended ? "default" : "outline"}
-          className="relative h-11 overflow-hidden rounded-full px-5 font-semibold"
+          className="relative h-11 overflow-hidden px-5 font-semibold"
           disabled={(wait > 0 && !ended) || resend.isPending}
           onClick={() => (ended === "locked" ? onRestart(message ?? undefined) : resend.mutate())}
         >

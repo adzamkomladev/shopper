@@ -2,8 +2,8 @@ import { useState } from "react";
 import { CircleAlert, Store } from "lucide-react";
 import { About } from "@shopper/ui/components/about";
 import { Alert, AlertDescription, AlertTitle } from "@shopper/ui/components/alert";
-import { Badge } from "@shopper/ui/components/badge";
 import { Button } from "@shopper/ui/components/button";
+import { ThemePicker } from "@shopper/ui/components/theme/menu";
 import {
   Card,
   CardContent,
@@ -80,7 +80,7 @@ export function ConnectionScreen({ onSell }: { onSell: () => void }) {
     >
       <header className="flex flex-col gap-3 border-b pb-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-md bg-secondary text-primary">
               <Store aria-hidden="true" className="size-5" />
             </span>
@@ -93,7 +93,8 @@ export function ConnectionScreen({ onSell }: { onSell: () => void }) {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <ThemePicker touch />
+          <div className="flex flex-wrap items-center gap-2 max-sm:basis-full">
             <Button
               aria-keyshortcuts="S"
               disabled={connection.host !== "connected"}
@@ -120,17 +121,7 @@ export function ConnectionScreen({ onSell }: { onSell: () => void }) {
       </header>
 
       <section className="grid gap-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="grid gap-1">
-            <h1 className="text-3xl font-semibold tracking-tight">Register connection</h1>
-            <p className="text-sm text-muted-foreground">
-              Check this register’s host and server connection.
-            </p>
-          </div>
-          <Badge variant="secondary" className="h-7 px-3">
-            Register
-          </Badge>
-        </div>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Register connection</h1>
 
         {error && (
           <Alert variant={server === "blocked" || server === "revoked" ? "destructive" : "default"}>

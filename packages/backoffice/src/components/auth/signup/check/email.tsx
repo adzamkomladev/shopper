@@ -5,10 +5,11 @@ import { Button } from "@shopper/ui/components/button";
 import { focusOnMount } from "../../../../lib/focus";
 import { AuthPanel } from "../../frame";
 import { deliveryQuery, useResend, type Started } from "../../../../queries/auth/signup";
+import type { SignupValues } from "../../../../queries/auth/types";
 
-type Props = { started: Started; onChangeEmail: () => void };
+type Props = { started: Started; offer: SignupValues["offer"]; onChangeEmail: () => void };
 
-export function CheckEmail({ started, onChangeEmail }: Props) {
+export function CheckEmail({ started, offer, onChangeEmail }: Props) {
   const delivery = useQuery({ ...deliveryQuery(started), initialData: started.deliveryStatus });
   const resend = useResend(started);
   const status = delivery.data;
@@ -66,6 +67,11 @@ export function CheckEmail({ started, onChangeEmail }: Props) {
         <Button variant="link" className="self-start px-0" onClick={onChangeEmail}>
           Use a different email
         </Button>
+        <p className="text-sm text-muted-foreground">
+          {offer === "cloud"
+            ? "After you verify your email, choose a password. Setup will guide you through your first branch, taxes and products."
+            : "After you verify your email, choose a password, select your registers and pay for the licence. Then download the Box installer."}
+        </p>
       </div>
     </AuthPanel>
   );

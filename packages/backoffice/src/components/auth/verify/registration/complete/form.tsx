@@ -117,6 +117,9 @@ export function CompleteForm({ link, email, shopCode, onSignedIn }: Props) {
               ? "Logging in…"
               : "Create shop"}
         </Button>
+        <p className="text-sm text-muted-foreground">
+          Once you create your shop, continue to setup or licence payment based on your plan.
+        </p>
       </form>
     </AuthPanel>
   );

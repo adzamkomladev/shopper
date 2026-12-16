@@ -54,7 +54,7 @@ export function PhoneStep({
           onChange={(event) => setPhone(event.target.value)}
           aria-invalid={start.isError || undefined}
           aria-describedby="phone-help"
-          className="h-14 rounded-2xl px-4 text-xl font-semibold tracking-wide md:text-xl"
+          className="h-14 px-4 text-xl font-semibold tracking-wide md:text-xl"
         />
         <FieldDescription id="phone-help">
           The number you give the cashier when you pay.
@@ -65,7 +65,7 @@ export function PhoneStep({
       <Button
         type="submit"
         size="touch"
-        className="h-14 w-full rounded-2xl text-base font-bold"
+        className="h-14 w-full text-base font-bold"
         disabled={start.isPending || phone.trim().length < 9 || (siteKey !== null && !token)}
       >
         {start.isPending ? (

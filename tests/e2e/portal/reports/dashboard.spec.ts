@@ -71,6 +71,21 @@ test("the keyboard alone: [ and ] step the day, 1–5 switch reports", async ({ 
   );
 });
 
+test("a narrow tab strip reveals the active report after a shortcut", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/reports");
+  await expect(page.getByRole("tab", { name: "Dashboard" })).toBeVisible();
+  for (const [key, name] of [
+    ["5", "Branches"],
+    ["1", "Dashboard"],
+  ] as const) {
+    await page.keyboard.press(key);
+    const tab = page.getByRole("tab", { name });
+    await expect(tab).toHaveAttribute("aria-selected", "true");
+    await expect(tab).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test("E opens the export menu, and C then Enter downloads the day as CSV", async ({ page }) => {
   await page.goto("/reports?day=2026-10-14");
   await expect(page.getByLabel("Day", { exact: true })).toHaveValue("2026-10-14", {

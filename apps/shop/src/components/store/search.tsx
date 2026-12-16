@@ -45,7 +45,7 @@ export function StoreSearch({
         aria-keyshortcuts="/"
         placeholder="Search for rice, oil, milk…"
         maxLength={100}
-        className="h-12 w-full rounded-full border bg-card pr-14 pl-12 text-base outline-none placeholder:text-muted-foreground focus-visible:border-foreground"
+        className="h-12 w-full rounded-md border bg-card pr-3 pl-12 text-base outline-none placeholder:text-muted-foreground focus-visible:border-foreground sm:pr-14"
       />
       <Kbd className="absolute top-1/2 right-5 hidden -translate-y-1/2 sm:inline-flex">/</Kbd>
     </form>

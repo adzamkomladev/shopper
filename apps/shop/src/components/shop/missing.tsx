@@ -21,7 +21,7 @@ export function Missing({
         <p className="text-pretty text-muted-foreground">{description}</p>
       </div>
       {action ? (
-        <Button size="touch" className="rounded-full px-8" onClick={action.onClick}>
+        <Button size="touch" className="px-8" onClick={action.onClick}>
           {action.label}
         </Button>
       ) : null}

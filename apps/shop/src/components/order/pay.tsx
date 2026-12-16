@@ -69,7 +69,7 @@ export function PayPanel({
       {open && attempt.method === "card" && attempt.checkoutUrl ? (
         <div className="space-y-3">
           <p>Finish paying on Paystack's secure page. We keep your items while you do.</p>
-          <Button asChild size="touch" className="h-12 w-full rounded-2xl font-bold">
+          <Button asChild size="touch" className="h-12 w-full font-bold">
             <a href={attempt.checkoutUrl}>
               <ExternalLink aria-hidden /> Open Paystack
             </a>
@@ -124,7 +124,7 @@ export function PayPanel({
             <label
               key={value}
               htmlFor={`pay-${value}`}
-              className="flex cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 has-[:checked]:border-primary has-[:checked]:bg-shop-glow has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50"
+              className="flex cursor-pointer items-center gap-3 rounded-md border px-4 py-3 has-[:checked]:border-primary has-[:checked]:bg-shop-glow has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50"
             >
               <RadioGroupItem id={`pay-${value}`} value={value} />
               <Icon aria-hidden className="size-5 text-primary" />
@@ -144,7 +144,7 @@ export function PayPanel({
                 <label
                   key={value}
                   htmlFor={`network-${value}`}
-                  className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-2 py-2.5 text-sm font-semibold has-[:checked]:border-primary has-[:checked]:bg-shop-glow has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50"
+                  className="flex cursor-pointer items-center justify-center gap-2 rounded-md border px-2 py-2.5 text-sm font-semibold has-[:checked]:border-primary has-[:checked]:bg-shop-glow has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50"
                 >
                   <RadioGroupItem id={`network-${value}`} value={value} className="sr-only" />
                   {label}
@@ -180,7 +180,7 @@ export function PayPanel({
         <Button
           type="submit"
           size="touch"
-          className="h-14 w-full rounded-2xl text-base font-bold"
+          className="h-14 w-full text-base font-bold"
           disabled={pay.isPending}
         >
           {pay.isPending ? <Loader2 aria-hidden className="animate-spin" /> : null}

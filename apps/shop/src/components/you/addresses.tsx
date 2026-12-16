@@ -35,11 +35,7 @@ export function Addresses({ shop, phone }: { shop: string; phone: string }) {
           Delivery addresses
         </h3>
         {editing === null ? (
-          <Button
-            variant="ghost"
-            className="rounded-full font-semibold"
-            onClick={() => setEditing("new")}
-          >
+          <Button variant="ghost" className="font-semibold" onClick={() => setEditing("new")}>
             <Plus aria-hidden /> Add
           </Button>
         ) : null}

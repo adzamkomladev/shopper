@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { MapPin, UserRound } from "lucide-react";
 import { Button } from "@shopper/ui/components/button";
+import { ThemePicker } from "@shopper/ui/components/theme/menu";
 import {
   Select,
   SelectContent,
@@ -31,16 +32,17 @@ export function StoreHeader({
         In-store prices online <span aria-hidden>·</span> Pay with mobile money
       </p>
       <header className="sticky top-0 z-20 border-b bg-shop-page/90 backdrop-blur supports-[backdrop-filter]:bg-shop-page/75">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 px-4 py-2 sm:min-h-16 sm:px-6 lg:px-8">
           <Link
             to="/$shop"
             params={{ shop }}
             search={{ branch: branchId }}
-            className="min-w-0 truncate text-lg font-bold tracking-tight sm:text-xl"
+            className="min-w-0 grow basis-full text-lg font-bold tracking-tight wrap-anywhere sm:basis-36 sm:text-xl"
           >
             {info.name}
           </Link>
-          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <div className="ml-auto flex max-w-full items-center gap-1 max-sm:grow sm:gap-2">
+            <ThemePicker />
             {info.branches.length > 1 ? (
               <Select
                 value={branchId}
@@ -57,7 +59,7 @@ export function StoreHeader({
               >
                 <SelectTrigger
                   aria-label="Branch"
-                  className="h-10 max-w-40 rounded-full border-transparent bg-transparent font-medium shadow-none hover:bg-shop-glow sm:max-w-none"
+                  className="h-10 min-w-0 flex-1 border-transparent bg-transparent font-medium shadow-none hover:bg-shop-glow sm:max-w-64"
                 >
                   <MapPin aria-hidden className="size-4" />
                   <SelectValue />
@@ -80,7 +82,7 @@ export function StoreHeader({
               asChild
               variant="ghost"
               size="icon"
-              className="size-10 rounded-full hover:bg-shop-glow"
+              className="ml-auto size-10 hover:bg-shop-glow"
             >
               <Link to="/$shop/account" params={{ shop }} aria-label="Your account">
                 <UserRound aria-hidden className="size-5" />

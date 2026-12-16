@@ -16,11 +16,13 @@ of on-site setup (GHS 1,500), a hardware bundle (GHS 6,540), a pre-imaged spare 
 and data migration (GHS 2,500). Remote support requires your own internet and Tailscale access.
 Check your agreement for included hours. Extra work costs GHS 150 per hour before VAT.
 
-1. Choose **Buy a box licence** on [Shopper](https://shopper-site.temtem.dev) or open
+1. On [Shopper](https://shopper-site.temtem.dev), choose **Compare plans** and set **Registers per store**
+   to estimate your first-year cost before VAT. Choose **Buy a box licence** or open
    [sign-up with Box selected](https://shopper.temtem.dev/signup?offer=box). Check the offer,
    register and verify your email.
-2. On [Downloads & licence](https://shopper.temtem.dev/billing/licence), check the price,
-   registers and support term. Choose **Pay with Paystack** and complete payment. If you see
+2. On [Downloads & licence](https://shopper.temtem.dev/billing/licence), choose the extra registers
+   and support term for your order. The estimate does not carry over. Check the price, then choose
+   **Pay with Paystack** and complete payment. If you see
    **Confirming your payment**, keep the reference and return to the page after payment clears.
 3. Download the Windows till installer and the files for **one** installation method below.
    If a link expires, reopen Downloads & licence for a fresh one.

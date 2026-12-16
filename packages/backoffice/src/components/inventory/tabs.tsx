@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@shopper/ui/components/tabs";
-import { focusIfIdle } from "../../lib/focus";
+import { focusIfIdle, revealTab } from "../../lib/focus";
 import type { PermissionCode } from "../../lib/roles/permissions";
 import { usePermissions } from "../../queries/session/permissions";
 
@@ -19,9 +19,6 @@ const TABS: {
   { value: "valuation", to: "/stock/valuation", label: "Valuation", need: "stock.read" },
   { value: "suppliers", to: "/suppliers", label: "Suppliers", need: "product.read" },
 ];
-
-const revealTab = (node: HTMLElement | null) =>
-  node?.scrollIntoView({ inline: "center", block: "nearest" });
 
 type Props = {
   active: InventoryTab;

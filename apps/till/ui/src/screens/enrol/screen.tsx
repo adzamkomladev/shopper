@@ -31,8 +31,8 @@ export function EnrolScreen({
   return (
     <div className="flex h-svh min-h-0 flex-col bg-background" ref={register}>
       <TitleBar />
-      <main className="grid min-h-0 flex-1 place-items-center overflow-y-auto px-4 py-8">
-        <div className="grid w-full max-w-md gap-6 rounded-xl border bg-card p-6 shadow-sm sm:p-8">
+      <main className="grid min-h-0 flex-1 place-items-center overflow-y-auto p-4">
+        <div className="grid w-full max-w-md gap-4 rounded-xl border bg-card p-6 shadow-sm">
           <div className="grid gap-1.5">
             <h1 className="text-xl font-semibold tracking-tight">Set up this till</h1>
             <p className="text-sm text-muted-foreground">

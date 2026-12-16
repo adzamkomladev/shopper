@@ -6,11 +6,11 @@ import {
   TriangleAlertIcon,
 } from "lucide-react";
 import { Toaster as Sonner, toast, type ToasterProps } from "sonner";
+import { useTheme } from "#hooks/theme";
 
-// The portal follows the OS colour scheme (no theme switch), which is what "system" does.
 const Toaster = ({ ...props }: ToasterProps) => (
   <Sonner
-    theme="system"
+    theme={useTheme()}
     className="toaster group"
     icons={{
       success: <CircleCheckIcon className="size-4" />,

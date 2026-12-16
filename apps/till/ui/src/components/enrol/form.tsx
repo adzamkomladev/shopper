@@ -127,7 +127,7 @@ export function EnrolForm({
       <Button
         aria-busy={busy || enrolled}
         size="touch"
-        className="w-full rounded-full"
+        className="w-full"
         disabled={disabled || busy || enrolled}
         type="submit"
       >

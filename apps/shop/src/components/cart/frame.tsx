@@ -34,7 +34,7 @@ export function CheckoutFrame({
           params={{ shop }}
           search={{ branch: branchId }}
           aria-keyshortcuts="Escape"
-          className="inline-flex h-10 items-center gap-2 rounded-full pr-3 font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="inline-flex h-10 items-center gap-2 rounded-md pr-3 font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
           <ArrowLeft aria-hidden className="size-4" />
           {back.label}

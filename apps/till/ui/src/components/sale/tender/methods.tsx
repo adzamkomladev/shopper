@@ -12,8 +12,7 @@ const methods: { kind: TenderMethod; label: string; icon: LucideIcon; key: strin
 
 /**
  * Why a method is off, in words for the cashier. On account and Points need a customer and the server.
- * `accountShown` is false for the common case of no customer yet: the Add customer tile is right there, so
- * that reason is read out and in the tooltip but takes no line from the till-size panel.
+ * On narrow screens the customer actions sit below payment, so keep their hint visible.
  */
 export function methodReasons({
   offline,
@@ -52,11 +51,7 @@ export function TenderMethods({
   const shown = [reasons.momo, reasons.accountShown ? reasons.account : null].some(Boolean);
   return (
     <>
-      <div
-        aria-label="Payment methods"
-        className="grid grid-cols-3 gap-2 sm:grid-cols-5"
-        role="group"
-      >
+      <div aria-label="Payment methods" className="grid grid-cols-6 gap-2 sm:flex" role="group">
         {methods.map(({ kind, label, icon: Icon, key }) => {
           const reason = group(kind) ? reasons[group(kind)!] : null;
           return (
@@ -65,7 +60,7 @@ export function TenderMethods({
               aria-describedby={reason ? `tender-reason-${group(kind)}` : undefined}
               aria-keyshortcuts={key}
               aria-pressed={selected === kind}
-              className="h-11 min-w-0 gap-1.5 px-1 text-sm has-[>svg]:px-1 2xl:has-[>svg]:px-2"
+              className="col-span-2 min-w-0 flex-auto gap-1.5 px-1 text-sm has-[>svg]:px-1 max-sm:nth-last-2:col-span-3 max-sm:last:col-span-3 2xl:has-[>svg]:px-2"
               disabled={!!reason}
               onClick={() => onSelect(kind)}
               size="touch"
@@ -74,7 +69,7 @@ export function TenderMethods({
             >
               {/* Five across leave no room for a glyph on a till-size panel. */}
               <Icon aria-hidden="true" className="hidden size-4 shrink-0 max-sm:block 2xl:block" />
-              <span className="truncate">{label}</span>
+              <span>{label}</span>
             </Button>
           );
         })}
@@ -88,7 +83,7 @@ export function TenderMethods({
         </div>
       )}
       {!reasons.accountShown && (
-        <p className="sr-only" id="tender-reason-account">
+        <p className="text-sm text-kbd-foreground lg:sr-only" id="tender-reason-account">
           {reasons.account}
         </p>
       )}

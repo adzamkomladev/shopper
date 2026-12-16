@@ -7,12 +7,7 @@ import { useCart } from "../../stores/cart";
 export function CartButton({ shop, branchId }: { shop: string; branchId: string }) {
   const lines = useCart(shop).length;
   return (
-    <Button
-      asChild
-      variant="ghost"
-      size="icon"
-      className="relative size-10 rounded-full hover:bg-shop-glow"
-    >
+    <Button asChild variant="ghost" size="icon" className="relative size-10 hover:bg-shop-glow">
       <Link
         to="/$shop/cart"
         params={{ shop }}

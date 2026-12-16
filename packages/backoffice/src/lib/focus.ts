@@ -1,5 +1,14 @@
 import type { AnyFormApi } from "@tanstack/react-form";
 
+/** Reveal the active tab after the router restores the strip's previous scroll position. */
+export function revealTab(node: HTMLElement | null) {
+  if (!node) return;
+  const frame = requestAnimationFrame(() =>
+    node.scrollIntoView({ inline: "center", block: "nearest" }),
+  );
+  return () => cancelAnimationFrame(frame);
+}
+
 /** Ref callback: focuses the element when it mounts (React 19 ref callbacks replace a focus effect). */
 export function focusOnMount(node: HTMLElement | null) {
   node?.focus();

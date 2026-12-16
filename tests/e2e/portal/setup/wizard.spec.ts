@@ -26,6 +26,10 @@ test("a new owner sets the shop up step by step and finishes", async ({ page, re
   await page.keyboard.press("ControlOrMeta+Enter");
   await expectStep(page, "Branch");
   await expect(rail(page, "Store")).toHaveAccessibleDescription(/done/i);
+  await page.keyboard.press("Alt+6");
+  await expectStep(page, "Till");
+  await page.getByRole("link", { name: "Set up your branch" }).click();
+  await expectStep(page, "Branch");
 
   await page.getByRole("button", { name: "Add branch" }).click();
   await page.getByRole("dialog").getByLabel("Name").fill("Osu");
@@ -59,7 +63,7 @@ test("a new owner sets the shop up step by step and finishes", async ({ page, re
   await expect(rail(page, "Till")).toHaveAccessibleDescription(/to do/i);
 
   await page.keyboard.press("Alt+7");
-  await expectStep(page, "Done");
+  await expectStep(page, "Review");
   await page.getByRole("button", { name: "Finish setup" }).click();
   await expect(page).toHaveURL(/\/products$/);
   // Finished: the shop's front door no longer leads to the wizard.
@@ -67,13 +71,40 @@ test("a new owner sets the shop up step by step and finishes", async ({ page, re
   await expect(page).toHaveURL(/\/products$/);
 });
 
-test("leaving the wizard keeps a way back until the first sale", async ({ page, request }) => {
+test("leaving the wizard keeps a way back until the first sale", async ({
+  page,
+  request,
+}, info) => {
   const data = newRegistration();
   await submitSignup(page, data);
   await verifyFromEmail(page, request, data);
   await submitPassword(page);
   await expect(page).toHaveURL(/\/(products|setup)/);
   await expect(page).toHaveURL(/\/setup/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectStep(page, "Store");
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.keyboard.press("Alt+4");
+    await expectStep(page, "Products");
+    await page.keyboard.press("Alt+6");
+    await expectStep(page, "Till");
+    const steps = page.getByRole("navigation", { name: "Setup steps" });
+    await expect(rail(page, "Till")).toBeInViewport({ ratio: 1 });
+    expect(await steps.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
+    await expect(rail(page, "Products")).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: info.outputPath(`setup-${width}.png`), fullPage: true });
+  }
+  await expect(page.getByText(/create the till's code now/)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Next: Review" })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("till.png"), fullPage: true });
+  await page.getByRole("link", { name: "Set up your store" }).click();
+  await expectStep(page, "Store");
+  await expect(rail(page, "Store")).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: info.outputPath("store.png"), fullPage: true });
+  await page.getByRole("link", { name: "Next: Branch" }).click();
+  await expectStep(page, "Branch");
+  await expect(rail(page, "Store")).toHaveAccessibleDescription(/to do/i);
   await page.getByRole("button", { name: "Finish later" }).click();
   await expect(page).toHaveURL(/\/products$/);
   const banner = page.getByRole("region", { name: "Shop setup" });

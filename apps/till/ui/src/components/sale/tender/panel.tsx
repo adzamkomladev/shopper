@@ -186,7 +186,7 @@ export function TenderPanel({
   return (
     <section
       aria-label="Tender"
-      className="flex min-h-152 min-w-0 flex-1 flex-col gap-3 overflow-visible rounded-panel border bg-card p-4 shadow-sm md:min-h-0 md:overflow-y-auto lg:overflow-visible"
+      className="flex min-h-fit min-w-0 flex-1 flex-col gap-2 rounded-panel border bg-card p-3 shadow-sm sm:gap-3 sm:p-4 lg:min-h-0 lg:overflow-y-auto"
       hidden={hidden}
       ref={register}
     >
@@ -258,9 +258,9 @@ export function TenderPanel({
       )}
       <TenderActions
         amount={formatGHS(canTender ? amount : balance)}
-        canSplit={!locked && canTender}
+        canSplit={!locked && canTender && !entry.blocked}
         canCharge={!chargeDisabled}
-        onSplit={addCash}
+        onSplit={split}
         onCharge={charge}
       />
       <TenderOverlays

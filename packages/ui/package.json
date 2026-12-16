@@ -20,6 +20,7 @@
       "default": "./src/hooks/*.ts"
     },
     "./styles.css": "./src/styles/theme.css",
+    "./favicon": "./src/favicon.ts",
     "./components/input": {
       "types": "./src/components/input/control.tsx",
       "default": "./src/components/input/control.tsx"

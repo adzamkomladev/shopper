@@ -6,11 +6,14 @@ export function StoreSkeleton() {
     <div aria-busy="true" aria-label="Loading the store" className="min-h-dvh">
       <div className="h-8 bg-shop-ink" />
       <div className="border-b">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:px-6 lg:px-8">
-          <Skeleton className="h-7 w-36" />
-          <Skeleton className="ml-auto h-10 w-32 rounded-full" />
-          <Skeleton className="size-10 rounded-full" />
-          <Skeleton className="size-10 rounded-full" />
+        <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center gap-x-2 px-4 py-2 sm:px-6 lg:px-8">
+          <div className="grow basis-full py-1 sm:basis-36">
+            <Skeleton className="h-5 w-36" />
+          </div>
+          <Skeleton className="size-9" />
+          <Skeleton className="h-10 flex-1 sm:max-w-40" />
+          <Skeleton className="size-10 rounded-md" />
+          <Skeleton className="size-10 rounded-md" />
         </div>
       </div>
       <div className="mx-auto max-w-7xl space-y-6 px-4 pt-8 sm:px-6 lg:px-8">
@@ -18,12 +21,12 @@ export function StoreSkeleton() {
           <Skeleton className="h-9 w-64 sm:h-10" />
           <Skeleton className="h-6 w-80 max-w-full" />
         </div>
-        <Skeleton className="h-12 rounded-full" />
+        <Skeleton className="h-12 rounded-md" />
         <div className="flex gap-2 overflow-hidden">
           {[16, 24, 20, 28, 22].map((width) => (
             <Skeleton
               key={width}
-              className="h-9 shrink-0 rounded-full"
+              className="h-9 shrink-0 rounded-md"
               style={{ width: `${width * 4}px` }}
             />
           ))}

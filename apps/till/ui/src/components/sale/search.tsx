@@ -74,12 +74,12 @@ export function ScanEntry({
           autoComplete="off"
           autoCorrect="off"
           autoFocus
-          className="h-12 rounded-xl bg-card pr-4 pl-12 text-base md:text-base"
+          className="h-12 bg-card pr-4 pl-12 text-base md:text-base"
           data-zone="scan"
           disabled={disabled}
           // A field that starts disabled (the basket is still loading after sign-in) cannot autofocus, so it remounts when it opens.
           key={`${focusKey}:${disabled}`}
-          placeholder="Scan barcode or search items"
+          placeholder="Scan or search items"
           ref={fieldRef}
           role="combobox"
           spellCheck={false}
@@ -90,7 +90,7 @@ export function ScanEntry({
       <Button
         aria-keyshortcuts="F2"
         aria-label="Lookup"
-        className="h-15 w-20 rounded-xl bg-card"
+        className="size-12 bg-card"
         onClick={onLookup}
         title="Scan or search (F2)"
         variant="outline"

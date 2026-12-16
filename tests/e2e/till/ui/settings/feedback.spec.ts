@@ -4,11 +4,16 @@ import { devices, openSettings, save } from "./harness";
 
 test("Test print and Open drawer show printing, printed and offline feedback", async ({ page }) => {
   await openSettings(page, "settings-connected");
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.getByRole("button", { name: /Ama Mensah/ }).click();
+  await page.getByRole("menuitem", { name: "Theme" }).click();
+  await page.getByRole("menuitemradio", { name: "Dark" }).click();
   await expect(devices(page)).toContainText("Last print succeeded");
   await page.keyboard.press("Alt+R");
   await expect(page.getByRole("status").filter({ hasText: "Test page sent" })).toBeVisible();
   // The result is also a toast, so it is seen even when the device card is scrolled out of view.
   await expect(page.locator("[data-sonner-toast]")).toContainText("Test page sent to the printer");
+  await expect(page.locator("[data-sonner-toaster]")).toHaveAttribute("data-sonner-theme", "dark");
   expect(await calls(page, "testPrint")).toHaveLength(1);
   await page.keyboard.press("Alt+D");
   await expect(

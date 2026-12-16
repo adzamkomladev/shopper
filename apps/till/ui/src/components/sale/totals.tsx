@@ -26,7 +26,7 @@ export function CartTotals({
   const included =
     totals.covid > 0 ? "VAT, NHIL, GETFund and COVID-19 levy" : "VAT, NHIL and GETFund";
   return (
-    <div className="flex shrink-0 flex-col gap-2 px-2">
+    <div className="flex shrink-0 flex-col gap-1 px-2 sm:gap-2">
       <div className="flex min-h-5 items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
         <p>Prices include {included}.</p>
         {saved && (

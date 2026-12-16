@@ -54,6 +54,19 @@ test("the amount defaults to the lesser of due and available, and Split takes th
   await expect(panel(page)).toContainText("GH₵ 76.50");
 });
 
+test("tapping Split uses the selected account rather than recording cash", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await tender(page, "accounts-limited");
+  await method(page, "On account").click();
+  await expect(amount(page)).toHaveValue("50.00");
+  await panel(page).getByRole("button", { name: "Split" }).click();
+  expect(await args(page, "addTender")).toEqual([]);
+  await expect
+    .poll(() => args(page, "addAccountTender"))
+    .toEqual([[{ kind: "credit", amount: 500_000 }]]);
+  await expect(panel(page)).toContainText("GH₵ 76.50");
+});
+
 test("a deposit is shown as a deposit", async ({ page }) => {
   await tender(page, "accounts-deposit");
   await page.keyboard.press("Alt+5");
@@ -69,6 +82,7 @@ test("an amount over what is available is refused inline, with the amount availa
   await page.keyboard.press("Alt+5");
   await amount(page).fill("60.00");
   await expect(panel(page).getByRole("alert")).toContainText("Over the limit: GH₵ 50.00 available");
+  await expect(panel(page).getByRole("button", { name: "Split" })).toBeDisabled();
   await expect(page.getByRole("button", { name: /^Charge/ })).toBeDisabled();
   await page.keyboard.press("Alt+4");
   expect(await args(page, "addAccountTender")).toEqual([]);

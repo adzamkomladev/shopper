@@ -1,10 +1,14 @@
 import { Card, CardContent } from "@shopper/ui/components/card";
+import { ThemePicker } from "@shopper/ui/components/theme/menu";
 
-/** The teal backdrop and the compact card every signed-out screen sits in. */
+/** The teal backdrop and the compact card every signed-out screen sits in, with theme control above it. */
 export function AuthFrame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="bg-backdrop grid min-h-svh place-items-center p-4">
-      <main className="w-full max-w-sm">
+    <div className="bg-backdrop flex min-h-svh flex-col gap-3 p-4">
+      <div className="flex justify-end">
+        <ThemePicker />
+      </div>
+      <main className="my-auto w-full max-w-sm self-center">
         <Card className="gap-0 border-0 py-0 shadow-lg">{children}</Card>
       </main>
     </div>

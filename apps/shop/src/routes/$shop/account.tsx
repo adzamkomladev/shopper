@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { Link, createFileRoute, useRouter, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { ArrowLeft } from "lucide-react";
 import { useShortcuts } from "@shopper/ui/hooks/shortcuts";
+import { Sheet } from "@shopper/ui/components/sheet";
 import { signInWhenRefused } from "../../queries/api";
 import { accountQuery, pointsQuery, receiptsQuery } from "../../queries/account";
 import { AccountHeader } from "../../components/account/header";
@@ -26,10 +28,23 @@ export const Route = createFileRoute("/$shop/account")({
         ]),
       )
       .catch(signInWhenRefused(params.shop)),
-  pendingComponent: AccountSkeleton,
+  pendingComponent: PendingAccount,
   errorComponent: AccountError,
   component: Account,
 });
+
+function PendingAccount() {
+  return (
+    <main
+      className="mx-auto max-w-xl px-5 pb-16"
+      aria-busy="true"
+      aria-label="Loading your account"
+    >
+      <BackToStore />
+      <AccountSkeleton />
+    </main>
+  );
+}
 
 function Account() {
   const { shop } = Route.useParams();
@@ -37,18 +52,43 @@ function Account() {
   const points = useSuspenseQuery(pointsQuery(shop)).data;
   const receipts = useSuspenseQuery(receiptsQuery(shop)).data;
   const [you, setYou] = useState(false);
-  const shortcuts = useShortcuts({ Y: () => setYou(true) });
+  const navigate = useNavigate();
+  const shortcuts = useShortcuts({
+    Y: () => setYou(true),
+    Escape: (event) => {
+      // The sheet dismisses before this shortcut runs, but the key still belongs to it.
+      if (event.target instanceof Element && event.target.closest('[role="dialog"]')) return;
+      void navigate({ to: "/$shop", params: { shop } });
+    },
+  });
   return (
     <main
       ref={pageRef(shortcuts)}
       tabIndex={-1}
       className="mx-auto outline-none max-w-xl px-5 pb-16"
     >
-      <AccountHeader account={account} onYou={() => setYou(true)} />
+      <BackToStore shortcut />
+      <Sheet open={you} onOpenChange={setYou}>
+        <AccountHeader account={account} />
+        <YouSheet shop={shop} account={account} />
+      </Sheet>
       {points.enabled ? <PointsCard points={points} /> : null}
       <Receipts shop={shop} items={receipts.items} phone={account.phone} />
-      <YouSheet shop={shop} account={account} open={you} onOpenChange={setYou} />
     </main>
+  );
+}
+
+function BackToStore({ shortcut }: { shortcut?: boolean }) {
+  return (
+    <Link
+      to="/$shop"
+      params={Route.useParams()}
+      aria-keyshortcuts={shortcut ? "Escape" : undefined}
+      className="mt-6 inline-flex h-10 items-center gap-2 rounded-md pr-3 font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+    >
+      <ArrowLeft aria-hidden className="size-4" />
+      Back to the store
+    </Link>
   );
 }
 

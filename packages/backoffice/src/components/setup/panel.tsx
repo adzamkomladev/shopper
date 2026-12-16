@@ -49,7 +49,7 @@ export function SetupStepPanel({ step, progress, held }: Props) {
           shop's owner can.
         </p>
       )}
-      <footer className="flex justify-between gap-2 border-t pt-4">
+      <footer className="flex flex-wrap justify-between gap-2 border-t pt-4">
         {previous ? (
           <Button variant="ghost" asChild>
             <Link to="/setup" search={{ step: previous.step }}>
@@ -63,7 +63,7 @@ export function SetupStepPanel({ step, progress, held }: Props) {
         {next && (
           <Button variant="outline" asChild>
             <Link to="/setup" search={{ step: next.step }}>
-              {done ? "Next" : "Do this later"}
+              Next: {next.title}
               <ArrowRightIcon aria-hidden />
             </Link>
           </Button>
@@ -79,6 +79,12 @@ function StepBody({ step, done, progress }: { step: SetupStep; done: boolean; pr
   if (step === "tax") return <TaxStep />;
   if (step === "products") return <ProductsStep done={done} />;
   if (step === "team") return <TeamStep />;
-  if (step === "till") return <TillStep done={done} />;
+  if (step === "till")
+    return (
+      <TillStep
+        done={done}
+        hasStore={progress.steps.some((item) => item.step === "store" && item.done)}
+      />
+    );
   return <DoneStep progress={progress} />;
 }

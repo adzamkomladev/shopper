@@ -76,7 +76,10 @@ public sealed class PublishedTillTests
         await RunAsync(folder, $"{SignIn}\nwait \"Ready for the next customer\" 10\nwait \"Online\" 20");
 
         Assert.Equal("689000|700000|11000", await database.OneAsync("SELECT concat_ws('|', total, paid, change) FROM sale"));
-        Assert.Equal("-1000", await database.OneAsync("SELECT sum(quantity_thousandths) FROM stock_movement WHERE sale_id IS NOT NULL"));
+        Assert.Equal(
+            "-1000",
+            await database.OneAsync("SELECT sum(quantity_thousandths) FROM stock_movement WHERE sale_id IS NOT NULL")
+        );
         Assert.Equal("1|0", await database.OneAsync("SELECT count(DISTINCT entry_id) || '|' || sum(amount) FROM journal_line"));
     }
 

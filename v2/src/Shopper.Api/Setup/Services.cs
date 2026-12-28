@@ -91,7 +91,11 @@ internal static class Services
                 o.UseInertiaRedirects();
             });
         services.AddAuthorization();
-        services.AddAntiforgery(o => o.HeaderName = InertiaHeaders.XsrfToken);
+        services.AddAntiforgery(o =>
+        {
+            o.HeaderName = InertiaHeaders.XsrfToken;
+            o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        });
         // One password check takes 32 MB and most of a core on purpose; only a few may run at once.
         services.AddRateLimiter(o =>
         {

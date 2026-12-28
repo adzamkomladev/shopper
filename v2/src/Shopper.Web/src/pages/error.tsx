@@ -1,7 +1,7 @@
 import { Head, Link } from '@inertiajs/react'
 
 const words: Record<number, [title: string, help: string]> = {
-  403: ['Your role does not open this page', 'Ask a manager to do it, or to change your role.'],
+  403: ['You cannot open this page', 'It needs another role, or work at another branch. A manager can change both.'],
   404: ['There is nothing at this address', 'The link may be old. Start again from the main page.'],
   429: ['Too many people are signing in at once', 'Wait a few seconds, then try again.'],
 }

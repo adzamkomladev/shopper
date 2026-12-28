@@ -77,6 +77,11 @@ internal static class PageFilters
         {
             return await next(context);
         }
+        // A page that cannot open says so. Sending its reader elsewhere would explain nothing.
+        catch (RuleException) when (HttpMethods.IsGet(context.HttpContext.Request.Method))
+        {
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+        }
         catch (RuleException refused)
         {
             return Back("/").WithErrors(new Dictionary<string, string> { ["form"] = refused.Message, ["code"] = refused.Code });

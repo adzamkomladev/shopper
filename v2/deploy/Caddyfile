@@ -1,0 +1,20 @@
+# The shop's own TLS. Caddy's internal CA signs the box; a till reads /ca.crt once while it is set up, pins it, and
+# trusts only that from then on.
+{
+	local_certs
+	skip_install_trust
+	# A visitor who came by address sends no name; this says which certificate they get.
+	default_sni {$SHOPPER_IP}
+}
+
+{$SHOPPER_HOST}, {$SHOPPER_IP} {
+	tls internal
+	handle /ca.crt {
+		root * /data/caddy/pki/authorities/local
+		rewrite * /root.crt
+		file_server
+	}
+	handle {
+		reverse_proxy box:8080
+	}
+}

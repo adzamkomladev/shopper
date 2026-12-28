@@ -11,7 +11,8 @@ public sealed class ServerTrust(string? pinnedPem)
 {
     private readonly X509Certificate2? _root = pinnedPem is null ? null : X509Certificate2.CreateFromPem(pinnedPem);
 
-    public bool Accepts(X509Certificate? certificate, SslPolicyErrors errors)
+    /// <param name="sent">What the server sent: its own certificate and the intermediate that signed it.</param>
+    public bool Accepts(X509Certificate? certificate, X509Chain? sent, SslPolicyErrors errors)
     {
         if (errors == SslPolicyErrors.None)
             return true;
@@ -21,6 +22,9 @@ public sealed class ServerTrust(string? pinnedPem)
         using var chain = new X509Chain();
         chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
         chain.ChainPolicy.CustomTrustStore.Add(_root);
+        // These only help to find the way. Only the pinned root is trusted.
+        if (sent is not null)
+            chain.ChainPolicy.ExtraStore.AddRange(sent.ChainPolicy.ExtraStore);
         chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
         return chain.Build(new X509Certificate2(certificate));
     }
@@ -30,7 +34,10 @@ public sealed class ServerTrust(string? pinnedPem)
         {
             ConnectTimeout = TimeSpan.FromSeconds(5),
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-            SslOptions = { RemoteCertificateValidationCallback = (_, certificate, _, errors) => Accepts(certificate, errors) },
+            SslOptions =
+            {
+                RemoteCertificateValidationCallback = (_, certificate, sent, errors) => Accepts(certificate, sent, errors),
+            },
         };
 
     /// <summary>What a person types as the server's address. The token travels here, so plain HTTP stays on this computer.</summary>

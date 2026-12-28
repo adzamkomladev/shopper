@@ -12,6 +12,7 @@ namespace Shopper.Application.Registers;
 /// <summary>Signs a person in on one register for one working day. The session lists what they may do while offline.</summary>
 public sealed class CashierLogin(CommandRunner commands, NpgsqlDataSource source)
 {
+    private const string WrongBranch = "You are not set up to work at this branch.";
     private static readonly TimeSpan WorkingDay = TimeSpan.FromHours(8);
 
     public async Task<(LoginResponse? Session, SignInRefusal? Refused)> SignInAsync(
@@ -43,9 +44,8 @@ public sealed class CashierLogin(CommandRunner commands, NpgsqlDataSource source
                     : await Identities.ByPinAsync(scope, userId, matches, ct);
                 if (who is null)
                     return Refuse(userId, refused!);
-                var branches = await Grants.BranchesAsync(scope.Db, scope.OrgId, userId, ct);
-                if (branches.Count > 0 && !branches.Contains(register.BranchId))
-                    return Refuse(userId, new SignInRefusal("You are not set up to work at this branch.", 403));
+                if (!await WorksHereAsync(scope, register, userId, ct))
+                    return Refuse(userId, new SignInRefusal(WrongBranch, 403));
                 var (session, audit) = await OpenAsync(scope, register, who, ct);
                 return new Outcome<(LoginResponse?, SignInRefusal?)>((session, null), audit);
             },
@@ -55,7 +55,22 @@ public sealed class CashierLogin(CommandRunner commands, NpgsqlDataSource source
 
     /// <summary>Someone already signed in on the web starts selling on this browser's register.</summary>
     public Task<LoginResponse> ContinueAsync(RegisterScope register, Identity who, string appVersion, CancellationToken ct) =>
-        commands.RunAsync("cashier.login", register.Context(appVersion), scope => OpenAsync(scope, register, who, ct), ct);
+        commands.RunAsync(
+            "cashier.login",
+            register.Context(appVersion),
+            async scope =>
+                await WorksHereAsync(scope, register, who.UserId, ct)
+                    ? await OpenAsync(scope, register, who, ct)
+                    : throw new RuleException("SCOPE", WrongBranch),
+            ct
+        );
+
+    /// <summary>Someone with no branches listed works at all of them.</summary>
+    private static async Task<bool> WorksHereAsync(CommandScope scope, RegisterScope register, Guid userId, CancellationToken ct)
+    {
+        var branches = await Grants.BranchesAsync(scope.Db, scope.OrgId, userId, ct);
+        return branches.Count == 0 || branches.Contains(register.BranchId);
+    }
 
     /// <summary>Who may use a PIN here. A register shows names to tap, so nobody types an email at the counter.</summary>
     public static async Task<StaffResponse> StaffAsync(NpgsqlConnection db, RegisterScope register, CancellationToken ct)

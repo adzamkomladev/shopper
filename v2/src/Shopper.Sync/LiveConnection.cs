@@ -25,8 +25,8 @@ public sealed class LiveConnection : IAsyncDisposable
                 o.Headers[Protocol.DeviceHeader] = device.DeviceId.ToString();
                 o.HttpMessageHandlerFactory = _ => trust.Handler();
                 o.WebSocketConfiguration = socket =>
-                    socket.RemoteCertificateValidationCallback = (_, certificate, _, errors) =>
-                        trust.Accepts(certificate, errors);
+                    socket.RemoteCertificateValidationCallback = (_, certificate, sent, errors) =>
+                        trust.Accepts(certificate, sent, errors);
             })
             .AddJsonProtocol(o => o.PayloadSerializerOptions.TypeInfoResolverChain.Insert(0, ContractsJson.Default))
             .WithAutomaticReconnect(new Forever())

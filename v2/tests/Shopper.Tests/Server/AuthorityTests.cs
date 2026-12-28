@@ -120,6 +120,31 @@ public sealed class AuthorityTests
         );
     }
 
+    /// <summary>By PIN at a till, and carried over from a web sign-in on a browser register.</summary>
+    [Fact]
+    public async Task Someone_who_works_at_another_branch_cannot_start_selling_at_this_one()
+    {
+        await using var database = await Database.EmptyAsync();
+        var (shop, register) = await DemoRegister.CreateAsync(database);
+        await database.RowsAsync(
+            """
+            WITH other AS (INSERT INTO branch (org_id, store_id, name, code) SELECT org_id, store_id, 'Kaneshie', 'BR02' FROM branch RETURNING id, org_id)
+            INSERT INTO member_branch (org_id, member_id, branch_id)
+            SELECT m.org_id, m.id, other.id FROM other JOIN member m ON m.org_id = other.org_id
+            JOIN "user" u ON u.id = m.user_id WHERE u.name = 'Efua Mensah' RETURNING id::text
+            """
+        );
+        var efua = Guid.Parse(await database.OneAsync("SELECT id FROM \"user\" WHERE name = 'Efua Mensah'"));
+        var login = new CashierLogin(shop.Commands, database.Source);
+
+        var request = new LoginRequest(register.Scope.DeviceId, register.Token, efua, "1234");
+        Assert.Equal(403, (await login.SignInAsync(register.Scope, request, "test", default)).Refused!.Status);
+        var who = new Identity(register.Scope.OrgId, efua, "Efua Mensah", Guid.Empty, "Cashier");
+        var refused = await Assert.ThrowsAsync<RuleException>(() => login.ContinueAsync(register.Scope, who, "test", default));
+        Assert.Equal("SCOPE", refused.Code);
+        Assert.Equal("0", await database.OneAsync("SELECT count(*) FROM cashier_session"));
+    }
+
     [Fact]
     public async Task Five_wrong_pins_lock_that_pin_even_for_the_right_one()
     {

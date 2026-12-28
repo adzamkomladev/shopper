@@ -2,15 +2,14 @@ import { Head, Link } from '@inertiajs/react'
 import { Shell } from '../components/shell'
 import { Total } from '../components/total'
 import { useArrivals } from '../lib/arrivals'
-import { amount, time } from '../lib/format'
+import { amount, PAID_BY, time } from '../lib/format'
 import { routes } from '../../types/routes'
 import type { SaleRow, SalesPage } from '../../types/inertia'
 
-const NAMES: Record<string, string> = { cash: 'Cash', card: 'Card', momo: 'MoMo', credit: 'Account', loyalty: 'Points' }
 const tenders = (kinds: string) =>
   kinds
     .split(',')
-    .map((kind) => NAMES[kind] ?? kind)
+    .map((kind) => PAID_BY[kind] ?? kind)
     .join(' + ')
 
 export default function Sales({ sales = [], totals }: SalesPage) {

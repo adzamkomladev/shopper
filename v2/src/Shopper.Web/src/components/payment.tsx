@@ -1,128 +1,151 @@
 import { useForm } from '@inertiajs/react'
-import { useState, type FormEvent } from 'react'
-import { amount, parse, typed } from '../lib/format'
+import type { FormEvent } from 'react'
+import { amount, PAID_BY, typed } from '../lib/format'
 import { routes } from '../../types/routes'
 import type { BasketView } from '../../types/inertia'
-import { Button, Choice, Field } from './controls'
+import { BasketTenders } from './basket-tenders'
+import { Button, Choice } from './controls'
+import { dueBy, givenBy, PaymentFields, type Method, type PaymentData } from './payment-fields'
 import { Total } from './total'
 
-const METHODS = [
-  { value: 'cash', label: 'Cash' },
-  { value: 'card', label: 'Card' },
-] as const
+type Props = {
+  id: string
+  basket: BasketView
+  waiting: boolean
+  method: Method
+  methods: Method[]
+  onMethod: (method: Method) => void
+  onUndo: (tender: string) => void
+}
 
-type Props = { id: string; basket: BasketView; waiting: boolean }
+const SHORT: Record<Method, string> = { cash: 'Cash', momo: 'MoMo', card: 'Card', credit: 'Account', loyalty: 'Points' }
 
-/** The total, how it is paid, and one button. The sale is done only when the server's page for it opens. */
-export function Payment({ id, basket, waiting }: Props) {
-  const [method, setMethod] = useState<'cash' | 'card'>('cash')
-  const form = useForm({ received: '', approvalCode: '', last4: '' })
+/** What is left to pay, how, and one button. The sale is done only when the server's page for it opens. */
+export function Payment({ id, basket, waiting, method, methods, onMethod, onUndo }: Props) {
+  const form = useForm<PaymentData>({
+    received: '',
+    approvalCode: '',
+    last4: '',
+    phone: basket.customer?.phone ?? '',
+    network: 'mtn',
+    points: '',
+  })
   const problem = (form.errors as Record<string, string>)['form']
+  const paid = basket.tenders.some((tender) => tender.status !== 'failed' && tender.status !== 'expired')
+  const settled = paid && basket.left === 0
   const cash = method === 'cash'
-  const due = cash ? basket.cashDue : basket.total
-  const received = parse(form.data.received)
-  const change = received === null || typed(received) === typed(due) ? 0 : received - due
+  const [due, given] = [dueBy(method, basket), givenBy(method, form.data, basket)]
+  // Cash settles what it rounds to; anything else settles the exact figure.
+  const target = cash ? basket.cashDue : basket.left
+  const change = given === null || typed(given) === typed(target) ? 0 : given - target
+  const part = change < 0
 
+  const send = (data: object, url = routes.checkout.charge.url()) => {
+    form.transform(() => ({ ...data, basketId: basket.id, revision: basket.revision }))
+    form.post(url, { preserveState: true, preserveScroll: true, only: ['basket', 'held'] })
+  }
   const charge = (event: FormEvent) => {
     event.preventDefault()
     if (form.processing || waiting || !basket.sellable) return
-    form.transform((data) => ({
-      ...data,
-      basketId: basket.id,
-      revision: basket.revision,
-      method,
-      // An empty box means the exact amount: the customer gave exactly what was asked.
-      received: cash && data.received ? data.received : typed(due),
-    }))
-    form.post(routes.checkout.charge.url(), { preserveState: 'errors' })
+    if (settled) {
+      if (!basket.waiting) send({})
+      return
+    }
+    const points = form.data.points || String(basket.customer?.usablePoints ?? 0)
+    send({ ...form.data, method, points, received: form.data.received || typed(due) })
   }
   return (
-    <form id={id} onSubmit={charge} className="flex min-h-full flex-col gap-5 p-4 lg:p-6">
+    <div className="flex flex-1 flex-col gap-5 p-4 lg:p-6">
       <div>
-        <p className="text-quiet">{cash && basket.cashDue !== basket.total ? 'To pay in cash, rounded' : 'To pay'}</p>
+        <p className="text-quiet">
+          {settled
+            ? basket.waiting
+              ? 'Being paid'
+              : 'Paid in full'
+            : paid
+              ? `Left to pay of ${amount(basket.total)}`
+              : 'To pay'}
+          {!settled && cash && basket.cashDue !== basket.left && ' in cash, rounded'}
+        </p>
         <p aria-live="polite">
-          <Total value={due} />
+          <Total value={settled ? basket.total : target} />
         </p>
         <p className="num text-sm text-quiet">
-          {basket.tax > 0 ? `Includes ${amount(basket.tax)} VAT and levies` : due > 0 && 'No VAT or levies'}
+          {basket.tax > 0 ? `Includes ${amount(basket.tax)} VAT and levies` : basket.total > 0 && 'No VAT or levies'}
         </p>
       </div>
-      <Choice label="Payment method" value={method} options={METHODS} onChange={setMethod} />
-      {cash ? (
-        <div>
-          <Field
-            big
-            id={`${id}-received`}
-            label="Cash received, GH₵"
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder={typed(due)}
-            problem={problem}
-            value={form.data.received}
-            onChange={(event) => form.setData('received', event.target.value)}
-          />
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            {basket.cashChoices.map((choice) => (
-              <Button key={choice} className="num" onClick={() => form.setData('received', typed(choice))}>
-                {choice === due ? 'Exact' : amount(choice)}
-              </Button>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <div className="grid grid-cols-[1fr_7rem] gap-3">
-          <Field
-            id={`${id}-approval`}
-            label="Approval code"
-            autoFocus
-            autoComplete="off"
-            required
-            minLength={4}
-            maxLength={12}
-            pattern="[A-Za-z0-9]+"
-            needs="Type the code on the terminal’s slip."
-            note="From the terminal’s slip"
-            value={form.data.approvalCode}
-            onChange={(event) => form.setData('approvalCode', event.target.value)}
-          />
-          <Field
-            id={`${id}-last4`}
-            label="Last four"
-            inputMode="numeric"
-            autoComplete="off"
-            maxLength={4}
-            pattern="[0-9]{4}"
-            needs="All four, or none."
-            value={form.data.last4}
-            onChange={(event) => form.setData('last4', event.target.value)}
-          />
-          {problem && (
-            <p role="alert" className="col-span-2 text-sm text-danger">
-              {problem}
+      <BasketTenders id={id} tenders={basket.tenders} onRemove={onUndo} />
+      {!settled &&
+        basket.unused.map((late) => (
+          <div key={late.reference} className="grid gap-2 rounded-lg bg-tint p-3">
+            <p>
+              MoMo of <strong className="num">{amount(late.amount)}</strong> from •••• {late.phone.slice(-4)} came in
+              and is on no sale yet.
             </p>
-          )}
-        </div>
-      )}
-      <div className="mt-auto grid gap-4">
-        {cash && received !== null && basket.sellable && (
-          <p className="flex items-baseline justify-between">
-            <span className="text-quiet">{change < 0 ? 'Still to pay' : 'Change'}</span>
-            <span className={`num text-2xl font-semibold ${change < 0 ? 'text-danger' : ''}`}>
-              {amount(Math.abs(change))}
-            </span>
+            {basket.sellable && late.amount <= basket.left + 50 && (
+              <Button busy={form.processing} onClick={() => send({ method: 'momo', reference: late.reference })}>
+                Use it for this sale
+              </Button>
+            )}
+          </div>
+        ))}
+      {/* The payer's code has its own form above, so this one starts only here. */}
+      <form id={id} onSubmit={charge} className="flex flex-1 flex-col gap-5">
+        {!settled && (
+          <>
+            <Choice
+              label="Payment method"
+              value={method}
+              options={methods.map((value) => ({ value, label: SHORT[value] }))}
+              onChange={onMethod}
+            />
+            <PaymentFields
+              key={method}
+              {...{ id, method, basket, problem }}
+              data={form.data}
+              autoFocus={paid}
+              set={(key, value) => form.setData((all) => ({ ...all, [key]: value }))}
+            />
+          </>
+        )}
+        {settled && problem && (
+          <p role="alert" className="text-danger">
+            {problem}
           </p>
         )}
-        <Button
-          type="submit"
-          look="primary"
-          keys="F5"
-          busy={form.processing}
-          disabled={!basket.sellable || waiting || (cash && change < 0)}
-          className="h-16 text-lg"
-        >
-          {form.processing ? 'Saving the sale…' : `Charge ${amount(due)}`}
-        </Button>
-      </div>
-    </form>
+        <div className="mt-auto grid gap-4">
+          {!settled && given !== null && basket.sellable && (part || cash) && (
+            <p className="flex items-baseline justify-between">
+              <span className="text-quiet">{part ? 'Still to pay after this' : 'Change'}</span>
+              <span className="num text-2xl font-semibold">{amount(Math.abs(change))}</span>
+            </p>
+          )}
+          <Button
+            type="submit"
+            look="primary"
+            keys="F5"
+            autoFocus={settled}
+            key={settled ? 'finish' : 'charge'}
+            busy={form.processing}
+            disabled={!basket.sellable || waiting || (settled ? basket.waiting : !given && basket.total > 0)}
+            className="h-16 text-lg"
+          >
+            {form.processing
+              ? 'Saving…'
+              : settled
+                ? basket.waiting
+                  ? 'Waiting for approval'
+                  : 'Finish the sale'
+                : doing()}
+          </Button>
+        </div>
+      </form>
+    </div>
   )
+
+  function doing() {
+    const sum = amount(given === null ? due : cash && !part ? target : given)
+    if (method === 'momo') return `Ask for ${sum}`
+    return part ? `Take ${sum} ${PAID_BY[method]?.toLowerCase()}` : `Charge ${sum}`
+  }
 }

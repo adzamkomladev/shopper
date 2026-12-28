@@ -35,3 +35,12 @@ export function when(at: string) {
 
 /** What a datetime-local field needs, in Accra time. */
 export const localInput = (date: Date) => date.toISOString().slice(0, 16)
+
+/** How a payment is called wherever one is listed. */
+export const PAID_BY: Record<string, string> = {
+  cash: 'Cash',
+  card: 'Card',
+  momo: 'MoMo',
+  credit: 'On account',
+  loyalty: 'Points',
+}

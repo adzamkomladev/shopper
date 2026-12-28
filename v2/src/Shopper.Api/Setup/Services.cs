@@ -64,11 +64,22 @@ internal static class Services
             Build.Version
         ));
         services.AddSingleton(s => new BrowserCheckout(s.GetRequiredService<CommandRunner>(), Build.Version));
-        services.AddSingleton(s => new BrowserCharge(s.GetRequiredService<CommandRunner>(), Build.Version));
+        services.AddSingleton(s => new BrowserCounter(s.GetRequiredService<CommandRunner>(), Build.Version));
+        services.AddSingleton(s => new BrowserCharge(
+            s.GetRequiredService<CommandRunner>(),
+            s.GetRequiredService<MomoPayments>(),
+            Build.Version
+        ));
+        services.AddSingleton(s => new BrowserRefunds(
+            s.GetRequiredService<CommandRunner>(),
+            s.GetRequiredService<NpgsqlDataSource>(),
+            Build.Version
+        ));
         services.AddShopperJobs(database);
         services.AddSingleton<ILivePublisher, LivePublisher>();
         AddLive(services);
         AddSecurity(builder);
+        services.AddExceptionHandler<FailureLog>();
         services.AddPages();
     }
 

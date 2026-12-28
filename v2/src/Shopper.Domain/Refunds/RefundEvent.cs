@@ -94,7 +94,11 @@ public static class RefundEvents
         && refund.Reason.Trim() != ""
         && (refund.CreditNoteNumber is null || ReceiptNumber.IsValid(refund.CreditNoteNumber))
         && refund.Lines.All(l => l.Tax.QuantityThousandths > 0)
-        && refund.Tender switch
+        && IsValid(refund.Tender);
+
+    /// <summary>Cash needs nothing more. A card or MoMo refund names the slip or payment it can be traced by.</summary>
+    internal static bool IsValid(RefundTender tender) =>
+        tender switch
         {
             { Kind: TenderKinds.Cash, Reference: null } => true,
             { Kind: TenderKinds.Card or TenderKinds.Momo, Reference: { Length: <= 100 } reference } => reference.Trim() != "",

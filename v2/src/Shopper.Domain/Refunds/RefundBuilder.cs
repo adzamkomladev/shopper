@@ -83,6 +83,8 @@ public static class RefundBuilder
             throw new RuleException("REFUND_EMPTY", "Choose what is coming back.");
         if (reason.Trim() is not { Length: > 0 and <= RefundEvents.LongestReason } why)
             throw new RuleException("REASON_REQUIRED", "Say why it is coming back.");
+        if (!RefundEvents.IsValid(tender))
+            throw new RuleException("TENDER_INVALID", "Enter the reference on the card machine's refund slip.");
         if (returned.DistinctBy(r => r.LineId).Count() != returned.Count)
             throw new RuleException("QUANTITY_INVALID", "Each line can come back once per refund.");
         var lines = returned.Select(r => Line(sold, r)).ToList();

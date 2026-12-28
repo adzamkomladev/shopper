@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react'
 import { useRef, useState } from 'react'
 
-type Change = { url: string; method: 'post' | 'patch' | 'delete' }
+type Change = { url: string; method: 'post' | 'put' | 'patch' | 'delete' }
 type Outcome = { onError?: (problem: string) => void; onSuccess?: () => void }
 
 /**
@@ -12,7 +12,7 @@ export function useQueue() {
   const last = useRef(Promise.resolve())
   const [waiting, setWaiting] = useState(0)
 
-  const send = (change: Change, data: Record<string, string> = {}, outcome: Outcome = {}) => {
+  const send = (change: Change, data: Record<string, string | null> = {}, outcome: Outcome = {}) => {
     setWaiting((count) => count + 1)
     last.current = last.current.then(
       () =>
@@ -20,7 +20,7 @@ export function useQueue() {
           router.visit(change.url, {
             method: change.method,
             data,
-            only: ['basket'],
+            only: ['basket', 'held'],
             async: true,
             preserveScroll: true,
             preserveState: true,

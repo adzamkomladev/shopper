@@ -13,10 +13,16 @@ namespace Shopper.Application.Payments;
 /// <summary>One mobile money payment's record. What the payer does on their phone reaches it through its workflow.</summary>
 public sealed class MomoPayments(CommandRunner commands, IMomoProvider provider)
 {
+    internal const string Started = "payment.momo.started";
+
     public bool Ready => provider.Ready;
 
     /// <summary>Writes the payment and starts asking the payer. The same reference asked for again is the same payment.</summary>
-    public Task<MomoView> StartAsync(CommandContext context, MomoRequest request, CancellationToken ct)
+    public Task<MomoView> StartAsync(CommandContext context, MomoRequest request, CancellationToken ct) =>
+        commands.RunAsync(Started, context, scope => StartAsync(scope, request, ct), ct);
+
+    /// <summary>For a command that also puts the payment on a basket.</summary>
+    internal async Task<Outcome<MomoView>> StartAsync(CommandScope scope, MomoRequest request, CancellationToken ct)
     {
         if (request.Amount is < Money.Pesewa or > Money.Max || request.Amount % Money.Pesewa != 0)
             throw new RuleException("MALFORMED", "MoMo takes whole pesewas, at least one.");
@@ -26,12 +32,7 @@ public sealed class MomoPayments(CommandRunner commands, IMomoProvider provider)
             throw new RuleException("MALFORMED", "The payment's reference is not valid.");
         var phone = CustomerFields.NormalPhone(request.Phone)
             ?? throw new RuleException("MALFORMED", "Enter a Ghana phone number, for example 024 123 4567.");
-        return commands.RunAsync(
-            "payment.momo.started",
-            context,
-            scope => StartAsync(scope, request, request.Reference ?? Guid.CreateVersion7(), phone, ct),
-            ct
-        );
+        return await StartAsync(scope, request, request.Reference ?? Guid.CreateVersion7(), phone, ct);
     }
 
     private async Task<Outcome<MomoView>> StartAsync(
@@ -149,7 +150,7 @@ public sealed class MomoPayments(CommandRunner commands, IMomoProvider provider)
             ct
         );
 
-    private static MomoView Read(NpgsqlDataReader r) =>
+    internal static MomoView Read(NpgsqlDataReader r) =>
         new(r.GetString(0), r.GetInt64(1), r.GetString(2), r.GetString(3), r.GetString(4), r.Text(5));
 
     private static string Masked(string phone) => $"******{phone[^4..]}";

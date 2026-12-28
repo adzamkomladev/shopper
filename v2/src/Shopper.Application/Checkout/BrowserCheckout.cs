@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using Shopper.Application.Catalogue;
 using Shopper.Domain;
@@ -7,9 +6,6 @@ using Shopper.Persistence;
 using Shopper.Persistence.Commands;
 
 namespace Shopper.Application.Checkout;
-
-/// <summary>What the browser asks to pay with. Change and rounding are worked out here.</summary>
-public sealed record Payment(string Kind, long Amount, string? ApprovalCode = null, string? Last4 = null);
 
 /// <summary>
 /// Selling from a browser. It uses the native till's quoting, sale event and acceptance, so a browser sale and a till
@@ -69,39 +65,41 @@ public sealed class BrowserCheckout(CommandRunner commands, string appVersion)
                 lines.Clear();
                 return Task.FromResult(new JsonObject { ["lines"] = count });
             },
-            ct
+            ct,
+            emptied: true
         );
 
+    /// <summary>Items may be added after part of the money is in, as long as nothing already paid would be too much.</summary>
     private Task EditAsync(
         Cashier cashier,
         string name,
         Func<CommandScope, List<DraftLine>, Task<JsonObject>> edit,
-        CancellationToken ct
+        CancellationToken ct,
+        bool emptied = false
     ) =>
         commands.RunAsync(
             name,
-            cashier.Register.Context(appVersion) with
-            {
-                ActorId = cashier.UserId,
-            },
+            cashier.Context(appVersion),
             async scope =>
             {
-                var basket = await Basket.FindAsync(scope.Db, cashier, ct) ?? new Basket(Guid.CreateVersion7(), 0, []);
+                var open = await OpenBasket.ReadAsync(scope.Db, cashier, ct);
+                var (basket, paid) = (open.Basket, open.Tenders);
                 var payload = await edit(scope, basket.Lines);
-                var lines = JsonSerializer.SerializeToNode(basket.Lines, BasketJson.Default.ListDraftLine);
-                await scope.Db.ExecuteAsync(
-                    $"""
-                    INSERT INTO register_basket (id, org_id, device_id, cashier_id, revision, lines)
-                    VALUES ({basket.Id}, {scope.OrgId}, {cashier.Register.DeviceId}, {cashier.UserId}, {basket.Revision
-                        + 1}, {lines})
-                    ON CONFLICT (id) DO UPDATE SET revision = excluded.revision, lines = excluded.lines, updated_at = now()
-                    """,
+                if (paid.Count > 0)
+                {
+                    if (basket.Lines.Count == 0)
+                        throw new RuleException("TENDER_ACTIVE", "Take the payments off before emptying the basket.");
+                    var (quote, _) = await OpenBasket.PriceAsync(scope.Db, cashier, basket.Lines, ct);
+                    if (Money.Sum(paid.Where(t => t.Kind != TenderKinds.Cash).Select(t => t.Amount)) > quote.Totals.Gross)
+                        throw new RuleException("TENDER_ACTIVE", "More than that is already paid. Take a payment off first.");
+                }
+                // An emptied basket is the next customer's.
+                await (basket with { Tenders = paid, CustomerId = emptied ? null : basket.CustomerId }).SaveAsync(
+                    scope,
+                    cashier,
                     ct
                 );
-                return new Outcome<int>(
-                    basket.Revision + 1,
-                    new AuditDetails(payload) { Entity = "basket", EntityId = basket.Id }
-                );
+                return new Outcome<int>(basket.Revision + 1, basket.Audit(payload));
             },
             ct
         );

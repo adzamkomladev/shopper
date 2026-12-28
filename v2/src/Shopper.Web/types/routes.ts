@@ -79,276 +79,385 @@ const r1 = Object.assign(
   },
 )
 
-const r2_url = (options?: RouteOptions): string => build([['checkout'], ['lines']], [], undefined, options)
+const r2_url = (options?: RouteOptions): string => build([['checkout'], ['customer']], [], undefined, options)
 const r2 = Object.assign(
-  (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r2_url(options), method: 'post' }),
+  (options?: RouteOptions): RouteDefinition<'put'> => ({ url: r2_url(options), method: 'put' }),
   {
     url: r2_url,
-    definition: { methods: ['post'] as const, url: '/checkout/lines' },
-    post: (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r2_url(options), method: 'post' }),
+    definition: { methods: ['put'] as const, url: '/checkout/customer' },
+    put: (options?: RouteOptions): RouteDefinition<'put'> => ({ url: r2_url(options), method: 'put' }),
   },
 )
 
-const r3_url = (options?: RouteOptions): string => build([['checkout'], ['lines']], [], undefined, options)
+const r3_url = (options?: RouteOptions): string => build([['checkout'], ['customer']], [], undefined, options)
 const r3 = Object.assign(
-  (options?: RouteOptions): RouteDefinition<'delete'> => ({ url: r3_url(options), method: 'delete' }),
+  (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r3_url(options), method: 'post' }),
   {
     url: r3_url,
-    definition: { methods: ['delete'] as const, url: '/checkout/lines' },
-    delete: (options?: RouteOptions): RouteDefinition<'delete'> => ({ url: r3_url(options), method: 'delete' }),
+    definition: { methods: ['post'] as const, url: '/checkout/customer' },
+    post: (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r3_url(options), method: 'post' }),
   },
 )
 
-const r4_url = (args: { id: string } | [id: string] | string, options?: RouteOptions): string => build([['checkout'], ['lines'], [['id', false, null, false]]], ['id'], args, options)
+const r4_url = (options?: RouteOptions): string => build([['checkout'], ['held']], [], undefined, options)
 const r4 = Object.assign(
-  (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'patch'> => ({ url: r4_url(args, options), method: 'patch' }),
+  (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r4_url(options), method: 'post' }),
   {
     url: r4_url,
-    definition: { methods: ['patch'] as const, url: '/checkout/lines/{id}' },
-    patch: (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'patch'> => ({ url: r4_url(args, options), method: 'patch' }),
+    definition: { methods: ['post'] as const, url: '/checkout/held' },
+    post: (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r4_url(options), method: 'post' }),
   },
 )
 
-const r5_url = (args: { id: string } | [id: string] | string, options?: RouteOptions): string => build([['checkout'], ['lines'], [['id', false, null, false]]], ['id'], args, options)
+const r5_url = (options?: RouteOptions): string => build([['checkout'], ['lines']], [], undefined, options)
 const r5 = Object.assign(
-  (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'delete'> => ({ url: r5_url(args, options), method: 'delete' }),
+  (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r5_url(options), method: 'post' }),
   {
     url: r5_url,
-    definition: { methods: ['delete'] as const, url: '/checkout/lines/{id}' },
-    delete: (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'delete'> => ({ url: r5_url(args, options), method: 'delete' }),
+    definition: { methods: ['post'] as const, url: '/checkout/lines' },
+    post: (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r5_url(options), method: 'post' }),
   },
 )
 
-const r6_url = (options?: RouteOptions): string => build([['checkout'], ['register']], [], undefined, options)
+const r6_url = (options?: RouteOptions): string => build([['checkout'], ['lines']], [], undefined, options)
 const r6 = Object.assign(
-  (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r6_url(options), method: 'post' }),
+  (options?: RouteOptions): RouteDefinition<'delete'> => ({ url: r6_url(options), method: 'delete' }),
   {
     url: r6_url,
-    definition: { methods: ['post'] as const, url: '/checkout/register' },
-    post: (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r6_url(options), method: 'post' }),
+    definition: { methods: ['delete'] as const, url: '/checkout/lines' },
+    delete: (options?: RouteOptions): RouteDefinition<'delete'> => ({ url: r6_url(options), method: 'delete' }),
   },
 )
 
-const r7_url = (options?: RouteOptions): string => build([['customers']], [], undefined, options)
+const r7_url = (args: { id: string } | [id: string] | string, options?: RouteOptions): string => build([['checkout'], ['lines'], [['id', false, null, false]]], ['id'], args, options)
 const r7 = Object.assign(
-  (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r7_url(options), method: 'get' }),
+  (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'patch'> => ({ url: r7_url(args, options), method: 'patch' }),
   {
     url: r7_url,
-    definition: { methods: ['get'] as const, url: '/customers' },
-    get: (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r7_url(options), method: 'get' }),
+    definition: { methods: ['patch'] as const, url: '/checkout/lines/{id}' },
+    patch: (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'patch'> => ({ url: r7_url(args, options), method: 'patch' }),
   },
 )
 
-const r8_url = (options?: RouteOptions): string => build([['customers']], [], undefined, options)
+const r8_url = (args: { id: string } | [id: string] | string, options?: RouteOptions): string => build([['checkout'], ['lines'], [['id', false, null, false]]], ['id'], args, options)
 const r8 = Object.assign(
-  (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r8_url(options), method: 'post' }),
+  (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'delete'> => ({ url: r8_url(args, options), method: 'delete' }),
   {
     url: r8_url,
-    definition: { methods: ['post'] as const, url: '/customers' },
-    post: (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r8_url(options), method: 'post' }),
+    definition: { methods: ['delete'] as const, url: '/checkout/lines/{id}' },
+    delete: (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'delete'> => ({ url: r8_url(args, options), method: 'delete' }),
   },
 )
 
-const r9_url = (args: { id: string } | [id: string] | string, options?: RouteOptions): string => build([['customers'], [['id', false, null, false]], ['archive']], ['id'], args, options)
+const r9_url = (options?: RouteOptions): string => build([['checkout'], ['momo'], ['code']], [], undefined, options)
 const r9 = Object.assign(
-  (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'post'> => ({ url: r9_url(args, options), method: 'post' }),
+  (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r9_url(options), method: 'post' }),
   {
     url: r9_url,
-    definition: { methods: ['post'] as const, url: '/customers/{id}/archive' },
-    post: (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'post'> => ({ url: r9_url(args, options), method: 'post' }),
+    definition: { methods: ['post'] as const, url: '/checkout/momo/code' },
+    post: (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r9_url(options), method: 'post' }),
   },
 )
 
-const r10_url = (args: { id: string } | [id: string] | string, options?: RouteOptions): string => build([['customers'], [['id', false, null, false]]], ['id'], args, options)
+const r10_url = (args: { id: string } | [id: string] | string, options?: RouteOptions): string => build([['checkout'], ['held'], [['id', false, null, false]]], ['id'], args, options)
 const r10 = Object.assign(
-  (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'put'> => ({ url: r10_url(args, options), method: 'put' }),
+  (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'post'> => ({ url: r10_url(args, options), method: 'post' }),
   {
     url: r10_url,
-    definition: { methods: ['put'] as const, url: '/customers/{id}' },
-    put: (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'put'> => ({ url: r10_url(args, options), method: 'put' }),
+    definition: { methods: ['post'] as const, url: '/checkout/held/{id}' },
+    post: (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'post'> => ({ url: r10_url(args, options), method: 'post' }),
   },
 )
 
-const r11_url = (args: { id: string } | [id: string] | string, options?: RouteOptions): string => build([['customers'], [['id', false, null, false]], ['limit']], ['id'], args, options)
+const r11_url = (options?: RouteOptions): string => build([['checkout'], ['register']], [], undefined, options)
 const r11 = Object.assign(
-  (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'post'> => ({ url: r11_url(args, options), method: 'post' }),
+  (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r11_url(options), method: 'post' }),
   {
     url: r11_url,
-    definition: { methods: ['post'] as const, url: '/customers/{id}/limit' },
-    post: (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'post'> => ({ url: r11_url(args, options), method: 'post' }),
+    definition: { methods: ['post'] as const, url: '/checkout/register' },
+    post: (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r11_url(options), method: 'post' }),
   },
 )
 
-const r12_url = (args: { id: string } | [id: string] | string, options?: RouteOptions): string => build([['customers'], [['id', false, null, false]], ['payments']], ['id'], args, options)
+const r12_url = (args: { id: string } | [id: string] | string, options?: RouteOptions): string => build([['checkout'], ['tenders'], [['id', false, null, false]]], ['id'], args, options)
 const r12 = Object.assign(
-  (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'post'> => ({ url: r12_url(args, options), method: 'post' }),
+  (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'delete'> => ({ url: r12_url(args, options), method: 'delete' }),
   {
     url: r12_url,
-    definition: { methods: ['post'] as const, url: '/customers/{id}/payments' },
-    post: (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'post'> => ({ url: r12_url(args, options), method: 'post' }),
+    definition: { methods: ['delete'] as const, url: '/checkout/tenders/{id}' },
+    delete: (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'delete'> => ({ url: r12_url(args, options), method: 'delete' }),
   },
 )
 
-const r13_url = (options?: RouteOptions): string => build([['customers'], ['points']], [], undefined, options)
+const r13_url = (options?: RouteOptions): string => build([['customers']], [], undefined, options)
 const r13 = Object.assign(
-  (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r13_url(options), method: 'post' }),
+  (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r13_url(options), method: 'get' }),
   {
     url: r13_url,
-    definition: { methods: ['post'] as const, url: '/customers/points' },
-    post: (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r13_url(options), method: 'post' }),
+    definition: { methods: ['get'] as const, url: '/customers' },
+    get: (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r13_url(options), method: 'get' }),
   },
 )
 
-const r14_url = (args: { id: string } | [id: string] | string, options?: RouteOptions): string => build([['customers'], [['id', false, null, false]], ['restore']], ['id'], args, options)
+const r14_url = (options?: RouteOptions): string => build([['customers']], [], undefined, options)
 const r14 = Object.assign(
-  (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'post'> => ({ url: r14_url(args, options), method: 'post' }),
+  (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r14_url(options), method: 'post' }),
   {
     url: r14_url,
-    definition: { methods: ['post'] as const, url: '/customers/{id}/restore' },
-    post: (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'post'> => ({ url: r14_url(args, options), method: 'post' }),
+    definition: { methods: ['post'] as const, url: '/customers' },
+    post: (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r14_url(options), method: 'post' }),
   },
 )
 
-const r15_url = (options?: RouteOptions): string => build([], [], undefined, options)
+const r15_url = (args: { id: string } | [id: string] | string, options?: RouteOptions): string => build([['customers'], [['id', false, null, false]], ['archive']], ['id'], args, options)
 const r15 = Object.assign(
-  (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r15_url(options), method: 'get' }),
+  (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'post'> => ({ url: r15_url(args, options), method: 'post' }),
   {
     url: r15_url,
-    definition: { methods: ['get'] as const, url: '/' },
-    get: (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r15_url(options), method: 'get' }),
+    definition: { methods: ['post'] as const, url: '/customers/{id}/archive' },
+    post: (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'post'> => ({ url: r15_url(args, options), method: 'post' }),
   },
 )
 
-const r16_url = (options?: RouteOptions): string => build([['products']], [], undefined, options)
+const r16_url = (args: { id: string } | [id: string] | string, options?: RouteOptions): string => build([['customers'], [['id', false, null, false]]], ['id'], args, options)
 const r16 = Object.assign(
-  (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r16_url(options), method: 'get' }),
+  (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'put'> => ({ url: r16_url(args, options), method: 'put' }),
   {
     url: r16_url,
-    definition: { methods: ['get'] as const, url: '/products' },
-    get: (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r16_url(options), method: 'get' }),
+    definition: { methods: ['put'] as const, url: '/customers/{id}' },
+    put: (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'put'> => ({ url: r16_url(args, options), method: 'put' }),
   },
 )
 
-const r17_url = (args: { id: string } | [id: string] | string, options?: RouteOptions): string => build([['products'], [['id', false, null, false]], ['price']], ['id'], args, options)
+const r17_url = (args: { id: string } | [id: string] | string, options?: RouteOptions): string => build([['customers'], [['id', false, null, false]], ['limit']], ['id'], args, options)
 const r17 = Object.assign(
   (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'post'> => ({ url: r17_url(args, options), method: 'post' }),
   {
     url: r17_url,
-    definition: { methods: ['post'] as const, url: '/products/{id}/price' },
+    definition: { methods: ['post'] as const, url: '/customers/{id}/limit' },
     post: (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'post'> => ({ url: r17_url(args, options), method: 'post' }),
   },
 )
 
-const r18_url = (options?: RouteOptions): string => build([['sales']], [], undefined, options)
+const r18_url = (args: { id: string } | [id: string] | string, options?: RouteOptions): string => build([['customers'], [['id', false, null, false]], ['payments']], ['id'], args, options)
 const r18 = Object.assign(
-  (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r18_url(options), method: 'get' }),
+  (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'post'> => ({ url: r18_url(args, options), method: 'post' }),
   {
     url: r18_url,
-    definition: { methods: ['get'] as const, url: '/sales' },
-    get: (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r18_url(options), method: 'get' }),
+    definition: { methods: ['post'] as const, url: '/customers/{id}/payments' },
+    post: (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'post'> => ({ url: r18_url(args, options), method: 'post' }),
   },
 )
 
-const r19_url = (args: { id: string } | [id: string] | string, options?: RouteOptions): string => build([['sales'], [['id', false, null, false]]], ['id'], args, options)
+const r19_url = (options?: RouteOptions): string => build([['customers'], ['points']], [], undefined, options)
 const r19 = Object.assign(
-  (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'get'> => ({ url: r19_url(args, options), method: 'get' }),
+  (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r19_url(options), method: 'post' }),
   {
     url: r19_url,
-    definition: { methods: ['get'] as const, url: '/sales/{id}' },
-    get: (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'get'> => ({ url: r19_url(args, options), method: 'get' }),
+    definition: { methods: ['post'] as const, url: '/customers/points' },
+    post: (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r19_url(options), method: 'post' }),
   },
 )
 
-const r20_url = (options?: RouteOptions): string => build([['sign-in']], [], undefined, options)
+const r20_url = (args: { id: string } | [id: string] | string, options?: RouteOptions): string => build([['customers'], [['id', false, null, false]], ['restore']], ['id'], args, options)
 const r20 = Object.assign(
-  (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r20_url(options), method: 'get' }),
+  (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'post'> => ({ url: r20_url(args, options), method: 'post' }),
   {
     url: r20_url,
-    definition: { methods: ['get'] as const, url: '/sign-in' },
-    get: (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r20_url(options), method: 'get' }),
+    definition: { methods: ['post'] as const, url: '/customers/{id}/restore' },
+    post: (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'post'> => ({ url: r20_url(args, options), method: 'post' }),
   },
 )
 
-const r21_url = (options?: RouteOptions): string => build([['sign-in']], [], undefined, options)
+const r21_url = (options?: RouteOptions): string => build([], [], undefined, options)
 const r21 = Object.assign(
-  (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r21_url(options), method: 'post' }),
+  (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r21_url(options), method: 'get' }),
   {
     url: r21_url,
-    definition: { methods: ['post'] as const, url: '/sign-in' },
-    post: (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r21_url(options), method: 'post' }),
+    definition: { methods: ['get'] as const, url: '/' },
+    get: (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r21_url(options), method: 'get' }),
   },
 )
 
-const r22_url = (options?: RouteOptions): string => build([['sign-out']], [], undefined, options)
+const r22_url = (options?: RouteOptions): string => build([['products']], [], undefined, options)
 const r22 = Object.assign(
-  (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r22_url(options), method: 'post' }),
+  (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r22_url(options), method: 'get' }),
   {
     url: r22_url,
-    definition: { methods: ['post'] as const, url: '/sign-out' },
-    post: (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r22_url(options), method: 'post' }),
+    definition: { methods: ['get'] as const, url: '/products' },
+    get: (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r22_url(options), method: 'get' }),
   },
 )
 
-const r23_url = (options?: RouteOptions): string => build([['tills']], [], undefined, options)
+const r23_url = (args: { id: string } | [id: string] | string, options?: RouteOptions): string => build([['products'], [['id', false, null, false]], ['price']], ['id'], args, options)
 const r23 = Object.assign(
-  (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r23_url(options), method: 'get' }),
+  (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'post'> => ({ url: r23_url(args, options), method: 'post' }),
   {
     url: r23_url,
-    definition: { methods: ['get'] as const, url: '/tills' },
-    get: (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r23_url(options), method: 'get' }),
+    definition: { methods: ['post'] as const, url: '/products/{id}/price' },
+    post: (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'post'> => ({ url: r23_url(args, options), method: 'post' }),
   },
 )
 
-const r24_url = (options?: RouteOptions): string => build([['tills'], ['code']], [], undefined, options)
+const r24_url = (options?: RouteOptions): string => build([['refunds']], [], undefined, options)
 const r24 = Object.assign(
-  (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r24_url(options), method: 'post' }),
+  (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r24_url(options), method: 'get' }),
   {
     url: r24_url,
+    definition: { methods: ['get'] as const, url: '/refunds' },
+    get: (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r24_url(options), method: 'get' }),
+  },
+)
+
+const r25_url = (options?: RouteOptions): string => build([['refunds']], [], undefined, options)
+const r25 = Object.assign(
+  (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r25_url(options), method: 'post' }),
+  {
+    url: r25_url,
+    definition: { methods: ['post'] as const, url: '/refunds' },
+    post: (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r25_url(options), method: 'post' }),
+  },
+)
+
+const r26_url = (args: { id: string } | [id: string] | string, options?: RouteOptions): string => build([['refunds'], [['id', false, null, false]]], ['id'], args, options)
+const r26 = Object.assign(
+  (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'get'> => ({ url: r26_url(args, options), method: 'get' }),
+  {
+    url: r26_url,
+    definition: { methods: ['get'] as const, url: '/refunds/{id}' },
+    get: (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'get'> => ({ url: r26_url(args, options), method: 'get' }),
+  },
+)
+
+const r27_url = (options?: RouteOptions): string => build([['sales']], [], undefined, options)
+const r27 = Object.assign(
+  (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r27_url(options), method: 'get' }),
+  {
+    url: r27_url,
+    definition: { methods: ['get'] as const, url: '/sales' },
+    get: (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r27_url(options), method: 'get' }),
+  },
+)
+
+const r28_url = (args: { id: string } | [id: string] | string, options?: RouteOptions): string => build([['sales'], [['id', false, null, false]]], ['id'], args, options)
+const r28 = Object.assign(
+  (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'get'> => ({ url: r28_url(args, options), method: 'get' }),
+  {
+    url: r28_url,
+    definition: { methods: ['get'] as const, url: '/sales/{id}' },
+    get: (args: { id: string } | [id: string] | string, options?: RouteOptions): RouteDefinition<'get'> => ({ url: r28_url(args, options), method: 'get' }),
+  },
+)
+
+const r29_url = (options?: RouteOptions): string => build([['sign-in']], [], undefined, options)
+const r29 = Object.assign(
+  (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r29_url(options), method: 'get' }),
+  {
+    url: r29_url,
+    definition: { methods: ['get'] as const, url: '/sign-in' },
+    get: (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r29_url(options), method: 'get' }),
+  },
+)
+
+const r30_url = (options?: RouteOptions): string => build([['sign-in']], [], undefined, options)
+const r30 = Object.assign(
+  (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r30_url(options), method: 'post' }),
+  {
+    url: r30_url,
+    definition: { methods: ['post'] as const, url: '/sign-in' },
+    post: (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r30_url(options), method: 'post' }),
+  },
+)
+
+const r31_url = (options?: RouteOptions): string => build([['sign-out']], [], undefined, options)
+const r31 = Object.assign(
+  (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r31_url(options), method: 'post' }),
+  {
+    url: r31_url,
+    definition: { methods: ['post'] as const, url: '/sign-out' },
+    post: (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r31_url(options), method: 'post' }),
+  },
+)
+
+const r32_url = (options?: RouteOptions): string => build([['tills']], [], undefined, options)
+const r32 = Object.assign(
+  (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r32_url(options), method: 'get' }),
+  {
+    url: r32_url,
+    definition: { methods: ['get'] as const, url: '/tills' },
+    get: (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r32_url(options), method: 'get' }),
+  },
+)
+
+const r33_url = (options?: RouteOptions): string => build([['tills'], ['code']], [], undefined, options)
+const r33 = Object.assign(
+  (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r33_url(options), method: 'post' }),
+  {
+    url: r33_url,
     definition: { methods: ['post'] as const, url: '/tills/code' },
-    post: (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r24_url(options), method: 'post' }),
+    post: (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r33_url(options), method: 'post' }),
   },
 )
 
 export const routes = {
   checkout: Object.assign(r0, {
     charge: r1,
+    customer: Object.assign(r2, {
+      add: r3,
+    }),
+    hold: r4,
     lines: {
-      add: r2,
-      clear: r3,
-      quantity: r4,
-      remove: r5,
+      add: r5,
+      clear: r6,
+      quantity: r7,
+      remove: r8,
     },
-    register: r6,
+    momo: {
+      code: r9,
+    },
+    recall: r10,
+    register: r11,
+    tenders: {
+      remove: r12,
+    },
   }),
-  customers: Object.assign(r7, {
-    add: r8,
-    archive: r9,
-    edit: r10,
-    limit: r11,
-    pay: r12,
-    points: r13,
-    restore: r14,
+  customers: Object.assign(r13, {
+    add: r14,
+    archive: r15,
+    edit: r16,
+    limit: r17,
+    pay: r18,
+    points: r19,
+    restore: r20,
   }),
-  home: r15,
-  products: Object.assign(r16, {
-    price: r17,
+  home: r21,
+  products: Object.assign(r22, {
+    price: r23,
   }),
-  sales: Object.assign(r18, {
-    show: r19,
+  refunds: Object.assign(r24, {
+    make: r25,
+    show: r26,
   }),
-  signIn: Object.assign(r20, {
-    store: r21,
+  sales: Object.assign(r27, {
+    show: r28,
   }),
-  signOut: r22,
-  tills: Object.assign(r23, {
-    code: r24,
+  signIn: Object.assign(r29, {
+    store: r30,
+  }),
+  signOut: r31,
+  tills: Object.assign(r32, {
+    code: r33,
   }),
 }
 
 export interface RouteBodies {
   'checkout.charge': ChargeForm
+  'checkout.customer': AttachForm
+  'checkout.customer.add': CustomerForm
+  'checkout.hold': HoldForm
   'checkout.lines.add': AddLineForm
   'checkout.lines.quantity': QuantityForm
+  'checkout.momo.code': MomoCodeForm
   'checkout.register': RegisterForm
   'customers.add': CustomerForm
   'customers.edit': CustomerForm
@@ -356,6 +465,7 @@ export interface RouteBodies {
   'customers.pay': AccountPaymentForm
   'customers.points': LoyaltyForm
   'products.price': PriceForm
+  'refunds.make': RefundForm
   'signIn.store': SignInForm
   'tills.code': TillCodeForm
 }
@@ -364,11 +474,23 @@ export interface RouteBodiesByMethod {
   'checkout.charge': {
     post: ChargeForm
   }
+  'checkout.customer': {
+    put: AttachForm
+  }
+  'checkout.customer.add': {
+    post: CustomerForm
+  }
+  'checkout.hold': {
+    post: HoldForm
+  }
   'checkout.lines.add': {
     post: AddLineForm
   }
   'checkout.lines.quantity': {
     patch: QuantityForm
+  }
+  'checkout.momo.code': {
+    post: MomoCodeForm
   }
   'checkout.register': {
     post: RegisterForm
@@ -391,6 +513,9 @@ export interface RouteBodiesByMethod {
   'products.price': {
     post: PriceForm
   }
+  'refunds.make': {
+    post: RefundForm
+  }
   'signIn.store': {
     post: SignInForm
   }
@@ -402,23 +527,18 @@ export interface RouteBodiesByMethod {
 export interface ChargeForm {
   basketId: string
   revision: number
-  method: string
+  method: string | null
   received: string | null
   approvalCode: string | null
   last4: string | null
+  phone: string | null
+  network: string | null
+  points: string | null
+  reference: string | null
 }
 
-export interface AddLineForm {
-  code: string | null
-}
-
-export interface QuantityForm {
-  quantity: string | null
-}
-
-export interface RegisterForm {
-  branchId: string
-  name: string | null
+export interface AttachForm {
+  customerId: string | null
 }
 
 export interface CustomerForm {
@@ -429,6 +549,28 @@ export interface CustomerForm {
   businessName: string | null
   tin: string | null
   fields: CustomerFields
+}
+
+export interface HoldForm {
+  name: string | null
+}
+
+export interface AddLineForm {
+  code: string | null
+}
+
+export interface QuantityForm {
+  quantity: string | null
+}
+
+export interface MomoCodeForm {
+  reference: string | null
+  code: string | null
+}
+
+export interface RegisterForm {
+  branchId: string
+  name: string | null
 }
 
 export interface LimitForm {
@@ -455,6 +597,18 @@ export interface PriceForm {
   startsAt: string | null
 }
 
+export interface RefundForm {
+  id: string
+  saleId: string
+  take: string | null
+  method: string | null
+  reason: string | null
+  cardReference: string | null
+  managerId: string | null
+  pin: string | null
+  order: RefundOrder
+}
+
 export interface SignInForm {
   email: string | null
   password: string | null
@@ -470,5 +624,21 @@ export interface CustomerFields {
   kind: string
   businessName: string | null
   tin: string | null
+}
+
+export interface RefundOrder {
+  id: string
+  saleId: string
+  lines: ReturnedLine[]
+  method: string
+  reason: string
+  cardReference: string | null
+  managerId: string | null
+  pin: string | null
+}
+
+export interface ReturnedLine {
+  lineId: string
+  quantityThousandths: number
 }
 

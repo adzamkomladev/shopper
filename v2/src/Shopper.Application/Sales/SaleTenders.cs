@@ -64,11 +64,13 @@ internal static class SaleTenders
         CancellationToken ct
     )
     {
+        // The payer is asked for whole pesewas, so weighed goods at 34.608 are charged 34.61 as on a card machine.
+        var charged = Money.RoundCash(tender.Amount, Money.Pesewa);
         var payment = await scope.Db.FirstAsync(
             $"""
             SELECT id, phone FROM payment WHERE org_id = {scope.OrgId} AND reference = {tender.Reference}
               AND branch_id = {sale.BranchId} AND device_id = {sale.DeviceId} AND cashier_id = {sale.CashierId}
-              AND status = 'confirmed' AND amount = {tender.Amount} FOR UPDATE
+              AND status = 'confirmed' AND amount = {charged} FOR UPDATE
             """,
             r => (Id: r.GetGuid(0), Phone: r.GetString(1)),
             ct

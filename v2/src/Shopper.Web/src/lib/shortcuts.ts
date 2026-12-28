@@ -2,8 +2,11 @@ import type { RefCallback } from 'react'
 
 export type Shortcuts = Record<string, () => void>
 
-/** "F5", "/" or "Ctrl+Enter". Command counts as Control. */
-const nameOf = (event: KeyboardEvent) => `${event.ctrlKey || event.metaKey ? 'Ctrl+' : ''}${event.key}`
+/** "F5", "/", "Ctrl+Enter" or "Alt+1". Command counts as Control. With Alt it is the key pressed, not what it types. */
+function nameOf(event: KeyboardEvent) {
+  if (event.altKey && !event.ctrlKey) return `Alt+${event.code.replace(/^(Key|Digit)/, '')}`
+  return `${event.ctrlKey || event.metaKey ? 'Ctrl+' : ''}${event.key}`
+}
 
 const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement && target.matches('input, textarea, select, [contenteditable]')

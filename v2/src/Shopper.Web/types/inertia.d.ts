@@ -5,6 +5,7 @@ export interface InertiaPages {
   checkout: CheckoutPage
   customers: CustomersPage
   products: ProductsPage
+  refunds: RefundsPage
   sale: SalePage
   sales: SalesPage
   'sign-in': SignInPage
@@ -23,6 +24,10 @@ export interface CheckoutPage {
   basket?: BasketView
   find: string
   matches?: ProductRow[]
+  who: string
+  people?: CustomerRow[]
+  held?: HeldBasket[]
+  may: CheckoutRights
 }
 
 export interface CustomersPage {
@@ -39,6 +44,14 @@ export interface ProductsPage {
   history?: PriceChange[]
   selected?: ProductRow
   mayPrice: boolean
+}
+
+export interface RefundsPage {
+  register: boolean
+  receipt: string
+  sale: RefundableSale | null
+  quote?: RefundQuote
+  managers: Manager[]
 }
 
 export interface SalePage {
@@ -67,6 +80,7 @@ export interface Viewer {
   maySell: boolean
   maySeeSales: boolean
   maySeeCustomers: boolean
+  mayRefund: boolean
   mayEnroll: boolean
 }
 
@@ -87,9 +101,14 @@ export interface BasketView {
   lines: BasketLine[]
   tax: number
   total: number
+  left: number
   cashDue: number
   cashChoices: number[]
   sellable: boolean
+  waiting: boolean
+  tenders: TenderView[]
+  customer: BasketCustomer | null
+  unused: MomoView[]
 }
 
 export interface ProductRow {
@@ -117,6 +136,22 @@ export interface CustomerRow {
   archived: boolean
 }
 
+export interface HeldBasket {
+  id: string
+  name: string | null
+  customer: string | null
+  items: number
+  first: string
+  paid: number
+  heldAt: string
+}
+
+export interface CheckoutRights {
+  momo: boolean
+  findCustomers: boolean
+  addCustomers: boolean
+}
+
 export interface CustomerFile {
   customer: Customer
   account: AccountView
@@ -142,6 +177,30 @@ export interface PriceChange {
   from: string
   reason: string | null
   by: string | null
+}
+
+export interface RefundableSale {
+  id: string
+  receipt: string
+  at: string
+  customer: string | null
+  lines: RefundableLine[]
+  paidBy: string[]
+  needsManager: boolean
+}
+
+export interface RefundQuote {
+  total: number
+  rounding: number
+  account: number
+  points: number
+  pointsValue: number
+  problem: string | null
+}
+
+export interface Manager {
+  id: string
+  name: string
 }
 
 export interface ReceiptDocument {
@@ -206,6 +265,35 @@ export interface BasketLine {
   problem: string | null
 }
 
+export interface TenderView {
+  id: string
+  kind: string
+  amount: number
+  detail: string | null
+  status: string | null
+  reference: string | null
+  problem: string | null
+}
+
+export interface BasketCustomer {
+  id: string
+  name: string
+  phone: string
+  available: number | null
+  points: number
+  usablePoints: number
+  pointValue: number
+}
+
+export interface MomoView {
+  reference: string
+  amount: number
+  phone: string
+  network: string
+  status: string
+  failureReason: string | null
+}
+
 export interface Customer {
   id: string
   orgId: string
@@ -239,6 +327,16 @@ export interface AccountEntry {
   detail: string | null
   saleId: string | null
   by: string | null
+}
+
+export interface RefundableLine {
+  id: string
+  name: string
+  unit: string
+  sold: number
+  left: number
+  gross: number
+  finalSale: boolean
 }
 
 export interface ReceiptHeader {

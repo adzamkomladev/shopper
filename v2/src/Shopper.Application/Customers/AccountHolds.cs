@@ -62,13 +62,20 @@ public sealed class AccountHolds(CommandRunner commands)
                     return new Outcome<HoldReply>(new HoldReply(request.RequestId, hold.View, true), null);
                 if (hold.Status == Consumed)
                     throw new RuleException("CONFLICT", "This hold already paid for a sale.");
-                await scope.Db.ExecuteAsync(
-                    $"UPDATE account_hold SET status = {Released}, updated_at = now() WHERE org_id = {scope.OrgId} AND id = {id}",
-                    ct
-                );
+                await FreeAsync(scope, id, ct);
                 var view = hold.View with { Status = Released };
                 return new Outcome<HoldReply>(new HoldReply(request.RequestId, view), Audit(view));
             },
+            ct
+        );
+
+    /// <summary>Lets go of what one payment set aside, unless a sale already spent it.</summary>
+    internal static Task FreeAsync(CommandScope scope, Guid id, CancellationToken ct) =>
+        scope.Db.ExecuteAsync(
+            $"""
+            UPDATE account_hold SET status = {Released}, updated_at = now()
+            WHERE org_id = {scope.OrgId} AND id = {id} AND status = {Held}
+            """,
             ct
         );
 

@@ -1,20 +1,13 @@
-import { amount, quantity } from '../lib/format'
+import { amount, PAID_BY, quantity } from '../lib/format'
 import type { ReceiptDocument } from '../../types/inertia'
-
-const TENDERS: Record<string, string> = {
-  cash: 'Cash',
-  card: 'Card',
-  momo: 'Mobile money',
-  credit: 'On account',
-  loyalty: 'Points',
-}
 
 /** Draws a stored receipt as it was made. It adds nothing up. */
 export function Receipt({ receipt }: { receipt: ReceiptDocument }) {
-  const { header, taxSummary: tax } = receipt
+  const { header, taxSummary: tax, buyer } = receipt
+  const refund = receipt.kind === 'refund'
   return (
     <article
-      aria-label={`Receipt ${header.receiptNumber ?? ''}`}
+      aria-label={`${refund ? 'Credit note' : 'Receipt'} ${header.receiptNumber ?? ''}`}
       className="receipt num w-80 bg-paper px-5 py-6 text-[0.8125rem] leading-normal text-carbon shadow-lg shadow-carbon/10"
     >
       <header className="text-center">
@@ -23,7 +16,12 @@ export function Receipt({ receipt }: { receipt: ReceiptDocument }) {
         {header.address && <p>{header.address}</p>}
         {header.tin && <p>TIN {header.tin}</p>}
       </header>
+      <p className="mt-3 text-center font-semibold">
+        {refund ? 'CREDIT NOTE' : header.vatInvoice ? 'VAT INVOICE' : 'RECEIPT'}
+        {receipt.refundOf && <span className="block font-normal">for {receipt.refundOf}</span>}
+      </p>
       <Cut />
+      {buyer && <Row name={buyer.name} value={buyer.tin} />}
       <Row name={header.receiptNumber ?? 'No number'} value={header.accraTime.slice(0, 16)} />
       <Row name={header.cashier} value={header.device} />
       <Cut />
@@ -46,17 +44,20 @@ export function Receipt({ receipt }: { receipt: ReceiptDocument }) {
         </>
       )}
       <p className="flex justify-between text-base font-semibold">
-        <span>Total, GH₵</span>
+        <span>{refund ? 'Refunded' : 'Total'}, GH₵</span>
         <span>{amount(receipt.total)}</span>
       </p>
+      {refund && receipt.gross + receipt.cashRounding > receipt.total && (
+        <Row name="Back on account or in points" value={amount(receipt.gross + receipt.cashRounding - receipt.total)} />
+      )}
       {receipt.tenders.map((tender) => (
         <Row
           key={`${tender.kind}-${tender.amount}`}
-          name={`${TENDERS[tender.kind] ?? tender.kind}${tender.last4 ? ` •••• ${tender.last4}` : ''}`}
+          name={`${PAID_BY[tender.kind] ?? tender.kind}${tender.last4 ? ` •••• ${tender.last4}` : ''}`}
           value={amount(tender.amount)}
         />
       ))}
-      <Row name="Change" value={amount(receipt.change)} />
+      {!refund && <Row name="Change" value={amount(receipt.change)} />}
       <Cut />
       <Row name="Before tax" value={amount(tax.net)} />
       <Row name="NHIL" value={amount(tax.nhil)} />

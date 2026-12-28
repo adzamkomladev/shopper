@@ -1,5 +1,8 @@
 using Npgsql;
 using Shopper.Application.Checkout;
+using Shopper.Contracts;
+using Shopper.Domain;
+using Shopper.Domain.Customers;
 using Shopper.Domain.Sales;
 using Shopper.Persistence;
 
@@ -17,29 +20,48 @@ public sealed record BasketLine(
 );
 
 /// <summary>The basket as the page shows it. Every figure is worked out here, including what cash rounds to.</summary>
+/// <param name="Left">Still to pay by anything but cash.</param>
+/// <param name="CashDue">Still to pay in cash, rounded.</param>
+/// <param name="Waiting">A payer has yet to approve on their phone.</param>
+/// <param name="Unused">MoMo this cashier asked for that is on no sale, such as one approved after they gave up.</param>
 public sealed record BasketView(
     Guid Id,
     int Revision,
     IReadOnlyList<BasketLine> Lines,
     long Tax,
     long Total,
+    long Left,
     long CashDue,
     IReadOnlyList<long> CashChoices,
-    bool Sellable
+    bool Sellable,
+    bool Waiting,
+    IReadOnlyList<TenderView> Tenders,
+    BasketCustomer? Customer,
+    IReadOnlyList<MomoView> Unused
 )
 {
-    public static BasketView Of(Basket basket, Quote quote, string rounding)
+    public static BasketView Of(OpenBasket open, IReadOnlyList<MomoView> unused)
     {
-        var due = Settlement.Of(quote.Totals.Gross, [], rounding, payingCash: true).Total;
+        var (gross, tenders) = (open.Quote.Totals.Gross, open.Tenders);
+        // A price that fell after part of the money came in: nothing is left to pay, and the charge says what to do.
+        var overpaid = Money.Sum(tenders.Where(t => t.Kind != TenderKinds.Cash).Select(t => t.Amount)) > gross;
+        var left = overpaid ? 0 : Settlement.Of(gross, tenders, open.Rounding).Balance;
+        var due = overpaid ? 0 : Settlement.Of(gross, tenders, open.Rounding, payingCash: true).Balance;
+        var used = open.Basket.Tenders.Select(t => t.Reference).ToHashSet();
         return new BasketView(
-            basket.Id,
-            basket.Revision,
-            [.. quote.Lines.Select(Line)],
-            quote.Totals.Levies,
-            quote.Totals.Gross,
+            open.Basket.Id,
+            open.Basket.Revision,
+            [.. open.Quote.Lines.Select(Line)],
+            open.Quote.Totals.Levies,
+            gross,
+            left,
             due,
             LikelyCash.For(due),
-            quote.Sellable
+            open.Quote.Sellable,
+            open.Waiting,
+            [.. open.Basket.Tenders.Select(t => TenderView.Of(t, open))],
+            BasketCustomer.Of(open, left),
+            [.. unused.Where(p => p.Status == MomoStatus.Confirmed && !used.Contains(p.Reference))]
         );
     }
 
@@ -56,6 +78,65 @@ public sealed record BasketView(
                 null
             )
             : new BasketLine(quoted.Draft.Id, quoted.Name, "each", quoted.Draft.QuantityThousandths, 0, 0, 0, quoted.Message);
+}
+
+/// <param name="Status">For MoMo: pending, otp, confirmed, failed or expired.</param>
+public sealed record TenderView(
+    Guid Id,
+    string Kind,
+    long Amount,
+    string? Detail,
+    string? Status,
+    string? Reference,
+    string? Problem
+)
+{
+    public static TenderView Of(SaleTender tender, OpenBasket open)
+    {
+        var momo = tender.Reference is { } reference ? open.Momo.GetValueOrDefault(reference) : null;
+        var detail = tender.Kind switch
+        {
+            TenderKinds.Card => tender.Last4 is { } last ? $"•••• {last}" : tender.ApprovalCode,
+            TenderKinds.Momo => momo is { } paid ? $"•••• {paid.Phone[^4..]}" : null,
+            TenderKinds.Loyalty => $"{tender.Points:N0} points",
+            _ => null,
+        };
+        return new TenderView(
+            tender.Id,
+            tender.Kind,
+            tender.Amount,
+            detail,
+            open.StatusOf(tender),
+            tender.Reference,
+            momo?.FailureReason
+        );
+    }
+}
+
+/// <param name="Available">What they may still put on account; null when they may not buy that way.</param>
+/// <param name="Points">What they have; <paramref name="UsablePoints"/> is what this basket can take.</param>
+public sealed record BasketCustomer(
+    Guid Id,
+    string Name,
+    string Phone,
+    long? Available,
+    int Points,
+    int UsablePoints,
+    long PointValue
+)
+{
+    public static BasketCustomer? Of(OpenBasket open, long left) =>
+        open is not { Customer: { } customer, Account: { } account }
+            ? null
+            : new BasketCustomer(
+                customer.Id,
+                customer.BusinessName ?? customer.Name,
+                customer.Phone,
+                account.Eligible ? account.Available : null,
+                account.Points,
+                account.LoyaltyEnabled ? Math.Max(0, Loyalty.Usable(account.Points, account.PointValue, left)) : 0,
+                account.PointValue
+            );
 }
 
 public sealed record RegisterView(string Name, string Branch, string Code);

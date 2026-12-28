@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Shopper.Api.Setup;
 using Shopper.Application.Access;
 using Shopper.Application.Catalogue;
+using Shopper.Application.Checkout;
 using Shopper.Application.Customers;
 using Shopper.Application.Registers;
 using Shopper.Application.Reports;
@@ -10,7 +11,15 @@ using Shopper.Domain.Access;
 namespace Shopper.Api.Pages;
 
 /// <summary>What every page knows about the person looking at it.</summary>
-public sealed record Viewer(string Name, string Role, bool MaySell, bool MaySeeSales, bool MaySeeCustomers, bool MayEnroll);
+public sealed record Viewer(
+    string Name,
+    string Role,
+    bool MaySell,
+    bool MaySeeSales,
+    bool MaySeeCustomers,
+    bool MayRefund,
+    bool MayEnroll
+);
 
 internal static class PagesSetup
 {
@@ -26,6 +35,7 @@ internal static class PagesSetup
                         user.Permissions.Contains(Permissions.Sell),
                         user.Permissions.Contains(Permissions.ReadReports),
                         user.Permissions.Contains(Permissions.ReadCustomers),
+                        user.Permissions.Contains(Permissions.RequestRefund),
                         user.Permissions.Contains(Permissions.EnrollDevice)
                     )
                     : null
@@ -54,6 +64,7 @@ internal static class PagesSetup
         pages.MapProducts();
         pages.MapCheckout();
         pages.MapSales();
+        pages.MapRefunds();
         pages.MapCustomers();
         pages.MapTills();
     }
@@ -84,6 +95,13 @@ internal static class PagesSetup
 [JsonSerializable(typeof(RegisterView))]
 [JsonSerializable(typeof(IReadOnlyList<BranchChoice>))]
 [JsonSerializable(typeof(BasketView))]
+[JsonSerializable(typeof(List<HeldBasket>))]
+[JsonSerializable(typeof(AttachForm))]
+[JsonSerializable(typeof(HoldForm))]
+[JsonSerializable(typeof(MomoCodeForm))]
+[JsonSerializable(typeof(RefundsPage))]
+[JsonSerializable(typeof(RefundQuote))]
+[JsonSerializable(typeof(RefundForm))]
 [JsonSerializable(typeof(List<SaleRow>))]
 [JsonSerializable(typeof(DayTotals))]
 [JsonSerializable(typeof(SignInForm))]

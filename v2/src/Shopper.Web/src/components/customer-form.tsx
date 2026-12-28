@@ -9,10 +9,17 @@ const KINDS = [
   { value: 'business', label: 'Business' },
 ] as const
 
-type Props = { customer?: Customer; name?: string; onDone: () => void; onCancel: () => void }
+type Props = {
+  customer?: Customer
+  name?: string
+  /** Where a new customer is sent, when not to the customer list. */
+  at?: { url: string; method: 'post' }
+  onDone: () => void
+  onCancel: () => void
+}
 
 /** Adds a customer, or edits one. The id is made here, so a form sent twice adds one customer. */
-export function CustomerForm({ customer, name = '', onDone, onCancel }: Props) {
+export function CustomerForm({ customer, name = '', at = routes.customers.add(), onDone, onCancel }: Props) {
   const [id] = useState(() => customer?.id ?? uuidv7())
   const phoneTyped = /^[\d\s+-]{3,}$/.test(name)
   const form = useForm({
@@ -31,8 +38,9 @@ export function CustomerForm({ customer, name = '', onDone, onCancel }: Props) {
   const save = (event: FormEvent) => {
     event.preventDefault()
     form.transform((data) => ({ ...data, businessName: business ? data.businessName : null }))
-    form.submit(customer ? routes.customers.edit(id) : routes.customers.add(), {
+    form.submit(customer ? routes.customers.edit(id) : at, {
       preserveScroll: true,
+      preserveState: true,
       onSuccess: onDone,
     })
   }

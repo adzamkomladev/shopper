@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react'
-import { BarChart3, LogOut, Monitor, ScanBarcode, Tags, Users } from 'lucide-react'
+import { BarChart3, LogOut, Monitor, ScanBarcode, Tags, Undo2, Users } from 'lucide-react'
 import type { ReactNode, Ref } from 'react'
 import { routes } from '../../types/routes'
 
@@ -19,7 +19,8 @@ export function Shell({ children, aside, at, ref }: ShellProps) {
   const links = [
     { href: '/products', label: 'Products', icon: Tags, show: true },
     { href: '/checkout', label: 'Checkout', icon: ScanBarcode, show: viewer.maySell },
-    { href: '/sales', label: 'Sales today', icon: BarChart3, show: viewer.maySeeSales },
+    { href: '/sales', label: 'Sales', icon: BarChart3, show: viewer.maySeeSales },
+    { href: '/refunds', label: 'Returns', icon: Undo2, show: viewer.mayRefund },
     { href: '/customers', label: 'Customers', icon: Users, show: viewer.maySeeCustomers },
     { href: '/tills', label: 'Tills', icon: Monitor, show: viewer.mayEnroll },
   ].filter((link) => link.show)

@@ -59,6 +59,7 @@ public sealed partial class CounterPage
                 .Gap(16)
                 .ItemsCenter()
                 .Radius(0)
+                .BorderStart(4, Edge(selected))
                 .KeepSize()
         )
         {
@@ -139,8 +140,8 @@ public sealed partial class CounterPage
 
     /// <summary>Only the keys that do something now.</summary>
     private (string, string)[] Useful() =>
-        Lines.Count > 0 && Below(1200) ? [("F2", "scan"), ("F4", "quantity"), ("F5", "charge")]
-        : Lines.Count > 0 ? [("F2", "scan"), ("↑↓", "choose line"), ("F4", "quantity"), ("Del", "remove"), ("F5", "charge")]
+        Lines.Count > 0 && Below(1200) ? [("F2", "scan"), ("F4", "quantity"), ("F5", "payment")]
+        : Lines.Count > 0 ? [("F2", "scan"), ("↑↓", "choose line"), ("F4", "quantity"), ("Del", "remove"), ("F5", "payment")]
         : _held.Count > 0 ? [("F2", "scan"), ("F7", "sales on hold")]
         : [("F2", "scan")];
 

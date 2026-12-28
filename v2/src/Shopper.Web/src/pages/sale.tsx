@@ -9,7 +9,7 @@ import type { SalePage } from '../../types/inertia'
 
 /** What the cashier does next with a refund. */
 const BACK: Record<string, string> = {
-  cash: 'Give back in cash',
+  cash: 'Give this back in cash',
   card: 'Refunded on the card machine',
   momo: 'Going back to their MoMo wallet',
 }
@@ -26,15 +26,16 @@ export default function Sale({ receipt, new: fresh }: SalePage) {
     <Shell at={refund ? '/refunds' : home} ref={shortcuts({ Enter: next, F2: next, 'Ctrl+p': print })}>
       <Head title={number ?? 'Sale'} />
       <div className="h-full overflow-y-auto">
-        <div className="mx-auto grid min-h-full max-w-4xl content-center items-center gap-8 p-6 md:grid-cols-[1fr_auto] md:gap-16">
-          <div className="grid gap-6">
+        <div className="mx-auto grid min-h-full max-w-4xl content-center items-center gap-8 p-6 md:grid-cols-[auto_1fr] md:gap-16">
+          {/* The amount on the right, where it was while they paid, as on the till. */}
+          <div className="grid gap-6 md:order-last">
             {fresh ? (
               <div>
-                <p className="font-medium text-good">
+                <p className="text-good">
                   {refund ? 'Refund' : 'Sale'} saved as {number}
                 </p>
-                <p className="mt-6 text-lg text-quiet">
-                  {refund ? BACK[receipt.tenders[0]?.kind ?? 'cash'] : owed > 0 ? 'Give change' : 'Paid exactly'}
+                <p className="mt-6 text-2xl font-semibold">
+                  {refund ? BACK[receipt.tenders[0]?.kind ?? 'cash'] : owed > 0 ? 'Give this change' : 'Paid exactly'}
                 </p>
                 <p>
                   <Total value={owed || receipt.paid} className="text-6xl lg:text-7xl" />

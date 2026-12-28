@@ -38,6 +38,9 @@ public sealed partial class SettingsPage
                 }
             );
 
+    /// <summary>Why the printer did not answer, said beside the address it was tried at.</summary>
+    private string? Unreached => ProblemCode?.StartsWith("PRINTER_", StringComparison.Ordinal) == true ? Problem : null;
+
     private void FillPrinter(RegisterSettings value)
     {
         var to = value.Printer?.Connection;
@@ -61,30 +64,32 @@ public sealed partial class SettingsPage
         using (Field("Printer", hint: _model is null ? "Receipts are kept on this till and not printed." : null, id: "model"))
         using (Segmented(label: "Printer").FillWidth().Fill(Colors.Background).Border(1, Colors.Border))
         {
-            Segment("None", _model is null, ModelCommand(null)).Share().MinHeight(44).Center();
+            Outlined(Segment("None", _model is null, ModelCommand(null)), _model is null);
             foreach (var model in PrinterModel.All)
-                Segment(model.Label, _model == model.Name, ModelCommand(model.Name), id: model.Name)
-                    .Share()
-                    .MinHeight(44)
-                    .Center();
+                Outlined(
+                    Segment(model.Label, _model == model.Name, ModelCommand(model.Name), id: model.Name),
+                    _model == model.Name
+                );
         }
         if (_model is null)
             return;
         using (Field("How it is connected", id: "way"))
         using (Segmented(label: "How it is connected").FillWidth().Fill(Colors.Background).Border(1, Colors.Border))
             foreach (var (kind, name) in Ways)
-                Segment(name, _way == kind, WayCommand(kind), id: name).Share().MinHeight(44).Center();
+                Outlined(Segment(name, _way == kind, WayCommand(kind), id: name), _way == kind);
         Where();
+        if (Unreached is { } problem)
+            Banner(NoticeKind.Error, problem, id: "unreached");
+        using (Field("Paper", id: "paper"))
+        using (Segmented(label: "Paper").FillWidth().Fill(Colors.Background).Border(1, Colors.Border))
+            foreach (var width in (int[])[80, 58])
+                Outlined(Segment($"{width} mm", _paperMm == width, PaperCommand(width), id: width), _paperMm == width);
+        Switch("Print after every sale", _automatic, AutomaticCommand).MinHeight(44).ItemsCenter();
         using (Row().Gap(8).WrapItems())
         {
             Button("Print a test page", TestCommand).MinHeight(48).Disabled(Busy);
             Button("Open the drawer", DrawerCommand).MinHeight(48).Disabled(Busy);
         }
-        using (Field("Paper", id: "paper"))
-        using (Segmented(label: "Paper").FillWidth().Fill(Colors.Background).Border(1, Colors.Border))
-            foreach (var width in (int[])[80, 58])
-                Segment($"{width} mm", _paperMm == width, PaperCommand(width), id: width).Share().MinHeight(44).Center();
-        Switch("Print after every sale", _automatic, AutomaticCommand).MinHeight(44).ItemsCenter();
     }
 
     private void Where()
@@ -134,15 +139,18 @@ public sealed partial class SettingsPage
     private void Way(string way)
     {
         (_way, Problem) = (way, null);
+        ToWhere();
+    }
+
+    private void ToWhere() =>
         Focus(
-            way switch
+            _way switch
             {
                 "network" => "host",
                 "usb" => "usb",
                 _ => "path",
             }
         );
-    }
 
     [Command]
     private void Paper(int width) => _paperMm = width;

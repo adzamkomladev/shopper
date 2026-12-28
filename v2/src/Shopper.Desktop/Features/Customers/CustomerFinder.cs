@@ -62,8 +62,12 @@ public sealed partial class CustomerFinder(
             using (Column().Grow().MinWidth(0))
             {
                 Text(customer.Name).Bold().Ellipsis();
-                if (customer.Fields.BusinessName is not null)
-                    Text(customer.Fields.Name).Small().Muted().Ellipsis();
+                var who = customer.Fields.BusinessName is null ? "" : customer.Fields.Name;
+                // Two records can share a name and a phone. The end of their reference tells them apart.
+                if (_found.Any(c => c.Id != customer.Id && (c.Name, c.Fields.Phone) == (customer.Name, customer.Fields.Phone)))
+                    who += $"{(who == "" ? "" : ", ")}No. {customer.Id.ToString("N")[^4..].ToUpperInvariant()}";
+                if (who != "")
+                    Text(who).Small().Muted().Ellipsis();
             }
             Text(customer.Fields.Phone).Muted();
         }

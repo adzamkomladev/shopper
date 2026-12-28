@@ -55,8 +55,8 @@ public sealed partial class CustomerForm : TillPage
             DialogTitle(_editing is null ? "Add a customer" : "Change the customer’s details");
             using (Segmented(label: "Kind of customer").FillWidth().Fill(Colors.Background).Border(1, Colors.Border))
             {
-                Segment("Person", !_isBusiness, KindCommand(false)).Share().MinHeight(44).Center();
-                Segment("Business", _isBusiness, KindCommand(true)).Share().MinHeight(44).Center();
+                Outlined(Segment("Person", !_isBusiness, KindCommand(false)), !_isBusiness);
+                Outlined(Segment("Business", _isBusiness, KindCommand(true)), _isBusiness);
             }
             if (_isBusiness)
                 Box("Business name", _business, "their-business", "business name");

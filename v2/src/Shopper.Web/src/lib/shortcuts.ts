@@ -8,12 +8,23 @@ function nameOf(event: KeyboardEvent) {
   return `${event.ctrlKey || event.metaKey ? 'Ctrl+' : ''}${event.key}`
 }
 
-const typing = (target: EventTarget | null) =>
-  target instanceof HTMLElement && target.matches('input, textarea, select, [contenteditable]')
+const EDITING = new Set(['Delete', 'ArrowUp', 'ArrowDown'])
 
 /**
- * Listens on the whole document while the element is on the page. Use it as that element's `ref`. A plain character
- * is left alone while someone types; `onText` gets characters typed at nothing, which is how a scanner that lost its
+ * Whether the focused control needs the key itself: Enter on a button presses it, and Delete in a field edits it.
+ * An empty scan box has nothing to edit, and it is where a cashier's cursor rests.
+ */
+function belongs(event: KeyboardEvent, plain: boolean) {
+  const at = event.target
+  if (!(at instanceof HTMLElement)) return false
+  if (event.key === 'Enter') return at.matches('a, button, input, textarea, select')
+  if (!at.matches('input, textarea, select, [contenteditable]')) return false
+  return plain || (EDITING.has(event.key) && !at.matches('[role=combobox]:placeholder-shown'))
+}
+
+/**
+ * Listens on the whole document while the element is on the page. Use it as that element's `ref`. A key the focused
+ * control needs is left to it; `onText` gets characters typed at nothing, which is how a scanner that lost its
  * field still works.
  */
 export function shortcuts(keys: Shortcuts, onText?: () => void): RefCallback<HTMLElement> {
@@ -22,7 +33,7 @@ export function shortcuts(keys: Shortcuts, onText?: () => void): RefCallback<HTM
       if (event.defaultPrevented || document.querySelector('dialog[open]')) return
       const name = nameOf(event)
       const plain = event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey
-      if (plain && typing(event.target)) return
+      if (belongs(event, plain)) return
       const run = keys[name]
       if (run) {
         event.preventDefault()

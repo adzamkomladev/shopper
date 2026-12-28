@@ -68,7 +68,7 @@ public sealed partial class SettingsPage(Till till, Cashier cashier, Action<stri
                         Named("Shop", _store, "store", "SETTINGS_STORE");
                         Named("This till", _register, "register", "SETTINGS_REGISTER");
                     }
-                    using (Card("Goods coming back"))
+                    using (Card("Returns"))
                         Returning();
                 }
             }
@@ -76,9 +76,9 @@ public sealed partial class SettingsPage(Till till, Cashier cashier, Action<stri
             using (Row().Pad(16).PadX(24).Gap(16).ItemsCenter().Fill(Colors.Surface).KeepSize())
             {
                 using (Column().Grow())
-                    if (ProblemCode is null || !Boxes.ContainsKey(ProblemCode))
+                    if (Unreached is null && (ProblemCode is null || !Boxes.ContainsKey(ProblemCode)))
                         ProblemBanner();
-                Button(Busy ? "Saving…" : "Save changes", SaveCommand, ButtonKind.Primary)
+                Button(Busy ? "Saving…" : "Save changes · F5", SaveCommand, ButtonKind.Primary)
                     .MinWidth(200)
                     .MinHeight(52)
                     .Tooltip("F5")
@@ -109,14 +109,7 @@ public sealed partial class SettingsPage(Till till, Cashier cashier, Action<stri
     private void Returning()
     {
         Switch("A manager approves every return", _pinForReturns, AskManagerCommand).MinHeight(44).ItemsCenter();
-        using (
-            Field(
-                "Days a cashier can take goods back alone",
-                At("SETTINGS_DAYS"),
-                "After that a manager types their PIN",
-                id: "days"
-            )
-        )
+        using (Field("Days without manager approval", At("SETTINGS_DAYS"), "After that a manager types their PIN", id: "days"))
             Entry(_days, "days", "30").Disabled(_pinForReturns).OnKey(Keys.Enter, SaveCommand);
     }
 
@@ -154,7 +147,9 @@ public sealed partial class SettingsPage(Till till, Cashier cashier, Action<stri
 
     private void GoToProblem()
     {
-        if (ProblemCode is { } code && Boxes.TryGetValue(code, out var box))
+        if (Unreached is not null)
+            ToWhere();
+        else if (ProblemCode is { } code && Boxes.TryGetValue(code, out var box))
             Focus(box);
         Invalidate();
     }

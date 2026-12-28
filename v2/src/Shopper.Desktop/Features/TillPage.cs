@@ -119,6 +119,13 @@ public abstract partial class TillPage : Page
         }
     }
 
+    /// <summary>The chosen row's leading edge: its tint alone is too faint to act on.</summary>
+    protected ColorF Edge(bool chosen) => chosen ? Colors.Accent : ColorF.Transparent;
+
+    /// <summary>One choice of a few, all as wide. The chosen one is outlined, as on the web pages: a lighter fill is easily missed.</summary>
+    protected Element<Command> Outlined(Element<Command> segment, bool chosen) =>
+        segment.Share().MinHeight(44).Center().Border(chosen ? 2 : 0, Colors.Accent);
+
     protected void ProblemBanner()
     {
         if (Problem is { } problem)

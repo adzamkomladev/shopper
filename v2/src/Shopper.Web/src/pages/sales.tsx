@@ -12,6 +12,9 @@ const tenders = (kinds: string) =>
     .map((kind) => PAID_BY[kind] ?? kind)
     .join(' + ')
 
+const COLUMNS =
+  'grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-4 px-4 md:grid-cols-[3.5rem_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1.3fr)_8rem] lg:px-6'
+
 export default function Sales({ sales = [], totals }: SalesPage) {
   const mark = useArrivals(sales.map((sale) => sale.id))
   return (
@@ -36,11 +39,23 @@ export default function Sales({ sales = [], totals }: SalesPage) {
             <p className="text-quiet">Each sale shows here the moment a register saves it.</p>
           </div>
         ) : (
-          <ul>
-            {sales.map((sale) => (
-              <Row key={sale.id} sale={sale} mark={mark(sale.id)} />
-            ))}
-          </ul>
+          <>
+            <div
+              aria-hidden
+              className={`sticky top-0 h-9 border-b border-line bg-page text-sm text-quiet max-md:hidden ${COLUMNS}`}
+            >
+              <span>Time</span>
+              <span>Receipt</span>
+              <span>Cashier and till</span>
+              <span>Paid by</span>
+              <span className="text-right">Total, GH₵</span>
+            </div>
+            <ul>
+              {sales.map((sale) => (
+                <Row key={sale.id} sale={sale} mark={mark(sale.id)} />
+              ))}
+            </ul>
+          </>
         )}
       </div>
     </Shell>
@@ -61,7 +76,7 @@ function Row({ sale, mark }: { sale: SaleRow; mark: string }) {
     <li className={mark}>
       <Link
         href={routes.sales.show.url(sale.id)}
-        className="grid min-h-15 grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-4 border-b border-line px-4 py-2 -outline-offset-2 hover:bg-surface md:grid-cols-[3.5rem_minmax(0,1.4fr)_minmax(0,1fr)_8rem_8rem] lg:px-6"
+        className={`min-h-15 border-b border-line py-2 -outline-offset-2 hover:bg-surface ${COLUMNS}`}
       >
         <span className="num text-quiet">{time(sale.at)}</span>
         <span className="min-w-0">

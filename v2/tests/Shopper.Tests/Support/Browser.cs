@@ -21,6 +21,8 @@ public sealed class Browser : IDisposable
 
     public async Task<HttpStatusCode> StatusAsync(string path) => (await _http.GetAsync(path)).StatusCode;
 
+    public Task<string> ReadAsync(string path) => _http.GetStringAsync(path);
+
     /// <summary>Posts a form and returns the page it leads to.</summary>
     public async Task<string> PostAsync(string path, object form, bool forged = false)
     {

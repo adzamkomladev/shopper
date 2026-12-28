@@ -9,6 +9,7 @@ import { Shell } from '../components/shell'
 import { SidePanel } from '../components/side-panel'
 import { amount, when } from '../lib/format'
 import { shortcuts } from '../lib/shortcuts'
+import { reference } from '../lib/twins'
 import { show } from '../lib/visit'
 import { routes } from '../../types/routes'
 import type { CustomerRow, CustomersPage } from '../../types/inertia'
@@ -45,7 +46,7 @@ export default function Customers({ search, customers = [], selected, loyalty, m
       <div className={`grid h-full ${beside ? 'lg:grid-cols-[minmax(0,1fr)_25rem]' : ''}`}>
         <SearchList
           label="Customers"
-          find="Find a customer by name or phone"
+          find="Name or phone"
           search={search}
           autoFocus={!beside}
           box={box}
@@ -87,6 +88,7 @@ export default function Customers({ search, customers = [], selected, loyalty, m
           <CustomerPanel
             key={selected.customer.id}
             file={selected}
+            number={reference(selected.customer, customers)}
             may={may}
             points={loyalty?.enabled ?? false}
             onClose={close}
@@ -109,7 +111,7 @@ function Rows({ customers, selected, open }: RowsProps) {
         <span>Customer</span>
         <span>Last sale</span>
         <span className="text-right">Points</span>
-        <span className="text-right">Owes, GH₵</span>
+        <span className="text-right">Balance, GH₵</span>
       </div>
       <ul>
         {customers.map((customer) => (
@@ -129,7 +131,9 @@ function Rows({ customers, selected, open }: RowsProps) {
                 </span>
                 <span className="num block truncate text-sm text-quiet">
                   {customer.phone}
-                  {customer.businessName && ` · ${customer.name}`}
+                  {[customer.businessName && customer.name, reference(customer, customers)]
+                    .filter(Boolean)
+                    .map((part) => ` · ${part}`)}
                 </span>
               </span>
               <span className="truncate text-quiet first-letter:uppercase @max-3xl:hidden">
@@ -151,17 +155,10 @@ function Rows({ customers, selected, open }: RowsProps) {
 }
 
 function Balance({ customer: { balance, limit } }: { customer: CustomerRow }) {
-  if (balance < 0)
-    return (
-      <span className="num text-right">
-        <span className="block font-medium">{amount(-balance)}</span>
-        <span className="block text-sm text-quiet">deposit</span>
-      </span>
-    )
   return (
     <span className="num text-right">
-      <span className={`block ${balance > 0 ? 'font-semibold' : 'text-quiet'}`}>
-        {balance > 0 ? amount(balance) : '—'}
+      <span className={`block ${balance === 0 ? 'text-quiet' : 'font-semibold'}`}>
+        {balance === 0 ? '—' : `${balance > 0 ? 'Owes' : 'Deposit'} ${amount(Math.abs(balance))}`}
       </span>
       {limit > 0 && (
         <span className={`block text-sm ${balance > limit ? 'text-danger' : 'text-quiet'}`}>

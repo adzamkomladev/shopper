@@ -8,8 +8,8 @@ import { uuidv7 } from './customer-form'
 
 const METHODS = [
   { value: 'cash', label: 'Cash' },
-  { value: 'card', label: 'Card' },
   { value: 'momo', label: 'MoMo' },
+  { value: 'card', label: 'Card' },
 ] as const
 
 type Props = { file: CustomerFile; onDone: () => void }
@@ -43,9 +43,6 @@ export function AccountPayment({ file: { customer, account }, onDone }: Props) {
         required
         needs="Type the amount, for example 200."
         problem={(form.errors as Record<string, string>)['form']}
-        note={
-          paid ? (left >= 0 ? `${amount(left)} still owed after this` : `${amount(-left)} kept as their deposit`) : null
-        }
         value={form.data.amount}
         onChange={(event) => form.setData('amount', event.target.value)}
       />
@@ -53,6 +50,12 @@ export function AccountPayment({ file: { customer, account }, onDone }: Props) {
         <Button className="num justify-self-start" onClick={() => form.setData('amount', typed(account.balance))}>
           All of it, {amount(account.balance)}
         </Button>
+      )}
+      {!!paid && (
+        <p className="flex items-baseline justify-between">
+          <span>{left >= 0 ? 'Still owed after this' : 'Deposit after this'}</span>
+          <span className="num text-2xl font-semibold">{amount(Math.abs(left))}</span>
+        </p>
       )}
     </AccountForm>
   )
@@ -62,6 +65,7 @@ export function AccountPayment({ file: { customer, account }, onDone }: Props) {
 export function CreditLimit({ file: { customer, account, verified }, onDone }: Props) {
   const form = useForm({ limit: account.limit > 0 ? typed(account.limit) : '', sawIdentity: false })
   const limit = parse(form.data.limit)
+  const [unseen, setUnseen] = useState(false)
   const save = (event: FormEvent) => {
     event.preventDefault()
     form.post(routes.customers.limit.url(customer.id), { preserveScroll: true, onSuccess: onDone })
@@ -87,15 +91,33 @@ export function CreditLimit({ file: { customer, account, verified }, onDone }: P
         onChange={(event) => form.setData('limit', event.target.value)}
       />
       {!verified && limit !== null && limit > 0 && (
-        <label className="flex min-h-11 cursor-pointer items-center gap-3">
-          <input
-            type="checkbox"
-            className="size-5 shrink-0"
-            checked={form.data.sawIdentity}
-            onChange={(event) => form.setData('sawIdentity', event.target.checked)}
-          />
-          <span>I have seen {customer.name}’s Ghana Card</span>
-        </label>
+        <div>
+          <label className="flex min-h-11 cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              required
+              aria-invalid={unseen || undefined}
+              aria-describedby={unseen ? 'unseen' : undefined}
+              className={`size-5 shrink-0 ${unseen ? 'outline-2 outline-offset-2 outline-danger' : ''}`}
+              checked={form.data.sawIdentity}
+              onInvalid={(event) => {
+                event.preventDefault()
+                setUnseen(true)
+                if (limit !== null) event.currentTarget.focus()
+              }}
+              onChange={(event) => {
+                setUnseen(false)
+                form.setData('sawIdentity', event.target.checked)
+              }}
+            />
+            <span>I have seen {customer.name}’s Ghana Card</span>
+          </label>
+          {unseen && (
+            <p id="unseen" role="alert" className="text-sm text-danger">
+              Look at their Ghana Card first, then tick this. Your name goes on record.
+            </p>
+          )}
+        </div>
       )}
     </AccountForm>
   )

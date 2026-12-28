@@ -25,22 +25,29 @@ public sealed partial class SalesPage
         if (note)
             using (Column().Pad(20).PadBottom(0).Gap(2).KeepSize())
             {
-                Text(GiveBack(paper)).Muted();
+                Text(GiveBack(paper)).Lead().Bold();
                 Amount(paper.Total, 38, "Give back");
             }
         using (Column().Grow().MinHeight(0).ScrollY().Pad(16).ItemsCenter().Fill(Colors.Background))
             Paper(paper);
         using (Column().Pad(16).Gap(8).KeepSize())
         {
+            Text(paper.Header.ReceiptNumber ?? "No number yet").Bold().Ellipsis();
             // Another till's sale has its paper record there.
-            if (HasPrinter && (found.Here || note))
-                Copies(till.Printing.Last, paper, printed: note || _printed, PrintCommand);
+            var unprinted =
+                HasPrinter
+                && (found.Here || note)
+                && Copies(till.Printing.Last, paper, printed: note || _printed, PrintCommand, ButtonKind.Primary);
             if (note || !cashier.May(Permissions.RequestRefund))
                 return;
             var any = Returnable(found);
             if (!any)
                 Text("Everything that may come back has come back.").Small().Muted();
-            Button(found.Unanswered is null ? "Return goods" : "Finish the return", ReturnCommand, ButtonKind.Primary)
+            Button(
+                    found.Unanswered is null ? "Return goods" : "Finish the return",
+                    ReturnCommand,
+                    unprinted ? ButtonKind.Standard : ButtonKind.Primary
+                )
                 .FillWidth()
                 .MinHeight(52)
                 .Tooltip("Alt+E")

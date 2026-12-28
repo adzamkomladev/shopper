@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react'
 import { useRef, useState } from 'react'
-import { BasketCustomer } from '../components/basket-customer'
+import { BasketCustomer, type Finding } from '../components/basket-customer'
 import { BasketFooter } from '../components/basket-footer'
 import { BasketLines } from '../components/basket-lines'
 import { Button } from '../components/controls'
@@ -10,7 +10,7 @@ import type { Method } from '../components/payment-fields'
 import { RegisterSetup } from '../components/register-setup'
 import { ScanBox } from '../components/scan-box'
 import { Shell } from '../components/shell'
-import { amount, PAID_BY } from '../lib/format'
+import { cedis } from '../lib/format'
 import { useQueue } from '../lib/queue'
 import { shortcuts } from '../lib/shortcuts'
 import { routes } from '../../types/routes'
@@ -26,6 +26,12 @@ export default function Checkout({ register, basket, ...page }: CheckoutPage) {
   )
 }
 
+const CANNOT: Partial<Record<Method, string>> = {
+  momo: 'MoMo is not set up at this register.',
+  credit: 'Add a customer with credit left to sell on account.',
+  loyalty: 'Add a customer with points to pay with points.',
+}
+
 type SellingProps = Omit<CheckoutPage, 'register' | 'basket'> & { register: RegisterView; basket: BasketView }
 
 function Selling({ register, basket, matches = [], find, people = [], who, held = [], may }: SellingProps) {
@@ -33,7 +39,7 @@ function Selling({ register, basket, matches = [], find, people = [], who, held 
   const [picked, setPicked] = useState<string | null>(null)
   const [problem, setProblem] = useState('')
   const [wanted, setMethod] = useState<Method>('cash')
-  const [finding, setFinding] = useState(false)
+  const [finding, setFinding] = useState<Finding>(null)
   const scan = useRef<HTMLInputElement>(null)
   const sheet = useRef<HTMLDialogElement>(null)
   const hold = useRef<HTMLButtonElement>(null)
@@ -61,13 +67,17 @@ function Selling({ register, basket, matches = [], find, people = [], who, held 
   const focus = (id: string) => (document.getElementById(id) as HTMLInputElement | null)?.select()
   // On a narrow window the payment form lives in the sheet, so its keys open that first.
   const pay = (act: (form: HTMLFormElement) => void) => {
+    if (finding === 'add') return
     const form = document.querySelector<HTMLFormElement>('#payment')
     if (form?.offsetParent) act(form)
     else if (basket.sellable) sheet.current?.showModal()
   }
   // Saying nothing would leave the cashier charging in cash what they meant to take another way.
-  const choose = (next: Method) => () =>
-    methods.includes(next) ? setMethod(next) : setProblem(`${PAID_BY[next]} cannot pay for this sale.`)
+  const choose = (next: Method) => () => {
+    if (finding === 'add') return
+    if (methods.includes(next)) setMethod(next)
+    else setProblem(CANNOT[next] ?? '')
+  }
   const openHeld = () => {
     if (lines.length > 0) setProblem('Hold this sale (F6) or finish it before opening another.')
     else if (held[0] && held.length === 1) recall(held[0].id)
@@ -91,7 +101,7 @@ function Selling({ register, basket, matches = [], find, people = [], who, held 
     'Alt+3': choose('card'),
     'Alt+5': choose('credit'),
     'Alt+6': choose('loyalty'),
-    'Alt+U': () => (customer ? undefined : pay(() => setFinding(true))),
+    'Alt+U': () => (customer ? undefined : pay(() => setFinding('find'))),
     ArrowUp: () => move(-1),
     ArrowDown: () => move(1),
     Delete: () => current && remove(current.id),
@@ -107,7 +117,8 @@ function Selling({ register, basket, matches = [], find, people = [], who, held 
         // Each part payment starts the next with an empty form.
         key={`${basket.id}-${basket.tenders.length}-${customer?.id}`}
         {...{ id, basket, method, methods }}
-        waiting={busy}
+        busy={busy}
+        paused={finding === 'add'}
         onMethod={setMethod}
         onUndo={(tender) => send(routes.checkout.tenders.remove(tender), {}, report)}
       />
@@ -150,7 +161,7 @@ function Selling({ register, basket, matches = [], find, people = [], who, held 
             onClick={() => sheet.current?.showModal()}
           >
             <span>Take payment</span>
-            <span className="num font-semibold">{amount(basket.cashDue)}</span>
+            <span className="num font-semibold">{cedis(basket.left)}</span>
           </Button>
           <dialog
             ref={sheet}

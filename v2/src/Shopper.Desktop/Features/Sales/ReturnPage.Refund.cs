@@ -23,9 +23,11 @@ public sealed partial class ReturnPage
     private void Refunding()
     {
         Typing = _pin;
-        using (Column().Grow().MinHeight(0).ScrollY().Pad(20).PadBottom(8).Gap(14))
-        {
+        // Outside what scrolls: whoever approves this always sees how much it is.
+        using (Column().Pad(20).PadBottom(8).KeepSize())
             Worth();
+        using (Column().Grow().MinHeight(0).ScrollY().Pad(20).PadTop(6).PadBottom(8).Gap(14))
+        {
             using (Segmented(label: "How it goes back").FillWidth().Fill(Colors.Background).Border(1, Colors.Border))
             {
                 Way("Cash", TenderKinds.Cash);
@@ -38,9 +40,10 @@ public sealed partial class ReturnPage
                     Entry(_slip, "slip").OnKey(Keys.Enter, RefundCommand);
             using (Field("Why it is coming back", _reasonProblem, id: "reason"))
                 Entry(_reason, "reason").OnKey(Keys.Enter, RefundCommand);
-            using (Row().Gap(8).WrapItems())
-                foreach (var reason in Reasons)
-                    Button(reason, BecauseCommand(reason), id: reason).PadX(12).MinHeight(44).Focusable(false);
+            foreach (var pair in Reasons.Chunk(2))
+                using (Row(id: pair[0]).Gap(8))
+                    foreach (var reason in pair)
+                        Button(reason, BecauseCommand(reason), id: reason).Share().PadX(0).MinHeight(44).Focusable(false);
             if (found.NeedsManager)
                 Approval();
         }
@@ -64,13 +67,21 @@ public sealed partial class ReturnPage
     }
 
     private void Way(string name, string kind) =>
-        Segment(name, _method == kind, MethodCommand(kind), id: kind).Share().MinHeight(44).Center();
+        Outlined(Segment(name, _method == kind, MethodCommand(kind), id: kind), _method == kind);
 
     private void Worth()
     {
         using (Column().Gap(0))
         {
-            Text(_preview is { CashRounding: not 0 } ? "To give back, rounded for cash" : "To give back").Muted();
+            Text(
+                    _method switch
+                    {
+                        TenderKinds.Momo => "To give back by MoMo",
+                        TenderKinds.Card => "To give back on the card machine",
+                        _ => _preview is { CashRounding: not 0 } ? "To give back in cash, rounded" : "To give back in cash",
+                    }
+                )
+                .Muted();
             Amount(_preview?.Total ?? 0, 46, "To give back");
             if (_preview is { AccountCredit: > 0 } account)
                 Text($"{Money.ToDecimal(account.AccountCredit)} comes off what they owe").Small();

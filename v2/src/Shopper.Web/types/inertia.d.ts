@@ -105,7 +105,8 @@ export interface BasketView {
   cashDue: number
   cashChoices: number[]
   sellable: boolean
-  waiting: boolean
+  rounding: number
+  awaited: number
   tenders: TenderView[]
   customer: BasketCustomer | null
   unused: MomoView[]

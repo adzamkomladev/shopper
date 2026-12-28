@@ -24,7 +24,9 @@ public sealed record OpenBasket(
     public List<SaleTender> Tenders => [.. Basket.Tenders.Where(Counts)];
 
     /// <summary>A payer still has to approve on their phone.</summary>
-    public bool Waiting => Basket.Tenders.Any(t => StatusOf(t) is MomoStatus.Pending or MomoStatus.Code);
+    public bool Waiting => Basket.Tenders.Any(Awaits);
+
+    public bool Awaits(SaleTender tender) => StatusOf(tender) is MomoStatus.Pending or MomoStatus.Code;
 
     public string? StatusOf(SaleTender tender) =>
         tender.Kind == TenderKinds.Momo ? Momo.GetValueOrDefault(tender.Reference!)?.Status ?? MomoStatus.Failed : null;

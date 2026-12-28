@@ -3,16 +3,18 @@ import { Check, LoaderCircle, TriangleAlert, X } from 'lucide-react'
 import type { FormEvent } from 'react'
 import { amount, PAID_BY } from '../lib/format'
 import { routes } from '../../types/routes'
-import type { TenderView } from '../../types/inertia'
+import type { BasketView, TenderView } from '../../types/inertia'
 import { Button, Field } from './controls'
 
-type Props = { id: string; tenders: TenderView[]; onRemove: (id: string) => void }
+type Props = { id: string; basket: BasketView; onRemove: (id: string) => void }
 
-/** What has been paid so far. Each payment can be taken off until a customer's MoMo has gone through. */
-export function BasketTenders({ id, tenders, onRemove }: Props) {
+/** How the total comes down to what is left, one payment at a time. Each payment can be taken off until a customer's MoMo has gone through. */
+export function BasketTenders({ id, basket: { tenders, total, rounding }, onRemove }: Props) {
   if (tenders.length === 0) return null
   return (
     <ul aria-label="Paid so far" className="grid gap-1 border-y border-line py-2">
+      {tenders.some((tender) => !dead(tender)) && <Figure name="Basket total" value={amount(total)} />}
+      {rounding !== 0 && <Figure name="Cash rounding" value={signed(rounding)} />}
       {tenders.map((tender) => (
         <li key={tender.id}>
           <div className="grid min-h-11 grid-cols-[minmax(0,1fr)_auto_2.75rem] items-center gap-2">
@@ -23,9 +25,9 @@ export function BasketTenders({ id, tenders, onRemove }: Props) {
               <State tender={tender} />
             </div>
             <span className={`num font-semibold ${dead(tender) ? 'text-quiet line-through' : ''}`}>
-              {amount(tender.amount)}
+              {dead(tender) ? amount(tender.amount) : signed(-tender.amount)}
             </span>
-            {tender.status === 'confirmed' ? (
+            {tender.status === 'confirmed' || waits(tender) ? (
               <span />
             ) : (
               <button
@@ -38,6 +40,11 @@ export function BasketTenders({ id, tenders, onRemove }: Props) {
               </button>
             )}
           </div>
+          {waits(tender) && (
+            <Button look="quiet" className="-ml-4" onClick={() => onRemove(tender.id)}>
+              Remove from this sale
+            </Button>
+          )}
           {tender.status === 'otp' && <Code id={id} tender={tender} />}
         </li>
       ))}
@@ -45,6 +52,17 @@ export function BasketTenders({ id, tenders, onRemove }: Props) {
   )
 }
 
+function Figure({ name, value }: { name: string; value: string }) {
+  return (
+    <li className="num flex justify-between pr-13 text-quiet">
+      <span>{name}</span>
+      <span>{value}</span>
+    </li>
+  )
+}
+
+const signed = (value: number) => `${value < 0 ? '−' : '+'}${amount(Math.abs(value))}`
+const waits = (tender: TenderView) => tender.status === 'pending' || tender.status === 'otp'
 const dead = (tender: TenderView) => tender.status === 'failed' || tender.status === 'expired'
 
 function State({ tender }: { tender: TenderView }) {

@@ -15,7 +15,7 @@ public sealed partial class ReturnPage
             Text("This return was sent to the shop’s server, and no answer came. Pay nothing back until it does.").Wrap();
             Amount(waiting.Total, 38, "To give back");
             foreach (var line in waiting.Lines)
-                Text($"{Quantity.Format(line.Tax.QuantityThousandths)} × {line.Name}").Id(line.Id).Wrap();
+                Text($"{Amount(line.Tax.QuantityThousandths, line.BaseUnit)} × {line.Name}").Id(line.Id).Wrap();
             Text(waiting.Reason).Small().Muted().Wrap();
         }
         using (Column().Pad(20).PadTop(8).Gap(12).KeepSize())

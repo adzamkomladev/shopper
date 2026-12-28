@@ -50,7 +50,7 @@ function Line({ line, chosen, mark, onPick, onChange, onRemove }: LineProps) {
       aria-current={chosen || undefined}
       onFocus={onPick}
       onPointerDown={onPick}
-      className={`grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-1.5 border-b border-line py-2 pr-1 pl-4 aria-[current=true]:bg-tint sm:grid-cols-[minmax(0,1fr)_auto_7rem_auto] lg:min-h-17 lg:pr-3 lg:pl-6 ${mark}`}
+      className={`grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-1.5 border-b border-line py-2 pr-1 pl-4 aria-[current=true]:bg-tint aria-[current=true]:shadow-[inset_4px_0_var(--brand)] sm:grid-cols-[minmax(0,1fr)_auto_7rem_auto] lg:min-h-17 lg:pr-3 lg:pl-6 ${mark}`}
     >
       <div className="min-w-0 max-sm:col-span-2">
         <p className="truncate text-lg leading-snug font-medium">{line.name}</p>

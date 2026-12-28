@@ -58,13 +58,13 @@ public sealed partial class CounterPage
                     $"{Money.ToDecimal(over)} more is paid than this now costs. Take a payment off, or add goods."
                 );
             Taken();
-            if (!Settled)
+            if (!Settled && Lines.Count > 0)
                 Choosing();
             else if (_basket.Waiting)
                 Waiting();
         }
         // Outside what scrolls: however much is paid in parts, the button that takes the money is in sight.
-        if (!_basket.Waiting || !Settled)
+        if (Lines.Count > 0 && (!_basket.Waiting || !Settled))
             using (Column().Pad(20).PadTop(8).Gap(10).KeepSize())
                 Taking();
     }
@@ -79,7 +79,7 @@ public sealed partial class CounterPage
                         ? _basket.Overpaid > 0
                             ? "Now costs"
                             : _basket.Waiting
-                                ? "Being paid"
+                                ? "Awaiting MoMo approval"
                                 : "Paid in full"
                         : _basket.Tenders.Count > 0
                             ? (rounded ? "Still to pay in cash, rounded" : "Still to pay")
@@ -89,12 +89,16 @@ public sealed partial class CounterPage
                 )
                 .Muted();
             Amount(
-                Settled ? _basket.Quote.Totals.Gross
+                _basket.Overpaid > 0 ? _basket.Quote.Totals.Gross
+                    : Settled && _basket.Waiting ? _basket.Awaited
+                    : Settled ? _basket.Due(TenderKinds.Card).Total
                     : Cash ? Due
                     : Left,
                 46,
                 "To pay"
             );
+            if (_basket.Tenders.Count > 0)
+                return;
             if (_basket.Quote.Totals.Levies > 0)
                 Text($"Includes {Money.ToDecimal(_basket.Quote.Totals.Levies)} VAT and levies").Small().Muted();
             else if (Lines.Count > 0)
@@ -113,11 +117,8 @@ public sealed partial class CounterPage
     {
         using (Segmented(label: "Payment method").FillWidth().Fill(Colors.Background).Border(1, Colors.Border))
             foreach (var way in Ways())
-                Segment(way.Name, way.Kind == _method, MethodCommand(way.Kind), id: way.Kind)
-                    .Share()
+                Outlined(Segment(way.Name, way.Kind == _method, MethodCommand(way.Kind), id: way.Kind), way.Kind == _method)
                     .PadX(0)
-                    .MinHeight(44)
-                    .Center()
                     .Tooltip(way.Keys);
         Fields(Due);
     }
@@ -153,7 +154,7 @@ public sealed partial class CounterPage
     private string Verb(long given, long target)
     {
         var sum = Money.ToDecimal(Cash && given > target ? target : given);
-        return _method == TenderKinds.Momo ? $"Ask for {sum}"
+        return _method == TenderKinds.Momo ? $"Request {sum}{Whose}"
             : given < target ? $"Take {sum}"
             : $"Charge {sum}";
     }

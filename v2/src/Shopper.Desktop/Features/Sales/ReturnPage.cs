@@ -28,13 +28,11 @@ public sealed partial class ReturnPage(Till till, Cashier cashier, FoundSale fou
     /// <summary>One thing sold is one thing coming back: chosen already.</summary>
     public async void Open()
     {
-        Focus("reason");
+        Focus(found.Unanswered is null ? "reason" : "again");
         if (Sold.Sale.Lines.Where(Sold.Returnable).ToList() is [var only])
             _taking[only.Id] = Sold.Left(only);
         await AskManagersAsync();
         await PreviewAsync();
-        if (found.Unanswered is not null)
-            Focus("again");
         Invalidate();
     }
 
@@ -56,7 +54,7 @@ public sealed partial class ReturnPage(Till till, Cashier cashier, FoundSale fou
                 using (Row().MinHeight(64).PadX(24).Gap(14).ItemsCenter().Fill(Colors.Surface).KeepSize())
                 {
                     Button(Icons.Back, "Sales", LeaveCommand, ButtonKind.Ghost).MinHeight(44).Tooltip("Esc");
-                    Text($"Coming back from {Sold.Sale.ReceiptNumber}").FontSize(17).Bold().Grow().Ellipsis();
+                    Text($"Return {Sold.Sale.ReceiptNumber}").FontSize(17).Bold().Grow().Ellipsis();
                     if (found.Unanswered is null)
                         Button(Whole ? "Clear selection" : "Select all items", AllCommand).MinHeight(44);
                 }
@@ -91,7 +89,9 @@ public sealed partial class ReturnPage(Till till, Cashier cashier, FoundSale fou
             using (Column().Grow().MinWidth(0).Gap(2))
             {
                 Text(line.Name).FontSize(17).Bold().Ellipsis();
-                Text($"{Amount(line.Tax.QuantityThousandths, line)} for {Money.ToDecimal(line.Tax.Gross)}{Left(line, left)}")
+                Text(
+                        $"Sold {Amount(line.Tax.QuantityThousandths, line.BaseUnit)} for {Money.ToDecimal(line.Tax.Gross)}{Left(line, left)}"
+                    )
                     .Small()
                     .Muted()
                     .Wrap();
@@ -101,13 +101,13 @@ public sealed partial class ReturnPage(Till till, Cashier cashier, FoundSale fou
         }
     }
 
-    private static string Amount(long thousandths, SaleLine line) =>
-        Quantity.Format(thousandths) + (line.BaseUnit == "each" ? "" : $" {line.BaseUnit}");
+    private static string Amount(long thousandths, string unit) =>
+        Quantity.Format(thousandths) + (unit == "each" ? "" : $" {unit}");
 
     private string Left(SaleLine line, long left) =>
         Sold.FinalSale.GetValueOrDefault(line.ProductId) ? ", final sale"
         : left == 0 ? ", all returned"
-        : left < line.Tax.QuantityThousandths ? $", {Amount(left, line)} not yet returned"
+        : left < line.Tax.QuantityThousandths ? $", {Amount(left, line.BaseUnit)} not yet returned"
         : "";
 
     private void Stepper(SaleLine line, long left, long taking)

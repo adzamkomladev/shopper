@@ -53,7 +53,10 @@ internal static class PrinterLink
         }
         catch (Exception off) when (off is SocketException or OperationCanceledException)
         {
-            throw new PrinterFault($"The printer at {host} did not answer. Is it on, with paper in it?", cause: off);
+            throw new PrinterFault(
+                $"Cannot reach the printer at {host}:{port}. Check the address, the port and its power.",
+                cause: off
+            );
         }
         var everything = false;
         try

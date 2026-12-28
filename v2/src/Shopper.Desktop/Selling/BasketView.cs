@@ -47,6 +47,8 @@ public sealed record BasketView(
 
     public bool Waiting => Payments.Any(p => p.Waiting);
 
+    public long Awaited => Money.Sum(Payments.Where(p => p.Waiting).Select(p => p.Tender.Amount));
+
     /// <summary>What card, MoMo and account took above the total, which a price that fell since can cause. It gives no change.</summary>
     public long Overpaid => Math.Max(0, Money.Subtract(NotCash, Quote.Totals.Gross));
 

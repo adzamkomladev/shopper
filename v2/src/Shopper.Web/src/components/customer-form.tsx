@@ -92,7 +92,7 @@ export function CustomerForm({ customer, name = '', at = routes.customers.add(),
       />
       <Field
         id="tin"
-        label="TIN or Ghana Card number"
+        label="TIN or Ghana Card number (optional)"
         autoComplete="off"
         note="Needed for a VAT invoice in their name."
         problem={about(/TIN/)}

@@ -26,27 +26,26 @@ public sealed partial class AccountDialog(
         Typing = _amount;
         using (Dialog().Width(420).Pad(24).Gap(14).OnDismiss(CloseCommand))
         {
-            DialogTitle("Payment onto an account");
+            DialogTitle("Record an account payment");
             using (Column().Gap(2))
             {
                 Text(customer.Name).Bold().Ellipsis();
                 Text(
                         owes switch
                         {
-                            null => "What they owe is not known right now.",
+                            null => "Offline, so what they owe is not known.",
                             > 0 => $"Owes {Money.ToDecimal(owes.Value)}",
                             < 0 => $"Has {Money.ToDecimal(-owes.Value)} in hand",
-                            _ => "Owes nothing. This would be kept for them.",
+                            _ => "Owes nothing. This is kept as a deposit.",
                         }
                     )
-                    .Small()
-                    .Muted()
                     .Wrap();
+                Text("This goes onto their account. It does not pay for the sale on the till.").Muted().Wrap();
             }
             using (Segmented(label: "How they pay").FillWidth().Fill(Colors.Background).Border(1, Colors.Border))
             {
-                Segment("Cash", Cash, MethodCommand(TenderKinds.Cash)).Share().MinHeight(44).Center();
-                Segment("MoMo", !Cash, MethodCommand(TenderKinds.Momo)).Share().MinHeight(44).Center();
+                Outlined(Segment("Cash", Cash, MethodCommand(TenderKinds.Cash)), Cash);
+                Outlined(Segment("MoMo", !Cash, MethodCommand(TenderKinds.Momo)), !Cash);
             }
             using (Field("Amount, GH₵", Cash ? Problem : null, id: "paid"))
                 Entry(_amount, "paid", owes is > 0 ? Look.Typed(owes.Value) : "0.00", 52).OnKey(Keys.Enter, TakeCommand);
@@ -58,10 +57,7 @@ public sealed partial class AccountDialog(
             using (Row().Gap(8))
             {
                 Button("Cancel", CloseCommand).MinHeight(52);
-                Button(Busy ? "Saving…" : "Take the payment", TakeCommand, ButtonKind.Primary)
-                    .Grow()
-                    .MinHeight(52)
-                    .Disabled(Busy);
+                Button(Busy ? "Saving…" : "Record payment", TakeCommand, ButtonKind.Primary).Grow().MinHeight(52).Disabled(Busy);
             }
         }
     }

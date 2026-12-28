@@ -14,6 +14,13 @@ export function ReturnedLines({ lines, taking, onTake }: Props) {
   const whole = Object.entries(all).every(([id, left]) => taking[id] === left)
   return (
     <>
+      <p
+        aria-hidden
+        className="flex h-9 items-center justify-between border-t border-line px-4 text-sm text-quiet lg:px-6"
+      >
+        <span>Product</span>
+        <span className="w-38 text-center">Returning</span>
+      </p>
       <ul className="border-t border-line">
         {lines.map((line) => (
           <li
@@ -38,9 +45,7 @@ export function ReturnedLines({ lines, taking, onTake }: Props) {
       </ul>
       {Object.keys(all).length > 0 && (
         <div className="p-3 lg:px-6">
-          <Button onClick={() => onTake(whole ? {} : all)}>
-            {whole ? 'Take nothing back' : 'Take everything back'}
-          </Button>
+          <Button onClick={() => onTake(whole ? {} : all)}>{whole ? 'Clear selection' : 'Select all items'}</Button>
         </div>
       )}
     </>
@@ -49,7 +54,7 @@ export function ReturnedLines({ lines, taking, onTake }: Props) {
 
 function describe(line: RefundableLine) {
   const unit = line.unit === 'each' ? '' : ` ${line.unit}`
-  const sold = `${quantity(line.sold)}${unit} for ${amount(line.gross)}`
+  const sold = `Sold ${quantity(line.sold)}${unit} for ${amount(line.gross)}`
   if (line.finalSale) return `${sold}, final sale`
   if (line.left === 0) return `${sold}, all returned`
   return line.left < line.sold ? `${sold}, ${quantity(line.left)}${unit} not yet returned` : sold

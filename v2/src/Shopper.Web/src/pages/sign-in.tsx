@@ -10,9 +10,9 @@ export default function SignIn({ shop }: SignInPage) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <Head title="Sign in" />
-      <div className="flex flex-col justify-between gap-6 bg-[oklch(0.3981_0.0598_208.13)] p-6 text-paper lg:p-12">
+      <div className="flex flex-col gap-6 bg-[oklch(0.3981_0.0598_208.13)] p-6 text-paper lg:p-12">
         <img src="/icon.svg" alt="Shopper" className="size-9 rounded-lg ring-1 ring-paper/30" />
-        <p className="max-w-[14ch] text-3xl leading-tight font-semibold tracking-tight text-balance lg:text-5xl">
+        <p className="max-w-[14ch] text-3xl leading-tight font-semibold tracking-tight text-balance lg:my-auto lg:pb-9 lg:text-5xl">
           {shop ?? 'No shop here yet'}
         </p>
       </div>

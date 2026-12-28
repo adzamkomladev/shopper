@@ -73,8 +73,15 @@ public sealed partial class SalesPage(Till till, Cashier cashier) : TillPage
             using (Column().Grow().ItemsCenter().Justify(Justify.Center).Gap(8).Pad(24))
             {
                 var looking = _search.Value.Trim().Length > 0;
-                Text(looking ? "No sale on this till matches" : "No sales on this till yet").Heading().Bold();
-                if (looking)
+                var elsewhere = _found is { Here: false };
+                Text(
+                        elsewhere ? "Sold on another till"
+                        : looking ? "No sale on this till matches"
+                        : "No sales on this till yet"
+                    )
+                    .Heading()
+                    .Bold();
+                if (looking && !elsewhere)
                     Text("For a sale made on another till, type the whole receipt number and press Enter.")
                         .Muted()
                         .Wrap()
@@ -100,6 +107,7 @@ public sealed partial class SalesPage(Till till, Cashier cashier) : TillPage
                 .Gap(16)
                 .ItemsCenter()
                 .Radius(0)
+                .BorderStart(4, Edge(sale.Id == _found?.Sold.Sale.Id))
                 .KeepSize()
         )
         {
@@ -120,7 +128,14 @@ public sealed partial class SalesPage(Till till, Cashier cashier) : TillPage
     private void Find() => Focus("sales");
 
     [Command]
-    private void Search() => Refresh();
+    private async void Search()
+    {
+        await ListAsync();
+        // What is on the right is acted on, so it never outlives its row.
+        if (_sales?.Any(s => s.Id == _found?.Sold.Sale.Id) != true)
+            (_found, _shown) = (null, null);
+        Invalidate();
+    }
 
     /// <summary>Enter opens what is listed first, or asks the shop's server for a number this till does not know.</summary>
     [Command]
@@ -152,8 +167,11 @@ public sealed partial class SalesPage(Till till, Cashier cashier) : TillPage
         _returning.Open();
     }
 
-    private void Returned(ReceiptDocument? note)
+    private async void Returned(ReceiptDocument? note)
     {
+        // Left with its answer still missing, it is there to be finished, not to be made again.
+        if (note is null && _found is { } left)
+            await TryAsync(async () => _found = await till.Returns.AgainAsync(left));
         _returning = null;
         _shown = note ?? _shown;
         if (note is not null)

@@ -46,7 +46,10 @@ export function Field({ label, note, needs, big, className = '', id = label, onC
   const [wrong, setWrong] = useState(false)
   const problem = wrong ? needs : rest.problem
   delete rest.problem
-  const size = big ? 'h-14 text-2xl font-semibold num' : 'h-11'
+  // What a big field shows before anyone types is what it will send, so it looks like a value.
+  const size = big
+    ? 'h-14 text-2xl font-semibold num placeholder:text-ink'
+    : 'h-11 placeholder:font-normal placeholder:text-quiet'
   return (
     <div className={className}>
       <label htmlFor={id} className="mb-1.5 block text-sm font-medium">
@@ -68,7 +71,7 @@ export function Field({ label, note, needs, big, className = '', id = label, onC
         }}
         aria-invalid={problem ? true : undefined}
         aria-describedby={problem || note ? `${id}-note` : undefined}
-        className={`w-full rounded-lg border bg-surface px-3 placeholder:font-normal placeholder:text-quiet ${problem ? 'border-danger' : 'border-field'} ${size}`}
+        className={`w-full rounded-lg border bg-surface px-3 ${problem ? 'border-danger' : 'border-field'} ${size}`}
       />
       <Note id={`${id}-note`} problem={problem}>
         {note}
@@ -107,7 +110,7 @@ export function Choice<T extends string>({ label, value, options, onChange }: Ch
         {options.map((option) => (
           <label
             key={option.value}
-            className="grid min-h-10 cursor-pointer place-items-center rounded-md font-medium text-quiet has-checked:bg-surface has-checked:text-ink has-checked:shadow-sm dark:has-checked:bg-tint has-focus-visible:outline-2 has-focus-visible:outline-brand"
+            className="grid min-h-11 cursor-pointer place-items-center rounded-md font-medium text-quiet has-checked:bg-surface has-checked:text-ink has-checked:inset-ring-2 has-checked:inset-ring-brand dark:has-checked:bg-tint has-focus-visible:outline-2 has-focus-visible:outline-brand"
           >
             <input
               type="radio"

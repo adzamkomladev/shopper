@@ -25,6 +25,16 @@ public sealed partial class CounterPage
     private readonly TextEditor _points = new() { MaxLength = 9, Filter = TextFilter.Number };
     private string _network = "mtn";
 
+    /// <summary>The last look at whose phone will ring, before it does.</summary>
+    private string Whose
+    {
+        get
+        {
+            var digits = string.Concat(_phone.Value.Where(char.IsAsciiDigit));
+            return digits.Length < 9 ? "" : $" · {Networks.First(n => n.Network == _network).Name} {digits[^4..]}";
+        }
+    }
+
     /// <summary>The box still missing something, where the cursor belongs.</summary>
     private string MoneyBox =>
         _basket.Payments.Any(p => p.Status == MomoStatus.Code) ? "code"
@@ -83,7 +93,7 @@ public sealed partial class CounterPage
     {
         using (Segmented(label: "Network").FillWidth().Fill(Colors.Background).Border(1, Colors.Border))
             foreach (var (network, name) in Networks)
-                Segment(name, network == _network, NetworkCommand(network), id: network).Share().MinHeight(44).Center();
+                Outlined(Segment(name, network == _network, NetworkCommand(network), id: network), network == _network);
         using (Row().Gap(12).ItemsStart())
         {
             using (Field("Their MoMo number", _paymentProblem, id: "phone").Share())

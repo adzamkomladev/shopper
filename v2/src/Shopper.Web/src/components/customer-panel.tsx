@@ -11,9 +11,15 @@ import { SidePanel } from './side-panel'
 import { Total } from './total'
 
 type Doing = 'pay' | 'limit' | 'edit' | null
-type Props = { file: CustomerFile; may: CustomerRights; points: boolean; onClose: () => void }
+type Props = {
+  file: CustomerFile
+  /** Tells two alike records apart. */ number: string
+  may: CustomerRights
+  points: boolean
+  onClose: () => void
+}
 
-export function CustomerPanel({ file, may, points, onClose }: Props) {
+export function CustomerPanel({ file, number, may, points, onClose }: Props) {
   const [doing, setDoing] = useState<Doing>(null)
   const [problem, setProblem] = useState('')
   const { customer, account } = file
@@ -27,7 +33,11 @@ export function CustomerPanel({ file, may, points, onClose }: Props) {
       onError: (errors) => setProblem(errors['form'] ?? ''),
     })
   return (
-    <SidePanel title={customer.businessName ?? customer.name} under={<Under file={file} />} onClose={onClose}>
+    <SidePanel
+      title={customer.businessName ?? customer.name}
+      under={<Under file={file} number={number} />}
+      onClose={onClose}
+    >
       <div className="p-4 pb-0 lg:p-6 lg:pb-0">
         <p className="text-sm text-quiet">
           {account.balance < 0 ? 'Their deposit' : account.balance > 0 ? 'They owe' : 'Nothing owed'}
@@ -71,10 +81,11 @@ export function CustomerPanel({ file, may, points, onClose }: Props) {
   )
 }
 
-function Under({ file: { customer, verified } }: { file: CustomerFile }) {
+function Under({ file: { customer, verified }, number }: Pick<Props, 'file' | 'number'>) {
   const parts = [
     customer.businessName && customer.name,
     customer.phone,
+    number,
     customer.tin && `TIN ${customer.tin}`,
     verified && 'Identity checked',
     customer.archivedAt && 'Archived',

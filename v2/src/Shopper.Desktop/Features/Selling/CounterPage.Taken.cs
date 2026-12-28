@@ -13,8 +13,16 @@ public sealed partial class CounterPage
 
     private void Taken()
     {
+        // So the parts can be added up on the screen: 103.51, less a pesewa cash cannot give, less what is in.
+        if (_basket.Tenders.Count > 0)
+            using (Column(id: "sum").Gap(2))
+            {
+                Figure("Basket total", _basket.Quote.Totals.Gross);
+                if (_basket.Overpaid == 0 && _basket.Due(TenderKinds.Card).RoundingLine is not 0 and var rounding)
+                    Figure("Cash rounding", rounding);
+            }
         foreach (var payment in _basket.Payments)
-            using (Column(id: payment.Tender.Id).Pad(12).PadY(6).Gap(8).Fill(Colors.Well).Radius(8))
+            using (Column(id: payment.Tender.Id).PadX(12).PadBottom(payment.Waiting ? 12 : 0).Gap(8).Fill(Colors.Well).Radius(8))
             {
                 using (Row().MinHeight(44).Gap(8).ItemsCenter())
                 {
@@ -24,8 +32,10 @@ public sealed partial class CounterPage
                             .Ellipsis();
                         State(payment);
                     }
-                    Text(Money.ToDecimal(payment.Tender.Amount)).Bold().Muted(!payment.Counts);
-                    if (payment.Status != MomoStatus.Confirmed || _basket.Overpaid > 0)
+                    Text(Money.ToDecimal(payment.Counts ? -payment.Tender.Amount : payment.Tender.Amount))
+                        .Bold()
+                        .Muted(!payment.Counts);
+                    if (!payment.Waiting && (payment.Status != MomoStatus.Confirmed || _basket.Overpaid > 0))
                         Button(
                                 Icons.Close,
                                 GiveBackCommand(payment.Tender),
@@ -35,12 +45,24 @@ public sealed partial class CounterPage
                             .Size(44)
                             .Tooltip("Take off");
                 }
+                // Words, not a cross: this takes it off the sale, and does not call back what their phone was asked.
+                if (payment.Waiting)
+                    Button("Remove from this sale", GiveBackCommand(payment.Tender)).FillWidth().MinHeight(44);
                 if (payment.Status == MomoStatus.Code)
                     CodeBox(payment.Tender.Reference!);
             }
         if (!Settled)
             foreach (var late in _free)
                 Unused(late);
+    }
+
+    private void Figure(string name, long amount)
+    {
+        using (Row(id: name))
+        {
+            Text(name).Muted().Grow();
+            Text(Money.ToDecimal(amount)).Muted();
+        }
     }
 
     private void State(BasketPayment payment)
@@ -78,13 +100,16 @@ public sealed partial class CounterPage
     /// <summary>Money that arrived after its sale had moved on. It is the customer's, so it is offered, never forgotten.</summary>
     private void Unused(FreePayment late)
     {
-        using (Column(id: late.Reference).Pad(12).Gap(8).Fill(Colors.Tint(Colors.Accent)).Radius(8))
+        using (Row(id: late.Reference).Pad(8).PadStart(12).Gap(12).ItemsCenter().Fill(Colors.Tint(Colors.Accent)).Radius(8))
         {
             var came = late.Status == MomoStatus.Confirmed ? "came in" : "is still waiting for their approval";
-            Text($"MoMo of {Money.ToDecimal(late.Amount)} from {late.Phone[^4..]} {came}, and is on no sale.").Wrap();
+            Text($"MoMo of {Money.ToDecimal(late.Amount)} from {late.Phone[^4..]} {came}, and is on no sale.")
+                .Grow()
+                .MinWidth(0)
+                .Wrap();
             var left = _basket.Due(TenderKinds.Momo).Balance;
             if (_basket.Quote.Sellable && Settlement.Meant(late.Amount, left) <= left)
-                Button("Use it for this sale", UseCommand(late)).FillWidth().MinHeight(44);
+                Button("Use it here", UseCommand(late)).MinHeight(44);
         }
     }
 

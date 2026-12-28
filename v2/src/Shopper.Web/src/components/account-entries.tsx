@@ -29,7 +29,7 @@ export function AccountEntries({ entries }: { entries: AccountEntry[] }) {
               <p className="truncate">
                 {WHAT[entry.what] ?? entry.what} {entry.detail && !entry.saleId && (BY[entry.detail] ?? entry.detail)}
               </p>
-              <p className="truncate text-sm text-quiet first-letter:uppercase">
+              <p className="text-sm text-quiet first-letter:uppercase">
                 {when(entry.at)}
                 {entry.by && `, ${entry.by}`}
                 {entry.saleId && (
@@ -37,7 +37,7 @@ export function AccountEntries({ entries }: { entries: AccountEntry[] }) {
                     {', '}
                     <Link
                       href={routes.sales.show.url(entry.saleId)}
-                      className="text-brand underline underline-offset-2"
+                      className="num whitespace-nowrap text-brand underline underline-offset-2"
                     >
                       {entry.detail ?? 'the sale'}
                     </Link>
@@ -46,13 +46,9 @@ export function AccountEntries({ entries }: { entries: AccountEntry[] }) {
               </p>
             </div>
             <span className="num shrink-0 font-medium">
-              {entry.amount === null ? (
-                <span className="font-normal text-quiet">
-                  {signed(entry.points ?? 0, (n) => n.toLocaleString('en-GH'))} pts
-                </span>
-              ) : (
-                signed(entry.amount, amount)
-              )}
+              {entry.amount === null
+                ? `${signed(entry.points ?? 0, (n) => n.toLocaleString('en-GH'))} points`
+                : signed(entry.amount, amount)}
             </span>
           </li>
         ))}

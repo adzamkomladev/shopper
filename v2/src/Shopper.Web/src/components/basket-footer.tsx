@@ -6,7 +6,7 @@ const HINTS = [
   ['↑ ↓', 'choose line'],
   ['F4', 'quantity'],
   ['Del', 'remove'],
-  ['F5', 'charge'],
+  ['F5', 'payment'],
 ] as const
 
 type Props = {

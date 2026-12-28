@@ -4,16 +4,20 @@ import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import { amount } from '../lib/format'
 import type { BasketCustomer as Person, CheckoutRights, CustomerRow } from '../../types/inertia'
 import { routes } from '../../types/routes'
+import { reference } from '../lib/twins'
 import { Button, Key } from './controls'
 import { CustomerForm } from './customer-form'
+
+/** Looking for the customer, or typing in a new one. */
+export type Finding = 'find' | 'add' | null
 
 type Props = {
   customer: Person | null
   people: CustomerRow[]
   who: string
   may: CheckoutRights
-  finding: boolean
-  onFinding: (open: boolean) => void
+  finding: Finding
+  onFinding: (next: Finding) => void
   onAttach: (id: string | null) => void
 }
 
@@ -21,12 +25,12 @@ type Props = {
 export function BasketCustomer({ customer, people, who, may, finding, onFinding, onAttach }: Props) {
   if (customer) return <Attached customer={customer} onRemove={() => onAttach(null)} />
   if (!may.findCustomers) return null
-  if (finding) return <Find {...{ people, who, may, onAttach }} onClose={() => onFinding(false)} />
+  if (finding) return <Find {...{ people, who, may, finding, onFinding, onAttach }} />
   return (
     <Button
       look="quiet"
       className="m-2 mb-0 justify-start text-ink lg:mx-4 lg:mt-4 lg:px-2"
-      onClick={() => onFinding(true)}
+      onClick={() => onFinding('find')}
     >
       <UserPlus size={18} aria-hidden /> Add the customer <Key>Alt+U</Key>
     </Button>
@@ -57,12 +61,12 @@ function Attached({ customer, onRemove }: { customer: Person; onRemove: () => vo
   )
 }
 
-type FindProps = Pick<Props, 'people' | 'who' | 'may' | 'onAttach'> & { onClose: () => void }
+type FindProps = Omit<Props, 'customer'>
 
-function Find({ people, who, may, onAttach, onClose }: FindProps) {
+function Find({ people, who, may, finding, onFinding, onAttach }: FindProps) {
   const [text, setText] = useState('')
   const box = useId()
-  const [adding, setAdding] = useState(false)
+  const onClose = () => onFinding(null)
   const typing = useRef<ReturnType<typeof setTimeout>>(undefined)
   const wanted = text.trim()
   const found = wanted !== '' && who === wanted ? people : []
@@ -86,18 +90,21 @@ function Find({ people, who, may, onAttach, onClose }: FindProps) {
     else if (step) {
       const stops = [...event.currentTarget.querySelectorAll<HTMLElement>('input, [data-row]')]
       stops[stops.indexOf(document.activeElement as HTMLElement) + step]?.focus()
-    } else if (event.key === 'Enter' && event.target instanceof HTMLInputElement && found[0]) pick(found[0].id)
-    else return
+    } else if (event.key === 'Enter' && event.target instanceof HTMLInputElement && found[0]) {
+      // One match is attached. Of several, Enter only goes to the first: the next Enter is a choice they can see.
+      if (found.length === 1) pick(found[0].id)
+      else event.currentTarget.querySelector<HTMLElement>('[data-row]')?.focus()
+    } else return
     event.preventDefault()
   }
-  if (adding)
+  if (finding === 'add')
     return (
       <div className="border-b border-line">
         <CustomerForm
           name={wanted}
           at={routes.checkout.customer.add()}
           onDone={onClose}
-          onCancel={() => setAdding(false)}
+          onCancel={() => onFinding('find')}
         />
       </div>
     )
@@ -119,26 +126,38 @@ function Find({ people, who, may, onAttach, onClose }: FindProps) {
           Cancel
         </Button>
       </div>
-      <ul className="-mx-2 mt-2">
+      <ul className="-mx-2 mt-2 grid gap-0.5">
         {found.map((person) => (
           <li key={person.id}>
             <button
               type="button"
               data-row
               onClick={() => pick(person.id)}
-              className="grid min-h-12 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 text-left hover:bg-sunk focus-visible:bg-tint"
+              className={`grid min-h-13 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-1 text-left hover:bg-sunk focus-visible:bg-tint ${found.length === 1 ? 'bg-tint' : ''}`}
             >
-              <span className="truncate font-medium">{person.businessName ?? person.name}</span>
-              <span className="num text-sm text-quiet">{person.phone}</span>
+              <span className="min-w-0">
+                <span className="block truncate font-medium">{person.businessName ?? person.name}</span>
+                <span className="num block truncate text-sm text-quiet">
+                  {[person.phone, person.businessName && person.name, reference(person, found)]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              </span>
+              {found.length === 1 && <Key>Enter</Key>}
             </button>
           </li>
         ))}
       </ul>
       {wanted !== '' && who === wanted && (
         <div className="mt-1 grid gap-2">
+          {found.length > 1 && (
+            <p className="hidden text-sm text-quiet lg:block">
+              <Key>↓</Key> then <Key>Enter</Key> to choose one
+            </p>
+          )}
           {found.length === 0 && <p className="text-quiet">Nobody matches “{wanted}”.</p>}
           {may.addCustomers && (
-            <Button data-row onClick={() => setAdding(true)}>
+            <Button data-row onClick={() => onFinding('add')}>
               <UserPlus size={18} aria-hidden /> Add a new customer
             </Button>
           )}

@@ -12,7 +12,7 @@ export type PaymentData = {
   points: string
 }
 
-const NETWORKS = [
+export const NETWORKS = [
   { value: 'mtn', label: 'MTN' },
   { value: 'telecel', label: 'Telecel' },
   { value: 'airteltigo', label: 'AT' },
@@ -72,7 +72,6 @@ export function PaymentFields({ id, method, basket, data, problem, autoFocus, se
       inputMode="decimal"
       autoComplete="off"
       placeholder={typed(due)}
-      note={method === 'credit' && customer ? `${amount(customer.available ?? 0)} left to spend on account` : undefined}
       problem={problem}
       value={data.received}
       onChange={(event) => set('received', event.target.value)}

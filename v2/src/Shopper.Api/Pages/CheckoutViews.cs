@@ -22,7 +22,8 @@ public sealed record BasketLine(
 /// <summary>The basket as the page shows it. Every figure is worked out here, including what cash rounds to.</summary>
 /// <param name="Left">Still to pay by anything but cash.</param>
 /// <param name="CashDue">Still to pay in cash, rounded.</param>
-/// <param name="Waiting">A payer has yet to approve on their phone.</param>
+/// <param name="Rounding">What the cash already in takes off the total or adds to it, so the parts add up.</param>
+/// <param name="Awaited">What payers have yet to approve on their phones.</param>
 /// <param name="Unused">MoMo this cashier asked for that is on no sale, such as one approved after they gave up.</param>
 public sealed record BasketView(
     Guid Id,
@@ -34,7 +35,8 @@ public sealed record BasketView(
     long CashDue,
     IReadOnlyList<long> CashChoices,
     bool Sellable,
-    bool Waiting,
+    long Rounding,
+    long Awaited,
     IReadOnlyList<TenderView> Tenders,
     BasketCustomer? Customer,
     IReadOnlyList<MomoView> Unused
@@ -45,7 +47,8 @@ public sealed record BasketView(
         var (gross, tenders) = (open.Quote.Totals.Gross, open.Tenders);
         // A price that fell after part of the money came in: nothing is left to pay, and the charge says what to do.
         var overpaid = Money.Sum(tenders.Where(t => t.Kind != TenderKinds.Cash).Select(t => t.Amount)) > gross;
-        var left = overpaid ? 0 : Settlement.Of(gross, tenders, open.Rounding).Balance;
+        var settled = overpaid ? null : Settlement.Of(gross, tenders, open.Rounding);
+        var left = settled?.Balance ?? 0;
         var due = overpaid ? 0 : Settlement.Of(gross, tenders, open.Rounding, payingCash: true).Balance;
         var used = open.Basket.Tenders.Select(t => t.Reference).ToHashSet();
         return new BasketView(
@@ -58,7 +61,8 @@ public sealed record BasketView(
             due,
             LikelyCash.For(due),
             open.Quote.Sellable,
-            open.Waiting,
+            settled?.RoundingLine ?? 0,
+            Money.Sum(open.Basket.Tenders.Where(open.Awaits).Select(t => t.Amount)),
             [.. open.Basket.Tenders.Select(t => TenderView.Of(t, open))],
             BasketCustomer.Of(open, left),
             [.. unused.Where(p => p.Status == MomoStatus.Confirmed && !used.Contains(p.Reference))]
@@ -97,7 +101,7 @@ public sealed record TenderView(
         var detail = tender.Kind switch
         {
             TenderKinds.Card => tender.Last4 is { } last ? $"•••• {last}" : tender.ApprovalCode,
-            TenderKinds.Momo => momo is { } paid ? $"•••• {paid.Phone[^4..]}" : null,
+            TenderKinds.Momo => momo is { } paid ? $"{Network(paid.Network)} •••• {paid.Phone[^4..]}" : null,
             TenderKinds.Loyalty => $"{tender.Points:N0} points",
             _ => null,
         };
@@ -111,6 +115,14 @@ public sealed record TenderView(
             momo?.FailureReason
         );
     }
+
+    private static string Network(string code) =>
+        code switch
+        {
+            "mtn" => "MTN",
+            "telecel" => "Telecel",
+            _ => "AT",
+        };
 }
 
 /// <param name="Available">What they may still put on account; null when they may not buy that way.</param>

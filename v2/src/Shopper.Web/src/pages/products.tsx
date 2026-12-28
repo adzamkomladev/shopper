@@ -12,7 +12,7 @@ import type { ProductRow, ProductsPage } from '../../types/inertia'
 const PAGE = 50
 /** Four columns when the list has the room, whatever the window's size. */
 const COLUMNS =
-  'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 lg:px-6 @3xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_14rem]'
+  'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 lg:px-6 @3xl:grid-cols-[minmax(0,32rem)_8rem_9rem_11rem]'
 
 export default function Products({ search, products = [], selected, history = [], mayPrice }: ProductsPage) {
   const box = useRef<HTMLInputElement>(null)
@@ -29,7 +29,7 @@ export default function Products({ search, products = [], selected, history = []
       <div className={`grid h-full ${selected ? 'lg:grid-cols-[minmax(0,1fr)_25rem]' : ''}`}>
         <SearchList
           label="Products"
-          find="Find a product by name, SKU or barcode"
+          find="Name, SKU or barcode"
           search={search}
           autoFocus={!selected}
           box={box}
@@ -65,7 +65,7 @@ function Rows({ products, selected, open }: RowsProps) {
         <span>Product</span>
         <span>SKU</span>
         <span>Barcode</span>
-        <span className="text-right">Price, GH₵</span>
+        <span className="pr-8 text-right">Price, GH₵</span>
       </div>
       <ul>
         {products.map((product) => (

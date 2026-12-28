@@ -25,7 +25,7 @@ public sealed partial class CounterPage
             }
             Spacer();
             if (HasPrinter)
-                Copies(till.Printing.Last, sale, printed: false, PrintCommand);
+                Copies(till.Printing.Last, sale, printed: false, PrintCommand, ButtonKind.Standard);
             Button("Next customer", ScanCommand, ButtonKind.Primary, id: "next").FillWidth().MinHeight(60).FontSize(18);
             Text("Or just scan the next item.").Small().Muted();
         }

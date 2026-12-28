@@ -21,7 +21,7 @@ internal static class ApiErrors
                 "FORBIDDEN" or "SCOPE" or "PERMISSION_DENIED" => StatusCodes.Status403Forbidden,
                 "NO_SHOP" or "PRODUCT_UNKNOWN" or "NOT_FOUND" => StatusCodes.Status404NotFound,
                 "PROTOCOL" or "CONFLICT" => StatusCodes.Status409Conflict,
-                "NOT_ELIGIBLE" or "CREDIT_LIMIT" or "LOYALTY_OFF" or "ARCHIVED" or "POINTS_SHORT" =>
+                "NOT_ELIGIBLE" or "MOMO_OFF" or "CREDIT_LIMIT" or "LOYALTY_OFF" or "ARCHIVED" or "POINTS_SHORT" =>
                     StatusCodes.Status409Conflict,
                 "MALFORMED" => StatusCodes.Status400BadRequest,
                 _ => StatusCodes.Status422UnprocessableEntity,

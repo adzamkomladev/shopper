@@ -96,7 +96,13 @@ public sealed class SaleAcceptance(CommandRunner commands)
     )
     {
         await SaleReferences.CheckAsync(scope, recorded.Sale, at, ct);
-        await SaleTenders.CheckReceiptAsync(scope, recorded.Sale, ct);
+        await SaleTenders.CheckReceiptAsync(
+            scope,
+            recorded.Sale.DeviceId,
+            recorded.Sale.ReceiptNumber,
+            recorded.Sale.ReceiptOverflow,
+            ct
+        );
         var payments = await SaleTenders.CheckAsync(scope, recorded.Sale, ct);
         var (customerId, created) = await SaleCustomers.LinkAsync(scope, recorded.Sale, ct);
         var fiscalDocId = await SaleRecords.WriteAsync(scope, recorded, customerId, hash, at, payments, ct);

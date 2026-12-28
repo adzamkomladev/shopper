@@ -8,7 +8,7 @@ public static class FiscalInvoice
     public static JsonObject Of(ReceiptDocument receipt) =>
         new()
         {
-            ["type"] = "invoice",
+            ["type"] = receipt.Kind == "refund" ? "credit_note" : "invoice",
             ["invoiceNumber"] = receipt.Header.ReceiptNumber,
             ["originalInvoiceNumber"] = receipt.RefundOf,
             ["issuedAt"] = IsoTime.Format(receipt.Header.UtcTime),

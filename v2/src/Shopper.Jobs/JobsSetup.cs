@@ -24,6 +24,12 @@ public static class JobsSetup
             r.AddJob<WakeAccountJob>();
             r.AddHandler<WakeAccountJob, WakeAccountHandler>();
             r.AddWorkflow<CustomerAccount, CustomerAccountHandler>();
+            r.AddJob<MomoMovedJob>();
+            r.AddHandler<MomoMovedJob, MomoMovedHandler>();
+            r.AddWorkflow<MomoPayment, MomoPaymentHandler>();
+            r.AddJob<MomoRefundMovedJob>();
+            r.AddHandler<MomoRefundMovedJob, MomoRefundMovedHandler>();
+            r.AddWorkflow<MomoRefundFlow, MomoRefundFlowHandler>();
             r.AddWorker(w =>
                 w.Pool("main", p => p.Queues("default").FixedConcurrency(4))
                     .Configure(o =>
@@ -58,6 +64,12 @@ internal sealed class RunwickOutbox(IServiceProvider services) : IJobOutbox
                 cancellationToken: ct
             ),
             AccountDue a => Jobs.StageAsync(new WakeAccountJob(a.OrgId, a.CustomerId), transaction, cancellationToken: ct),
+            MomoMoved m => Jobs.StageAsync(new MomoMovedJob(m.OrgId, m.Reference, m.Message), transaction, cancellationToken: ct),
+            MomoRefundMoved m => Jobs.StageAsync(
+                new MomoRefundMovedJob(m.OrgId, m.Id, m.Settled),
+                transaction,
+                cancellationToken: ct
+            ),
             _ => throw new ArgumentOutOfRangeException(nameof(job), job, "No handler for this job."),
         };
 }

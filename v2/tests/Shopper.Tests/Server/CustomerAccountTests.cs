@@ -68,7 +68,9 @@ public sealed class CustomerAccountTests : IAsyncLifetime
         await payments.RecordAsync(Office, id, Accounts.Business, "card", 100_000, Ct);
         Assert.True((await payments.RecordAsync(Office, id, Accounts.Business, "card", 100_000, Ct)).Replayed);
         await Refused("CONFLICT", () => payments.RecordAsync(Office, id, Accounts.Business, "card", 200_000, Ct));
-        await Refused("PAYMENT_INVALID", () => payments.RecordAsync(Office, Guid.CreateVersion7(), Accounts.Business, "card", 0, Ct));
+        await Refused("PAYMENT_INVALID", () =>
+            payments.RecordAsync(Office, Guid.CreateVersion7(), Accounts.Business, "card", 0, Ct)
+        );
         Assert.Equal(200_000, (await AccountAsync(Accounts.Business)).Balance);
     }
 
@@ -84,18 +86,25 @@ public sealed class CustomerAccountTests : IAsyncLifetime
     [Fact]
     public async Task Interest_is_charged_for_each_month_once_and_keeps_the_books_balanced()
     {
-        await _shop.Database.RunAsync("UPDATE org SET credit_interest_bps = 300, credit_terms_days = 30, loyalty_enabled = false");
+        await _shop.Database.RunAsync(
+            "UPDATE org SET credit_interest_bps = 300, credit_terms_days = 30, loyalty_enabled = false"
+        );
         await OwesAsync(1_000_000, "2026-01-10T09:00:00Z");
         var upkeep = new AccountUpkeep(_shop.Commands, _shop.Database.Source);
         var april = new DateTimeOffset(2026, 4, 15, 0, 0, 0, TimeSpan.Zero);
         // Due 9 February, so the first interest is 1 March and the second 1 April. Interest earns no interest.
-        Assert.Equal(new DateTimeOffset(2026, 3, 1, 0, 0, 0, TimeSpan.Zero), await upkeep.NextDueAsync(Office.OrgId, Accounts.Business, Ct));
+        Assert.Equal(
+            new DateTimeOffset(2026, 3, 1, 0, 0, 0, TimeSpan.Zero),
+            await upkeep.NextDueAsync(Office.OrgId, Accounts.Business, Ct)
+        );
         Assert.Equal(2, await upkeep.PostDueAsync(Office, Accounts.Business, april, Ct));
         Assert.Equal(0, await upkeep.PostDueAsync(Office, Accounts.Business, april, Ct));
         Assert.Equal(1_060_000, (await AccountAsync(Accounts.Business)).Balance);
         Assert.Equal(
             ["2026-03 30000", "2026-04 30000"],
-            await _shop.Database.RowsAsync("SELECT period || ' ' || amount FROM credit_entry WHERE kind = 'interest' ORDER BY period")
+            await _shop.Database.RowsAsync(
+                "SELECT period || ' ' || amount FROM credit_entry WHERE kind = 'interest' ORDER BY period"
+            )
         );
     }
 
@@ -118,7 +127,10 @@ public sealed class CustomerAccountTests : IAsyncLifetime
         Assert.Equal(1, await upkeep.PostDueAsync(Office, customer, march, Ct));
         Assert.Equal(0, await upkeep.PostDueAsync(Office, customer, march, Ct));
         Assert.Equal(50, (await AccountAsync(customer)).Points);
-        Assert.Equal(new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero), await upkeep.NextDueAsync(Office.OrgId, customer, Ct));
+        Assert.Equal(
+            new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero),
+            await upkeep.NextDueAsync(Office.OrgId, customer, Ct)
+        );
     }
 
     private static async Task Refused(string code, Func<Task> act) =>

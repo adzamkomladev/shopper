@@ -28,6 +28,8 @@ internal static class RegisterApi
         api.MapPost("/prices/{productId:guid}", SetPriceAsync);
         api.MapSync();
         api.MapCustomers();
+        api.MapPayments();
+        api.MapRefunds();
     }
 
     /// <summary>Ready means the database answers, not only that the process is up.</summary>

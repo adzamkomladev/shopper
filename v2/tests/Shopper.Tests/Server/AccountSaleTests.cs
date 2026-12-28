@@ -72,9 +72,9 @@ public sealed class AccountSaleTests
             how switch
             {
                 "another customer's hold" => $"""
-                    INSERT INTO customer (id, org_id, name, phone) VALUES (uuidv7(), '{Accounts.Register.OrgId}', 'Yaa', '0200000001');
-                    UPDATE account_hold SET customer_id = (SELECT id FROM customer WHERE name = 'Yaa') WHERE id = '{id}'
-                    """,
+                INSERT INTO customer (id, org_id, name, phone) VALUES (uuidv7(), '{Accounts.Register.OrgId}', 'Yaa', '0200000001');
+                UPDATE account_hold SET customer_id = (SELECT id FROM customer WHERE name = 'Yaa') WHERE id = '{id}'
+                """,
                 "more than was held" => $"UPDATE account_hold SET amount = 100 WHERE id = '{id}'",
                 "no hold" => $"DELETE FROM account_hold WHERE id = '{id}'",
                 _ => $"UPDATE account_hold SET status = 'consumed' WHERE id = '{id}'",

@@ -1,0 +1,27 @@
+namespace Shopper.Application.Payments;
+
+public sealed record MomoCharge(string Reference, long Amount, string Phone, string Network, string Email);
+
+/// <param name="Status">One of pending, otp, confirmed or failed.</param>
+public sealed record MomoOutcome(string Status, string? ProviderReference = null, string? Message = null);
+
+/// <param name="Status">One of pending, processed or failed.</param>
+public sealed record MomoRefundOutcome(string Status, string ProviderReference);
+
+/// <summary>Who collects a shop's mobile money.</summary>
+public interface IMomoProvider
+{
+    /// <summary>False until the shop's key is set: MoMo is then not offered at all.</summary>
+    bool Ready { get; }
+
+    /// <summary>Never throws for an answer that got lost: the charge may have gone through, so it is pending until verified.</summary>
+    Task<MomoOutcome> ChargeAsync(MomoCharge charge, CancellationToken ct);
+
+    Task<MomoOutcome> SubmitCodeAsync(string reference, string code, CancellationToken ct);
+
+    Task<MomoOutcome> VerifyAsync(string reference, CancellationToken ct);
+
+    Task<MomoRefundOutcome> RefundAsync(string reference, long amount, CancellationToken ct);
+
+    Task<MomoRefundOutcome> VerifyRefundAsync(string providerReference, CancellationToken ct);
+}

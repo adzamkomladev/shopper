@@ -57,7 +57,8 @@ public sealed class AccountHoldTests
         {
             await using var db = await Database.Source.OpenConnectionAsync();
             return (await CustomerReader.AccountAsync(db, Accounts.Register.OrgId, Accounts.Business, CancellationToken.None))
-                .Account.Available;
+                .Account
+                .Available;
         }
 
         public ValueTask DisposeAsync() => Database.DisposeAsync();

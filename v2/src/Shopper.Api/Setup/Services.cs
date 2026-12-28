@@ -10,6 +10,8 @@ using Shopper.Application.Access;
 using Shopper.Application.Catalogue;
 using Shopper.Application.Checkout;
 using Shopper.Application.Customers;
+using Shopper.Application.Payments;
+using Shopper.Application.Refunds;
 using Shopper.Application.Registers;
 using Shopper.Application.Sales;
 using Shopper.Application.Setup;
@@ -45,6 +47,7 @@ internal static class Services
         services.AddSingleton<CashierLogin>();
         services.AddSingleton<SaleAcceptance>();
         services.AddSingleton<SaleUpload>();
+        services.AddSingleton<RefundAcceptance>();
         services.AddSingleton<TillCustomers>();
         services.AddSingleton<CustomerCommands>();
         services.AddSingleton<CreditLimits>();
@@ -52,6 +55,7 @@ internal static class Services
         services.AddSingleton<AccountPayments>();
         services.AddSingleton<AccountUpkeep>();
         services.AddSingleton<LoyaltyProgramme>();
+        AddMomo(builder);
         services.AddSingleton<DemoShop>();
         services.AddSingleton<BrowserRegister>();
         services.AddSingleton(s => new WebSignIn(
@@ -66,6 +70,21 @@ internal static class Services
         AddLive(services);
         AddSecurity(builder);
         services.AddPages();
+    }
+
+    private static void AddMomo(WebApplicationBuilder builder)
+    {
+        var settings = builder.Configuration;
+        var address = settings["SHOPPER_PAYSTACK_ADDRESS"] is { Length: > 0 } other ? new Uri(other) : PaystackSettings.Live;
+        string? Secret(string name) => settings[name] is { Length: > 0 } secret ? secret : null;
+        builder.Services.AddSingleton(
+            new PaystackSettings(Secret("SHOPPER_PAYSTACK_KEY"), Secret("SHOPPER_PAYSTACK_WEBHOOK_SECRET"), address)
+        );
+        builder.Services.AddSingleton<IMomoProvider, Paystack>();
+        builder.Services.AddSingleton<MomoPayments>();
+        builder.Services.AddSingleton<MomoUpdates>();
+        builder.Services.AddSingleton<MomoRefunds>();
+        builder.Services.AddSingleton(MomoTimes.Real);
     }
 
     private static void AddLive(IServiceCollection services)

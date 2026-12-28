@@ -95,7 +95,10 @@ internal static class CustomerRoutes
         HttpContext http,
         CustomerCommands customers,
         CancellationToken ct
-    ) => Results.Redirect($"/customers?customer={await customers.CreateAsync(WebUser.Of(http).Context(), form.Id, form.Fields, ct)}");
+    ) =>
+        Results.Redirect(
+            $"/customers?customer={await customers.CreateAsync(WebUser.Of(http).Context(), form.Id, form.Fields, ct)}"
+        );
 
     private static async Task<IResult> EditAsync(
         Guid id,

@@ -83,14 +83,21 @@ internal static class SaleTenders
         return spent ? throw new RuleException("INVALID_PAYMENT", "That MoMo payment already paid for another sale.") : payment;
     }
 
-    public static async Task CheckReceiptAsync(CommandScope scope, SaleSnapshot sale, CancellationToken ct)
+    /// <summary>A receipt or credit note takes its number from the blocks issued to its register.</summary>
+    public static async Task CheckReceiptAsync(
+        CommandScope scope,
+        Guid deviceId,
+        string? receipt,
+        bool overflow,
+        CancellationToken ct
+    )
     {
-        if (sale.ReceiptNumber is not { } receipt)
+        if (receipt is null)
             return;
         var codes = await scope.Db.FirstAsync(
             $"""
             SELECT b.code, d.code FROM device d JOIN branch b ON b.org_id = d.org_id AND b.id = d.branch_id
-            WHERE d.org_id = {scope.OrgId} AND d.id = {sale.DeviceId}
+            WHERE d.org_id = {scope.OrgId} AND d.id = {deviceId}
             """,
             r => (Branch: r.GetString(0), Device: r.GetString(1)),
             ct
@@ -99,13 +106,13 @@ internal static class SaleTenders
         if (
             !int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var number)
             || number < 1
-            || receipt != ReceiptNumber.Format(codes.Branch, codes.Device, number, sale.ReceiptOverflow)
+            || receipt != ReceiptNumber.Format(codes.Branch, codes.Device, number, overflow)
         )
             throw new RuleException("SCOPE", "This receipt number belongs to another register.");
-        if (sale.ReceiptOverflow)
+        if (overflow)
             return;
         var issued = await scope.Db.FirstAsync(
-            $"""SELECT true FROM receipt_block WHERE org_id = {scope.OrgId} AND device_id = {sale.DeviceId} AND start <= {number} AND "end" >= {number}""",
+            $"""SELECT true FROM receipt_block WHERE org_id = {scope.OrgId} AND device_id = {deviceId} AND start <= {number} AND "end" >= {number}""",
             r => r.GetBoolean(0),
             ct
         );

@@ -25,7 +25,7 @@ public sealed class AccountHolds(CommandRunner commands)
             {
                 var body = request.Hold;
                 await AuthorizeAsync(scope, register, (body.OrgId, body.SessionId), request.Proof, ct);
-                if (await FindAsync(scope, body.Id, ct) is { } saved)
+                if (await Hold.FindAsync(scope, body.Id, ct) is { } saved)
                 {
                     var same =
                         (saved.CustomerId, saved.Kind, saved.DeviceId) == (body.CustomerId, body.Kind, register.DeviceId)
@@ -55,7 +55,7 @@ public sealed class AccountHolds(CommandRunner commands)
             {
                 var claimed = (request.Release.OrgId, request.Release.SessionId);
                 await AuthorizeAsync(scope, register, claimed, request.Proof, ct);
-                var hold = await FindAsync(scope, id, ct);
+                var hold = await Hold.FindAsync(scope, id, ct);
                 if (hold?.DeviceId != register.DeviceId)
                     throw new RuleException("NOT_FOUND", "This register holds nothing under that number.");
                 if (hold.Status == Released)
@@ -166,27 +166,6 @@ public sealed class AccountHolds(CommandRunner commands)
                 Available = available,
             };
     }
-
-    internal static Task<Hold?> FindAsync(CommandScope scope, Guid id, CancellationToken ct) =>
-        scope.Db.FirstAsync(
-            $"""
-            SELECT id, customer_id, kind, amount, points, point_value, status, device_id, branch_id, cashier_id FROM account_hold
-            WHERE org_id = {scope.OrgId} AND id = {id} FOR UPDATE
-            """,
-            r => new Hold(
-                r.GetGuid(0),
-                r.GetGuid(1),
-                r.GetString(2),
-                r.Maybe<long>(3),
-                r.Maybe<int>(4),
-                r.Maybe<long>(5),
-                r.GetString(6),
-                r.GetGuid(7),
-                r.GetGuid(8),
-                r.GetGuid(9)
-            ),
-            ct
-        );
 
     private static AuditDetails Audit(HoldView hold) =>
         new(

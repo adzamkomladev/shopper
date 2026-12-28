@@ -7,28 +7,6 @@ using Shopper.Persistence.Commands;
 
 namespace Shopper.Application.Customers;
 
-internal sealed record Hold(
-    Guid Id,
-    Guid CustomerId,
-    string Kind,
-    long? Amount,
-    int? Points,
-    long? PointValue,
-    string Status,
-    Guid DeviceId,
-    Guid BranchId,
-    Guid CashierId
-)
-{
-    /// <summary>What the hold pays. A point is worth what it was when the hold was taken.</summary>
-    public long Worth => Amount ?? Loyalty.Worth(Points!.Value, PointValue!.Value);
-
-    public HoldView View =>
-        Kind == TenderKinds.Credit
-            ? new HoldView(Id, CustomerId, Kind, Amount, Status)
-            : new HoldView(Id, CustomerId, Kind, null, Status, Points, Worth);
-}
-
 /// <summary>What an accepted sale does to its customer's account: spends the holds behind it, then earns points.</summary>
 internal static class SaleAccounts
 {
@@ -40,7 +18,7 @@ internal static class SaleAccounts
     {
         foreach (var tender in sale.Tenders.Where(t => t.Kind is TenderKinds.Credit or TenderKinds.Loyalty))
         {
-            var hold = await AccountHolds.FindAsync(scope, tender.Id, ct);
+            var hold = await Hold.FindAsync(scope, tender.Id, ct);
             var matches =
                 hold is { Status: "held" }
                 && (hold.Kind, hold.CustomerId, hold.Worth) == (tender.Kind, sale.Customer!.Id, tender.Amount)

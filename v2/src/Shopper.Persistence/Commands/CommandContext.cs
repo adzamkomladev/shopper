@@ -44,6 +44,21 @@ public static class Topics
     public const string Sales = "sales";
     public const string Registers = "registers";
     public const string Customers = "customers";
+    public const string Payments = "payments";
+}
+
+/// <summary>Something happened to a mobile money payment that its workflow waits for.</summary>
+public sealed record MomoMoved(Guid OrgId, string Reference, MomoMessage Message) : Job(OrgId);
+
+/// <summary>A MoMo refund was asked for, or the provider settled it.</summary>
+public sealed record MomoRefundMoved(Guid OrgId, Guid Id, bool Settled = false) : Job(OrgId);
+
+/// <param name="Phone">Whom to ask. Travels only in the first message; the record keeps its last four digits.</param>
+public sealed record MomoMessage(string Kind, string? Phone = null, string? Email = null, string? Code = null)
+{
+    public const string Charge = "charge";
+    public const string SendCode = "code";
+    public const string Settled = "settled";
 }
 
 /// <summary>Stages a job in the command's own transaction: it runs if, and only if, the change commits.</summary>

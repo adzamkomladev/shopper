@@ -1,0 +1,113 @@
+using Runwick;
+using Shopper.Application.Payments;
+using Shopper.Contracts;
+using Shopper.Persistence.Commands;
+
+namespace Shopper.Jobs;
+
+/// <summary>Carries what happened to a payment to the workflow that waits for it, starting that workflow the first time.</summary>
+[JobName("payment.momo.moved")]
+public sealed record MomoMovedJob(Guid OrgId, string Reference, MomoMessage Message) : IQueueJob;
+
+internal sealed class MomoMovedHandler(IWorkflowClient workflows, IJobContext job) : IJobHandler<MomoMovedJob>
+{
+    public async Task HandleAsync(MomoMovedJob moved, CancellationToken cancellationToken)
+    {
+        // The input holds no phone, so any later message finds the same run by the same input.
+        var run = await workflows.StartAsync(
+            new MomoPayment(moved.OrgId, moved.Reference),
+            new WorkflowStartOptions { BusinessId = moved.Reference },
+            cancellationToken
+        );
+        var id = job.JobId.Value.ToString();
+        await workflows.SignalAsync(run.RunId, MomoPayment.Moved, moved.Message, id, ct: cancellationToken);
+    }
+}
+
+/// <summary>Asks the payer, takes their code when the network wants one, and settles the payment within three minutes.</summary>
+[WorkflowName("payment.momo")]
+public sealed record MomoPayment(Guid OrgId, string Reference) : IWorkflow<string>
+{
+    public const string Moved = "moved";
+}
+
+internal sealed class MomoPaymentHandler(IMomoProvider provider, MomoUpdates updates, AppVersion version, MomoTimes times)
+    : IWorkflowHandler<MomoPayment, string>
+{
+    public async Task<string> RunAsync(MomoPayment input, IWorkflowContext wf, CancellationToken cancellationToken)
+    {
+        var (reference, ct) = (input.Reference, cancellationToken);
+
+        // The provider answers first and its answer is saved second, so a crash in between asks again under one reference.
+        Task<string> Perform(string name, string end, Func<Task<MomoOutcome>> ask) => wf.StepAsync(name, async () =>
+            {
+                var outcome = await ask();
+                var at = new Checkpoint(reference, "momo-payment", name, MomoStatus.Settled(outcome.Status) ? "completed" : end);
+                return await updates.RecordAsync(new CommandContext(input.OrgId, version.Value), at, outcome, ct);
+            });
+
+        var asked = (await wf.ReadEventAsync<MomoMessage>(MomoPayment.Moved)).Value!;
+        var started = await wf.StepAsync("started", () => Task.FromResult(DateTimeOffset.UtcNow));
+        var known = await wf.StepAsync("known", () => updates.ReadAsync(input.OrgId, reference, ct));
+        if (MomoStatus.Settled(known.Status))
+            return known.Status;
+        var charge = new MomoCharge(reference, known.Amount, asked.Phone!, known.Network, asked.Email!);
+        var status = await Perform("charge", "waiting", () => provider.ChargeAsync(charge, ct));
+
+        var checks = 0;
+        for (var turn = 0; !MomoStatus.Settled(status); turn++)
+        {
+            var last = checks == times.Checks.Count - 1;
+            var now = await wf.StepAsync("now", () => Task.FromResult(DateTimeOffset.UtcNow), $"{turn}");
+            var wait = started + times.Checks[checks] - now;
+            var heard = await wf.ReadEventAsync<MomoMessage>(MomoPayment.Moved, wait > TimeSpan.Zero ? wait : TimeSpan.Zero);
+            if (heard is { TimedOut: false, Value: { Kind: MomoMessage.Settled } })
+                return (await wf.StepAsync("settled", () => updates.ReadAsync(input.OrgId, reference, ct))).Status;
+            if (heard is { TimedOut: false, Value.Code: { } code })
+            {
+                if (status == MomoStatus.Code)
+                    status = await Perform($"code-{turn}", "waiting", () => provider.SubmitCodeAsync(reference, code, ct));
+                continue;
+            }
+            // A box behind a shop's router never hears the provider's event, so it asks, a handful of times.
+            var waiting = status;
+            status = await Perform($"verify-{checks}", "waiting", () => VerifyAsync(reference, waiting, last, ct));
+            checks++;
+        }
+        if (status == MomoStatus.Expired)
+        {
+            // Someone may approve on their phone just after the till gave up. Their money must not go unnoticed.
+            await wf.SleepAsync("late", times.Late);
+            status = await Perform("late-check", "completed", () => VerifyAsync(reference, status, true, ct));
+        }
+        return status;
+    }
+
+    private async Task<MomoOutcome> VerifyAsync(string reference, string waiting, bool last, CancellationToken ct)
+    {
+        try
+        {
+            var found = await provider.VerifyAsync(reference, ct);
+            if (found.Status != MomoStatus.Pending)
+                return found;
+        }
+        catch (Exception lost)
+            when (lost is HttpRequestException || (lost is OperationCanceledException && !ct.IsCancellationRequested))
+        {
+            if (last)
+                return new MomoOutcome(MomoStatus.Expired, null, "Nobody could confirm this payment. Check with the payer.");
+        }
+        return last ? new MomoOutcome(MomoStatus.Expired, null, "The payer did not approve in time.") : new MomoOutcome(waiting);
+    }
+}
+
+/// <param name="Checks">When a waiting payment is asked about, counted from its start. The last one ends it.</param>
+/// <param name="Refund">How long a refund waits to hear before it asks.</param>
+public sealed record MomoTimes(IReadOnlyList<TimeSpan> Checks, TimeSpan Late, TimeSpan Refund)
+{
+    public static readonly MomoTimes Real = new(
+        [.. new[] { 15, 30, 60, 120, 180 }.Select(s => TimeSpan.FromSeconds(s))],
+        TimeSpan.FromMinutes(10),
+        TimeSpan.FromHours(24)
+    );
+}

@@ -7,12 +7,14 @@
     <NoWarn>$(NoWarn);CA1707;CA2007;xUnit1051</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
     <PackageReference Include="xunit.v3.mtp-v2" />
     <!-- Started as its own process, never loaded: these tests see what a shop's box runs. -->
     <ProjectReference Include="../../src/Shopper.Api/Shopper.Api.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../../src/Shopper.Application/Shopper.Application.csproj" />
     <ProjectReference Include="../../src/Shopper.Desktop/Shopper.Desktop.csproj" />
+    <ProjectReference Include="../../src/Shopper.Jobs/Shopper.Jobs.csproj" />
     <None Include="../fixtures/**" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" Exclude="../fixtures/**/*.ts" />
     <Using Include="Xunit" />
   </ItemGroup>

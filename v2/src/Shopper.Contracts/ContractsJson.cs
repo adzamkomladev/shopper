@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Shopper.Domain;
 using Shopper.Domain.Customers;
+using Shopper.Domain.Refunds;
 
 namespace Shopper.Contracts;
 
@@ -11,6 +12,13 @@ namespace Shopper.Contracts;
     RespectNullableAnnotations = true,
     RespectRequiredConstructorParameters = true
 )]
+[JsonSerializable(typeof(RefundUpload))]
+[JsonSerializable(typeof(RefundReply))]
+[JsonSerializable(typeof(SoldSale))]
+[JsonSerializable(typeof(MomoRequest))]
+[JsonSerializable(typeof(MomoCode))]
+[JsonSerializable(typeof(MomoView))]
+[JsonSerializable(typeof(MomoList))]
 [JsonSerializable(typeof(EnrollRequest))]
 [JsonSerializable(typeof(EnrollResponse))]
 [JsonSerializable(typeof(LoginRequest))]

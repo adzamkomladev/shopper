@@ -35,7 +35,7 @@ public sealed class BrowserCheckoutTests
         await using (var db = await database.Source.OpenConnectionAsync())
         {
             // The day's figures add up to what was taken, the rounding included.
-            var day = await SalesToday.TotalsAsync(db, cashier.Register.OrgId, default);
+            var day = await new TradingDay(cashier.Register.OrgId, [], Accra.Day(DateTimeOffset.UtcNow)).TotalsAsync(db, default);
             Assert.Equal((1_724_000, -80, 1), (day.Takings, day.Rounding, day.Count));
             Assert.Equal(day.Takings, day.SalesBeforeTax + day.Tax + day.Rounding);
         }

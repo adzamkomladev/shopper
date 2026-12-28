@@ -40,7 +40,7 @@ public sealed record CustomersPage(
                         if (customer is not { } id)
                             return null;
                         await using var db = await source.OpenConnectionAsync(ct);
-                        return await CustomerList.OpenAsync(db, user.OrgId, id, ct);
+                        return await CustomerList.OpenAsync(db, user.OrgId, user.Branches, id, ct);
                     })
                     .Live(changed),
                 Prop(async ct =>

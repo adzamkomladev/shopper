@@ -46,7 +46,7 @@ public sealed record CheckoutPage(
                 new CheckoutPage(
                     null,
                     user.Permissions.Contains(Permissions.EnrollDevice)
-                        ? await BranchChoice.AllAsync(source, user.OrgId, ct)
+                        ? await BranchChoice.AllAsync(source, user.OrgId, user.Branches, ct)
                         : [],
                     null,
                     "",

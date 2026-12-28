@@ -38,7 +38,6 @@ internal sealed class MomoPaymentHandler(IMomoProvider provider, MomoUpdates upd
     {
         var (reference, ct) = (input.Reference, cancellationToken);
 
-        // The provider answers first and its answer is saved second, so a crash in between asks again under one reference.
         Task<string> Perform(string name, string end, Func<Task<MomoOutcome>> ask) => wf.StepAsync(name, async () =>
             {
                 var outcome = await ask();
@@ -63,7 +62,13 @@ internal sealed class MomoPaymentHandler(IMomoProvider provider, MomoUpdates upd
         if (MomoStatus.Settled(known.Status))
             return await Finish();
         var charge = new MomoCharge(reference, known.Amount, asked.Phone!, known.Network, asked.Email!);
-        var status = await Perform("charge", "waiting", () => provider.ChargeAsync(charge, ct));
+        var status = await Perform("charge", "waiting", async () =>
+        {
+            // A crash after sending can lose the answer. Follow the normal verification schedule with the same reference.
+            if (!await updates.ClaimAsync(new CommandContext(input.OrgId, version.Value), charge, ct))
+                return new MomoOutcome(MomoStatus.Pending);
+            return await provider.ChargeAsync(charge, ct);
+        });
 
         var checks = 0;
         for (var turn = 0; !MomoStatus.Settled(status); turn++)

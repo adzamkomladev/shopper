@@ -17,6 +17,15 @@ public sealed class MomoUpdates(CommandRunner commands, NpgsqlDataSource source)
             ?? throw new RuleException("NOT_FOUND", "Payment not found");
     }
 
+    public Task<bool> ClaimAsync(CommandContext context, MomoCharge charge, CancellationToken ct) =>
+        commands.ClaimStepAsync(
+            "payment.momo.sent",
+            context,
+            new Checkpoint(charge.Reference, "momo-payment", "ask", "waiting"),
+            new JsonObject { ["reference"] = charge.Reference, ["amount"] = charge.Amount },
+            ct
+        );
+
     /// <summary>One workflow step's answer, saved with the step. A step that ran before a crash gives its old answer.</summary>
     /// <returns>Where the payment stands after it.</returns>
     public async Task<string> RecordAsync(CommandContext context, Checkpoint at, MomoOutcome outcome, CancellationToken ct)

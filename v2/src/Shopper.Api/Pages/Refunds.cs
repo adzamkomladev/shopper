@@ -170,8 +170,12 @@ internal static class RefundRoutes
     private static async Task<IResult> ShowAsync(Guid id, HttpContext http, NpgsqlDataSource source, CancellationToken ct)
     {
         await using var db = await source.OpenConnectionAsync(ct);
+        var user = WebUser.Of(http);
         var receipt = await db.FirstAsync(
-            $"SELECT receipt::text FROM refund WHERE org_id = {WebUser.Of(http).OrgId} AND id = {id}",
+            $"""
+            SELECT receipt::text FROM refund WHERE org_id = {user.OrgId} AND id = {id}
+              AND (cardinality({user.Branches}) = 0 OR branch_id = ANY({user.Branches}))
+            """,
             r => StoredReceipts.Read(r.GetString(0)),
             ct
         );

@@ -33,7 +33,11 @@ public sealed class WebSignIn(CommandRunner commands, NpgsqlDataSource source, s
     }
 
     /// <summary>Who this is now: a role change or a deactivation counts from the next request, not the next sign-in.</summary>
-    public async Task<(Identity Who, HashSet<string> Permissions)?> CurrentAsync(Guid orgId, Guid userId, CancellationToken ct)
+    public async Task<(Identity Who, HashSet<string> Permissions, Guid[] Branches)?> CurrentAsync(
+        Guid orgId,
+        Guid userId,
+        CancellationToken ct
+    )
     {
         await using var db = await source.OpenConnectionAsync(ct);
         var who = await db.FirstAsync(
@@ -46,7 +50,13 @@ public sealed class WebSignIn(CommandRunner commands, NpgsqlDataSource source, s
             r => new Identity(orgId, userId, r.GetString(0), r.GetGuid(1), r.GetString(2)),
             ct
         );
-        return who is null ? null : (who, [.. await Grants.OfRoleAsync(db, orgId, who.RoleId, tillOnly: false, ct)]);
+        if (who is null)
+            return null;
+        return (
+            who,
+            [.. await Grants.OfRoleAsync(db, orgId, who.RoleId, tillOnly: false, ct)],
+            [.. await Grants.BranchesAsync(db, orgId, userId, ct)]
+        );
     }
 
     /// <summary>shortcut: a box serves one shop, so the oldest is the one; the hosted service will take it from the address.</summary>

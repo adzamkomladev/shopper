@@ -158,11 +158,16 @@ public sealed record RegisterView(string Name, string Branch, string Code);
 
 public sealed record BranchChoice(Guid Id, string Name)
 {
-    public static async Task<IReadOnlyList<BranchChoice>> AllAsync(NpgsqlDataSource source, Guid orgId, CancellationToken ct)
+    public static async Task<IReadOnlyList<BranchChoice>> AllAsync(
+        NpgsqlDataSource source,
+        Guid orgId,
+        Guid[] branches,
+        CancellationToken ct
+    )
     {
         await using var db = await source.OpenConnectionAsync(ct);
         return await db.QueryAsync(
-            $"SELECT id, name FROM branch WHERE org_id = {orgId} ORDER BY name, id",
+            $"SELECT id, name FROM branch WHERE org_id = {orgId} AND (cardinality({branches}) = 0 OR id = ANY({branches})) ORDER BY name, id",
             r => new BranchChoice(r.GetGuid(0), r.GetString(1)),
             ct
         );

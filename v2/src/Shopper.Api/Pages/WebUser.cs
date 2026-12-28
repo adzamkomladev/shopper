@@ -10,7 +10,7 @@ using Shopper.Persistence.Commands;
 namespace Shopper.Api.Pages;
 
 /// <summary>The signed-in person and what they may do, read again on every request.</summary>
-internal sealed record WebUser(Identity Who, HashSet<string> Permissions)
+internal sealed record WebUser(Identity Who, HashSet<string> Permissions, Guid[] Branches)
 {
     public Guid OrgId => Who.OrgId;
 
@@ -50,7 +50,7 @@ internal sealed record WebUser(Identity Who, HashSet<string> Permissions)
                 await http.ChallengeAsync();
                 return;
             }
-            http.Items[typeof(WebUser)] = new WebUser(found.Who, found.Permissions);
+            http.Items[typeof(WebUser)] = new WebUser(found.Who, found.Permissions, found.Branches);
         }
         await next(http);
     }

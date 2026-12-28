@@ -2,6 +2,7 @@ using Npgsql;
 using Shopper.Api.Live;
 using Shopper.Application.Access;
 using Shopper.Application.Reports;
+using Shopper.Domain;
 using Shopper.Domain.Access;
 using Shopper.Domain.Receipts;
 using Shopper.Persistence.Commands;
@@ -18,20 +19,21 @@ public sealed record SalesPage(
 
     public static IResult Handle(HttpContext http, NpgsqlDataSource source)
     {
-        var orgId = WebUser.Of(http).OrgId;
-        var changed = LiveEvents.Of(orgId, Topics.Sales);
+        var user = WebUser.Of(http);
+        var report = new TradingDay(user.OrgId, user.Branches, Accra.Day(DateTimeOffset.UtcNow));
+        var changed = LiveEvents.Of(user.OrgId, Topics.Sales);
         return Render(
             new SalesPage(
                 Prop(async ct =>
                     {
                         await using var db = await source.OpenConnectionAsync(ct);
-                        return await SalesToday.RowsAsync(db, orgId, Shown, ct);
+                        return await report.RowsAsync(db, Shown, ct);
                     })
                     .Live(changed),
                 Prop(async ct =>
                     {
                         await using var db = await source.OpenConnectionAsync(ct);
-                        return await SalesToday.TotalsAsync(db, orgId, ct);
+                        return await report.TotalsAsync(db, ct);
                     })
                     .Live(changed)
             )
@@ -39,7 +41,7 @@ public sealed record SalesPage(
     }
 }
 
-/// <summary>One saved sale and its stored receipt. <paramref name="New"/> puts the change to give back first.</summary>
+/// <summary>One saved sale and its stored receipt.</summary>
 public sealed record SalePage(ReceiptDocument Receipt) : IInertiaPage
 {
     public static string Component => "sale";
@@ -47,7 +49,8 @@ public sealed record SalePage(ReceiptDocument Receipt) : IInertiaPage
     public static async Task<IResult> Handle(Guid id, HttpContext http, NpgsqlDataSource source, CancellationToken ct)
     {
         await using var db = await source.OpenConnectionAsync(ct);
-        var receipt = await SalesToday.ReceiptAsync(db, WebUser.Of(http).OrgId, id, ct);
+        var user = WebUser.Of(http);
+        var receipt = await TradingDay.ReceiptAsync(db, user.OrgId, user.Branches, id, ct);
         return receipt is null ? Results.NotFound() : Render(new SalePage(receipt));
     }
 }

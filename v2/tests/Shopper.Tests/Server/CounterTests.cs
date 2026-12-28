@@ -1,6 +1,7 @@
 using Shopper.Application.Checkout;
 using Shopper.Application.Reports;
 using Shopper.Contracts;
+using Shopper.Domain;
 using Shopper.Tests.Support;
 
 namespace Shopper.Tests.Server;
@@ -34,7 +35,7 @@ public sealed class CounterTests
         Assert.Equal("0", await database.OneAsync("SELECT sum(amount) FROM journal_line"));
         Assert.Null((await counter.ReadAsync()).Basket.CustomerId);
         await using var db = await database.Source.OpenConnectionAsync();
-        var today = await SalesToday.TotalsAsync(db, counter.Cashier.OrgId, default);
+        var today = await new TradingDay(counter.Cashier.OrgId, [], Accra.Day(DateTimeOffset.UtcNow)).TotalsAsync(db, default);
         Assert.Equal((1_368_000, 10_000), (today.Takings, today.PaidWithPoints));
         Assert.Equal(today.Takings, today.SalesBeforeTax + today.Tax + today.Rounding - today.PaidWithPoints);
     }

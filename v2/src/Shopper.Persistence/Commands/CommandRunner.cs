@@ -31,6 +31,26 @@ public sealed class CommandRunner(NpgsqlDataSource source, IJobOutbox jobs)
         return outcome.Output;
     }
 
+    /// <summary>Only the first caller can send the request. A replay must resolve the original outcome.</summary>
+    public async Task<bool> ClaimStepAsync(
+        string name,
+        CommandContext context,
+        Checkpoint at,
+        JsonObject audit,
+        CancellationToken ct
+    )
+    {
+        var token = Guid.CreateVersion7().ToString();
+        var saved = await RunStepAsync(
+            name,
+            context,
+            at,
+            _ => Task.FromResult(new Outcome<JsonObject>(new JsonObject { ["by"] = token }, new AuditDetails(audit))),
+            ct
+        );
+        return saved["by"]!.GetValue<string>() == token;
+    }
+
     /// <summary>
     /// A workflow step. Its output is saved with its effects, so a step that committed before the process died returns
     /// the same answer instead of running again.

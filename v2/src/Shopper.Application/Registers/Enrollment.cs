@@ -1,8 +1,10 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
+using Shopper.Application.Access;
 using Shopper.Contracts;
 using Shopper.Domain;
+using Shopper.Domain.Access;
 using Shopper.Domain.Audit;
 using Shopper.Persistence;
 using Shopper.Persistence.Commands;
@@ -27,6 +29,19 @@ public sealed class Enrollment(CommandRunner commands)
             context,
             async scope =>
             {
+                if (
+                    context.ActorId is { } actor
+                    && !await Grants.HoldsAsync(
+                        scope.Db,
+                        scope.OrgId,
+                        actor,
+                        Permissions.EnrollDevice,
+                        branchId,
+                        DateTimeOffset.UtcNow,
+                        ct
+                    )
+                )
+                    throw new RuleException("SCOPE", "You cannot set up a till at this branch.");
                 var found = await scope.Db.FirstAsync(
                     $"SELECT true FROM branch WHERE org_id = {scope.OrgId} AND id = {branchId}",
                     r => r.GetBoolean(0),

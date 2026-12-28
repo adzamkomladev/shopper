@@ -21,22 +21,14 @@ public sealed class MomoRefunds(CommandRunner commands, NpgsqlDataSource source)
     }
 
     /// <returns>True for the one caller that may ask the provider for this refund.</returns>
-    public async Task<bool> ClaimAsync(CommandContext context, Checkpoint at, MomoRefund refund, CancellationToken ct)
-    {
-        var token = Guid.NewGuid().ToString();
-        var saved = await commands.RunStepAsync(
+    public Task<bool> ClaimAsync(CommandContext context, Checkpoint at, MomoRefund refund, CancellationToken ct) =>
+        commands.ClaimStepAsync(
             "payment.refund.sent",
             context,
             at,
-            _ =>
-            {
-                var audit = new JsonObject { ["id"] = refund.Id.ToString(), ["amount"] = refund.Amount };
-                return Task.FromResult(new Outcome<JsonObject>(new JsonObject { ["by"] = token }, new AuditDetails(audit)));
-            },
+            new JsonObject { ["id"] = refund.Id.ToString(), ["amount"] = refund.Amount },
             ct
         );
-        return saved["by"]!.GetValue<string>() == token;
-    }
 
     public async Task<string> RecordAsync(
         CommandContext context,

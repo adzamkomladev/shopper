@@ -22,14 +22,14 @@ public sealed class ReceiptBlocks(CommandRunner commands)
             register.Context(appVersion),
             async scope =>
             {
-                var (allocation, issued) = await TopUpAsync(scope, register.DeviceId, lastUsed, ct);
-                return new Outcome<ReceiptAllocation>(allocation, issued ? new AuditDetails(View(allocation)) : null);
+                var (allocation, changed) = await TopUpAsync(scope, register.DeviceId, lastUsed, ct);
+                return new Outcome<ReceiptAllocation>(allocation, changed ? new AuditDetails(View(allocation, lastUsed)) : null);
             },
             ct
         );
 
     /// <summary>Keeps two blocks beyond the last used number. Blocks are issued in order, so a restored server re-issues the same ones.</summary>
-    internal static async Task<(ReceiptAllocation Allocation, bool Issued)> TopUpAsync(
+    internal static async Task<(ReceiptAllocation Allocation, bool Changed)> TopUpAsync(
         CommandScope scope,
         Guid deviceId,
         int lastUsed,
@@ -56,7 +56,8 @@ public sealed class ReceiptBlocks(CommandRunner commands)
                 $"""INSERT INTO receipt_block (org_id, device_id, start, "end") VALUES ({scope.OrgId}, {deviceId}, {last + 1}, {last + Width})""",
                 ct
             );
-        if (last != device.Last || used != device.Used)
+        var changed = last != device.Last || used != device.Used;
+        if (changed)
             await scope.Db.ExecuteAsync(
                 $"UPDATE device SET receipt_last = {last}, receipt_used = {used} WHERE org_id = {scope.OrgId} AND id = {deviceId}",
                 ct
@@ -66,13 +67,14 @@ public sealed class ReceiptBlocks(CommandRunner commands)
             r => new ReceiptBlock(r.GetInt32(0), r.GetInt32(1)),
             ct
         );
-        return (new ReceiptAllocation(device.Branch, device.Code, blocks), last != device.Last);
+        return (new ReceiptAllocation(device.Branch, device.Code, blocks), changed);
     }
 
-    private static JsonObject View(ReceiptAllocation allocation) =>
+    private static JsonObject View(ReceiptAllocation allocation, int lastUsed) =>
         new()
         {
             ["branchCode"] = allocation.BranchCode,
+            ["lastUsed"] = lastUsed,
             ["deviceCode"] = allocation.DeviceCode,
             ["blocks"] = new JsonArray([
                 .. allocation.Blocks.Select(b => new JsonObject { ["start"] = b.Start, ["end"] = b.End }),

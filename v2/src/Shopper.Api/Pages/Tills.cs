@@ -19,16 +19,16 @@ public sealed record TillsPage(
 
     public static async Task<IResult> Handle(HttpContext http, NpgsqlDataSource source, CancellationToken ct)
     {
-        var orgId = WebUser.Of(http).OrgId;
+        var user = WebUser.Of(http);
         return Render(
             new TillsPage(
                 Prop(async stop =>
                     {
                         await using var db = await source.OpenConnectionAsync(stop);
-                        return await RegisterList.ReadAsync(db, orgId, stop);
+                        return await RegisterList.ReadAsync(db, user.OrgId, user.Branches, stop);
                     })
-                    .Live(LiveEvents.Of(orgId, Topics.Registers)),
-                await BranchChoice.AllAsync(source, orgId, ct),
+                    .Live(LiveEvents.Of(user.OrgId, Topics.Registers)),
+                await BranchChoice.AllAsync(source, user.OrgId, user.Branches, ct),
                 $"{http.Request.Scheme}://{http.Request.Host}"
             )
         );

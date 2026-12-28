@@ -83,7 +83,13 @@ public static class CustomerList
         );
     }
 
-    public static async Task<CustomerFile> OpenAsync(NpgsqlConnection db, Guid orgId, Guid id, CancellationToken ct)
+    public static async Task<CustomerFile> OpenAsync(
+        NpgsqlConnection db,
+        Guid orgId,
+        Guid[] branches,
+        Guid id,
+        CancellationToken ct
+    )
     {
         var (customer, account) = await CustomerReader.AccountAsync(db, orgId, id, ct);
         var verified = await db.FirstAsync(
@@ -93,7 +99,8 @@ public static class CustomerList
         );
         var entries = await db.QueryAsync(
             $"""
-            SELECT e.id, e.what, e.amount, e.points, e.occurred_at, coalesce(e.detail, s.receipt_number), e.sale_id, u.name FROM (
+            SELECT e.id, e.what, e.amount, e.points, e.occurred_at, coalesce(e.detail, s.receipt_number),
+              CASE WHEN cardinality({branches}) = 0 OR s.branch_id = ANY({branches}) THEN s.id END, u.name FROM (
               SELECT id, kind AS what, amount, NULL::int AS points, occurred_at, coalesce(method, reason, period) AS detail,
                 sale_id, actor_id, org_id FROM credit_entry WHERE org_id = {orgId} AND customer_id = {id}
               UNION ALL

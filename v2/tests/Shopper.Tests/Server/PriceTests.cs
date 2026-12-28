@@ -3,6 +3,7 @@ using Shopper.Application.Catalogue;
 using Shopper.Application.Registers;
 using Shopper.Contracts;
 using Shopper.Domain;
+using Shopper.Domain.Access;
 using Shopper.Persistence.Commands;
 using Shopper.Tests.Support;
 

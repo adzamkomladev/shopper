@@ -17,8 +17,6 @@ public sealed record Payment(string Kind, long Amount, string? ApprovalCode = nu
 /// </summary>
 public sealed class BrowserCheckout(CommandRunner commands, string appVersion)
 {
-    private const long LargestQuantity = 100_000_000;
-
     public Task AddAsync(Cashier cashier, string code, CancellationToken ct) =>
         EditAsync(
             cashier,
@@ -26,17 +24,7 @@ public sealed class BrowserCheckout(CommandRunner commands, string appVersion)
             async (scope, lines) =>
             {
                 var line = await ResolveAsync(scope, cashier, code.Trim(), ct);
-                // Another of the same thing raises its quantity; a scale label is always its own line.
-                var same = line.Label is null
-                    ? lines.FindIndex(l => l.ProductId == line.ProductId && l is { Label: null, Override: null })
-                    : -1;
-                if (same < 0)
-                    lines.Add(line);
-                else
-                    lines[same] = lines[same] with
-                    {
-                        QuantityThousandths = Within(lines[same].QuantityThousandths + line.QuantityThousandths),
-                    };
+                BasketRules.Add(lines, line);
                 return new JsonObject { ["productId"] = line.ProductId.ToString() };
             },
             ct
@@ -48,17 +36,12 @@ public sealed class BrowserCheckout(CommandRunner commands, string appVersion)
             "basket.quantity",
             async (scope, lines) =>
             {
-                var at = lines.FindIndex(l => l.Id == lineId);
-                if (at < 0)
-                    throw new RuleException("LINE_UNKNOWN", "That line is no longer in the basket.");
-                var unit = await scope.Db.FirstAsync(
-                    $"SELECT base_unit FROM product WHERE org_id = {scope.OrgId} AND id = {lines[at].ProductId}",
-                    r => r.GetString(0),
+                var units = await scope.Db.QueryAsync(
+                    $"SELECT id, base_unit FROM product WHERE org_id = {scope.OrgId} AND id = ANY({lines.Select(l => l.ProductId).ToArray()})",
+                    r => KeyValuePair.Create(r.GetGuid(0), r.GetString(1)),
                     ct
                 );
-                if (unit == "each" && thousandths % 1_000 != 0)
-                    throw new RuleException("QUANTITY_INVALID", "This is sold whole. Enter 1, 2, 3…");
-                lines[at] = lines[at] with { QuantityThousandths = Within(thousandths) };
+                BasketRules.SetQuantity(lines, lineId, thousandths, new Dictionary<Guid, string>(units).GetValueOrDefault);
                 return new JsonObject { ["lineId"] = lineId.ToString(), ["quantityThousandths"] = thousandths };
             },
             ct
@@ -154,9 +137,4 @@ public sealed class BrowserCheckout(CommandRunner commands, string appVersion)
         Quoting.Line(refs, branchId, now, line);
         return line;
     }
-
-    private static long Within(long thousandths) =>
-        thousandths is > 0 and <= LargestQuantity
-            ? thousandths
-            : throw new RuleException("QUANTITY_INVALID", "Enter a quantity between 0.001 and 100,000.");
 }

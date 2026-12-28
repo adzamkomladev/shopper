@@ -5,6 +5,7 @@ using Shopper.Application.Access;
 using Shopper.Application.Catalogue;
 using Shopper.Contracts;
 using Shopper.Domain;
+using Shopper.Domain.Access;
 using Shopper.Persistence.Commands;
 
 namespace Shopper.Api.Pages;

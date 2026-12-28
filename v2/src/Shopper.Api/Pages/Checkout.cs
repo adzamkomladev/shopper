@@ -4,6 +4,7 @@ using Shopper.Application.Access;
 using Shopper.Application.Catalogue;
 using Shopper.Application.Checkout;
 using Shopper.Application.Registers;
+using Shopper.Domain.Access;
 using Shopper.Persistence;
 using Shopper.Persistence.Commands;
 

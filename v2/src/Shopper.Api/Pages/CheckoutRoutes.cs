@@ -1,6 +1,7 @@
 using Shopper.Application.Access;
 using Shopper.Application.Checkout;
 using Shopper.Domain;
+using Shopper.Domain.Access;
 using Shopper.Domain.Sales;
 
 namespace Shopper.Api.Pages;

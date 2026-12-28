@@ -1,4 +1,5 @@
 using Npgsql;
+using Shopper.Domain.Access;
 using Shopper.Persistence;
 using Shopper.Persistence.Commands;
 

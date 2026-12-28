@@ -1,0 +1,1 @@
+ALTER TABLE receipt_output ADD COLUMN pdf_stale INTEGER NOT NULL DEFAULT 0;

@@ -2,6 +2,7 @@ using Npgsql;
 using Shopper.Api.Live;
 using Shopper.Application.Access;
 using Shopper.Application.Reports;
+using Shopper.Domain.Access;
 using Shopper.Domain.Receipts;
 using Shopper.Persistence.Commands;
 

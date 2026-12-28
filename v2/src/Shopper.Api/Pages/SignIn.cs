@@ -4,6 +4,7 @@ using Npgsql;
 using Shopper.Api.Setup;
 using Shopper.Application.Access;
 using Shopper.Domain;
+using Shopper.Domain.Access;
 using Shopper.Persistence;
 
 namespace Shopper.Api.Pages;

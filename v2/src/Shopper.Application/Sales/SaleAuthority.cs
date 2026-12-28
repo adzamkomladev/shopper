@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Shopper.Application.Access;
 using Shopper.Application.Registers;
 using Shopper.Domain;
+using Shopper.Domain.Access;
 using Shopper.Domain.Sales;
 using Shopper.Persistence;
 using Shopper.Persistence.Commands;

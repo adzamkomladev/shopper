@@ -3,7 +3,7 @@ using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Shopper.Application.Access;
+namespace Shopper.Domain.Access;
 
 /// <summary>
 /// PINs and passwords as v1 stores them: "salt:key" in hex, scrypt with N=16384, r=16, p=1. .NET has no scrypt, so the

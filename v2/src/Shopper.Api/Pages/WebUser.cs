@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication;
 using Shopper.Api.Live;
 using Shopper.Application.Access;
 using Shopper.Domain;
+using Shopper.Domain.Access;
 
 namespace Shopper.Api.Pages;
 

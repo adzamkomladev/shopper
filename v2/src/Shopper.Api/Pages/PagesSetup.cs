@@ -3,6 +3,7 @@ using Shopper.Api.Setup;
 using Shopper.Application.Access;
 using Shopper.Application.Catalogue;
 using Shopper.Application.Reports;
+using Shopper.Domain.Access;
 
 namespace Shopper.Api.Pages;
 

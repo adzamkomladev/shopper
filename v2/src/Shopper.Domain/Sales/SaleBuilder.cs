@@ -17,6 +17,15 @@ public static class SaleBuilder
     /// <summary>Refuses a basket that cannot be charged yet, before a receipt number is spent on it.</summary>
     public static Settlement Settle(Quote quote, IReadOnlyCollection<SaleTender> tenders, string rounding)
     {
+        var settlement = TrySettle(quote, tenders, rounding);
+        if (tenders.Count == 0 || settlement.Balance > 0)
+            throw new RuleException("TENDER_INSUFFICIENT", "The payment does not cover the total yet.");
+        return settlement;
+    }
+
+    /// <summary>The same checks, for a till that takes one payment at a time and may still have a balance to collect.</summary>
+    public static Settlement TrySettle(Quote quote, IReadOnlyCollection<SaleTender> tenders, string rounding)
+    {
         if (quote.Lines.Count == 0)
             throw new RuleException("DRAFT_EMPTY", "Scan or add a product first.");
         if (quote.Lines.FirstOrDefault(l => l.Line is null) is { } broken)
@@ -28,10 +37,7 @@ public static class SaleBuilder
                     ? "Enter the 4 to 12 character approval code and, if used, the card's last four digits."
                     : "Check the payment details."
             );
-        var settlement = Settlement.Of(quote.Totals.Gross, tenders, rounding);
-        if (tenders.Count == 0 || settlement.Balance > 0)
-            throw new RuleException("TENDER_INSUFFICIENT", "The payment does not cover the total yet.");
-        return settlement;
+        return Settlement.Of(quote.Totals.Gross, tenders, rounding);
     }
 
     /// <param name="deviceTime">The register's own clock.</param>

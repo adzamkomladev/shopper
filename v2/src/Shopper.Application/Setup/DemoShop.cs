@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Npgsql;
 using Shopper.Application.Access;
 using Shopper.Domain;
+using Shopper.Domain.Access;
 using Shopper.Persistence;
 using Shopper.Persistence.Commands;
 

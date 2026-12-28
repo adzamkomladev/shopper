@@ -7,6 +7,7 @@ using Shopper.Application.Registers;
 using Shopper.Application.Sales;
 using Shopper.Contracts;
 using Shopper.Domain;
+using Shopper.Domain.Access;
 using Shopper.Persistence;
 
 namespace Shopper.Api.Registers;

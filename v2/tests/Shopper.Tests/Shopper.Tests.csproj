@@ -12,6 +12,7 @@
     <!-- Started as its own process, never loaded: these tests see what a shop's box runs. -->
     <ProjectReference Include="../../src/Shopper.Api/Shopper.Api.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../../src/Shopper.Application/Shopper.Application.csproj" />
+    <ProjectReference Include="../../src/Shopper.Desktop/Shopper.Desktop.csproj" />
     <None Include="../fixtures/**" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" Exclude="../fixtures/**/*.ts" />
     <Using Include="Xunit" />
   </ItemGroup>

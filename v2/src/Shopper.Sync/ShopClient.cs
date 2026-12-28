@@ -1,0 +1,133 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
+using Shopper.Contracts;
+
+namespace Shopper.Sync;
+
+/// <summary>The register's identity towards its server.</summary>
+public sealed record DeviceCredential(Guid DeviceId, string Token);
+
+/// <summary>Every request a till makes. A refusal throws <see cref="ServerRefused"/>, silence <see cref="ServerUnreachable"/>.</summary>
+public sealed class ShopClient : IDisposable
+{
+    private readonly HttpClient _http;
+    private readonly DeviceCredential? _device;
+
+    public ShopClient(Uri server, ServerTrust trust, DeviceCredential? device = null)
+    {
+        _device = device;
+        _http = new HttpClient(trust.Handler()) { BaseAddress = server, Timeout = TimeSpan.FromSeconds(20) };
+        if (device is null)
+            return;
+        _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", device.Token);
+        _http.DefaultRequestHeaders.Add(Protocol.DeviceHeader, device.DeviceId.ToString());
+    }
+
+    public Task<ShopResponse> ShopAsync(CancellationToken ct = default) =>
+        GetAsync("/api/shop", ContractsJson.Default.ShopResponse, ct);
+
+    public Task<EnrollResponse> EnrollAsync(EnrollRequest request, CancellationToken ct = default) =>
+        PostAsync("/api/devices/enroll", request, ContractsJson.Default.EnrollRequest, ContractsJson.Default.EnrollResponse, ct);
+
+    public Task<StaffResponse> StaffAsync(CancellationToken ct = default) =>
+        GetAsync("/api/devices/staff", ContractsJson.Default.StaffResponse, ct);
+
+    public Task<LoginResponse> SignInAsync(Guid userId, string pin, CancellationToken ct = default) =>
+        PostAsync(
+            "/api/cashiers/login",
+            new LoginRequest(_device!.DeviceId, _device.Token, userId, pin),
+            ContractsJson.Default.LoginRequest,
+            ContractsJson.Default.LoginResponse,
+            ct
+        );
+
+    public Task<HandshakeResponse> HandshakeAsync(HandshakeRequest request, CancellationToken ct = default) =>
+        PostAsync(
+            "/api/sync/handshake",
+            request,
+            ContractsJson.Default.HandshakeRequest,
+            ContractsJson.Default.HandshakeResponse,
+            ct
+        );
+
+    public Task<PushResponse> PushAsync(PushRequest request, CancellationToken ct = default) =>
+        PostAsync("/api/sync/push", request, ContractsJson.Default.PushRequest, ContractsJson.Default.PushResponse, ct);
+
+    public Task<PullResponse> ChangesAsync(string cursor, bool bootstrapped, CancellationToken ct = default) =>
+        GetAsync(
+            $"/api/sync/changes?cursor={cursor}&bootstrapped={(bootstrapped ? "true" : "false")}",
+            ContractsJson.Default.PullResponse,
+            ct
+        );
+
+    public Task<SnapshotResponse> SnapshotAsync(CancellationToken ct = default) =>
+        GetAsync("/api/sync/snapshot", ContractsJson.Default.SnapshotResponse, ct);
+
+    /// <summary>A price belongs to the whole shop, so changing one needs the server and the person signed in.</summary>
+    public Task<SetPriceResponse> SetPriceAsync(
+        Guid productId,
+        SetPriceRequest price,
+        string proof,
+        CancellationToken ct = default
+    ) =>
+        SendAsync(
+            new HttpRequestMessage(HttpMethod.Post, $"/api/prices/{productId}")
+            {
+                Content = JsonContent.Create(price, ContractsJson.Default.SetPriceRequest),
+                Headers = { { Protocol.SessionHeader, proof } },
+            },
+            ContractsJson.Default.SetPriceResponse,
+            ct
+        );
+
+    public void Dispose() => _http.Dispose();
+
+    private Task<TOut> GetAsync<TOut>(string path, JsonTypeInfo<TOut> shape, CancellationToken ct) =>
+        SendAsync(new HttpRequestMessage(HttpMethod.Get, path), shape, ct);
+
+    private Task<TOut> PostAsync<TIn, TOut>(
+        string path,
+        TIn body,
+        JsonTypeInfo<TIn> bodyShape,
+        JsonTypeInfo<TOut> shape,
+        CancellationToken ct
+    ) => SendAsync(new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(body, bodyShape) }, shape, ct);
+
+    private async Task<TOut> SendAsync<TOut>(HttpRequestMessage request, JsonTypeInfo<TOut> shape, CancellationToken ct)
+    {
+        using var sent = request;
+        try
+        {
+            using var response = await _http.SendAsync(sent, ct);
+            if (response.IsSuccessStatusCode)
+                return await response.Content.ReadFromJsonAsync(shape, ct) ?? throw new JsonException("Empty answer");
+            // A gateway's or a crash's answer says nothing about this request; a limiter's says to wait.
+            var refusal = await RefusalAsync(response, ct);
+            if ((int)response.StatusCode >= 500 || refusal is null)
+                throw new ServerUnreachable($"The server answered {(int)response.StatusCode}.");
+            throw new ServerRefused((int)response.StatusCode, refusal.Code, refusal.Error, refusal.LockedUntil);
+        }
+        catch (Exception failed) when (failed is HttpRequestException or JsonException or IOException)
+        {
+            throw new ServerUnreachable("The shop's server cannot be reached.", failed);
+        }
+        catch (OperationCanceledException late) when (!ct.IsCancellationRequested)
+        {
+            throw new ServerUnreachable("The shop's server took too long to answer.", late);
+        }
+    }
+
+    private static async Task<ErrorResponse?> RefusalAsync(HttpResponseMessage response, CancellationToken ct)
+    {
+        try
+        {
+            return await response.Content.ReadFromJsonAsync(ContractsJson.Default.ErrorResponse, ct);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+}

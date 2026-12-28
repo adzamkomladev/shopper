@@ -25,7 +25,7 @@
     "build": "tsrs -b"
   },
   "dependencies": {
-    "@better-auth/drizzle-adapter": "1.7.7",
+    "@better-auth/drizzle-adapter": "1.7.16",
     "@shopper/audit": "workspace:*",
     "@shopper/config": "workspace:*",
     "@shopper/core": "workspace:*",
@@ -33,7 +33,7 @@
     "@shopper/money": "workspace:*",
     "@shopper/ports": "workspace:*",
     "@shopper/utils": "workspace:*",
-    "better-auth": "1.7.7",
+    "better-auth": "1.7.16",
     "drizzle-orm": "0.45.3",
     "uuid": "14.0.2",
     "valibot": "1.5.0"

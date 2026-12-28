@@ -1,0 +1,45 @@
+# A shop's box: one Shopper process, its database, and Caddy for TLS. cp .env.example .env, then docker compose up -d --build
+name: shopper-box
+services:
+  box:
+    build: .
+    restart: unless-stopped
+    environment:
+      SHOPPER_DATABASE: Host=postgres;Database=shopper;Username=shopper;Password=${POSTGRES_PASSWORD:?}
+      # Caddy is the only way in, so what it says about the visitor's address and scheme is true.
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: 'true'
+    volumes: [keys:/keys]
+    # The worker finishes the job in hand.
+    stop_grace_period: 30s
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: shopper
+      POSTGRES_USER: shopper
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes: [postgres:/var/lib/postgresql]
+    healthcheck:
+      test: [CMD, pg_isready, -U, shopper]
+      interval: 2s
+      retries: 30
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      SHOPPER_HOST: ${SHOPPER_HOST:-shopper.local}
+      SHOPPER_IP: ${SHOPPER_IP:?}
+    ports: ['${SHOPPER_PORT:-443}:443']
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Holds the shop's CA. Lose it and every till must be set up again.
+      - caddy:/data
+
+volumes:
+  postgres:
+  keys:
+  caddy:

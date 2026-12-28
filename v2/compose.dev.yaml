@@ -1,0 +1,16 @@
+# PostgreSQL for `dotnet run` and `bun dev`. Its data survives restarts. docker compose -f compose.dev.yaml up -d --wait
+name: shopper-v2-dev
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: shopper
+      POSTGRES_PASSWORD: dev
+    ports: ['127.0.0.1:55431:5432']
+    volumes: [postgres:/var/lib/postgresql]
+    healthcheck:
+      test: [CMD, pg_isready, -U, postgres]
+      interval: 1s
+      retries: 30
+volumes:
+  postgres:

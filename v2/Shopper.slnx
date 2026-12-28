@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Shopper.Api/Shopper.Api.csproj" />
+    <Project Path="src/Shopper.Application/Shopper.Application.csproj" />
+    <Project Path="src/Shopper.Contracts/Shopper.Contracts.csproj" />
+    <Project Path="src/Shopper.Desktop/Shopper.Desktop.csproj" />
+    <Project Path="src/Shopper.Domain/Shopper.Domain.csproj" />
+    <Project Path="src/Shopper.Jobs/Shopper.Jobs.csproj" />
+    <Project Path="src/Shopper.Persistence/Shopper.Persistence.csproj" />
+    <Project Path="src/Shopper.Sync/Shopper.Sync.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Shopper.Tests/Shopper.Tests.csproj" />
+  </Folder>
+</Solution>

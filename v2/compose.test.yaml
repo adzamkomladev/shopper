@@ -1,0 +1,14 @@
+# Throwaway PostgreSQL for the tests: in memory, no fsync, nothing to clean up. docker compose -f compose.test.yaml up -d --wait
+name: shopper-v2-test
+services:
+  postgres:
+    image: postgres:18
+    command: postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_connections=300
+    environment:
+      POSTGRES_PASSWORD: test
+    ports: ['127.0.0.1:55432:5432']
+    tmpfs: [/var/lib/postgresql]
+    healthcheck:
+      test: [CMD, pg_isready, -U, postgres]
+      interval: 1s
+      retries: 30

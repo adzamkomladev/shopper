@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>shopper-till</AssemblyName>
+    <RootNamespace>Shopper.Desktop</RootNamespace>
+    <PublishAot>true</PublishAot>
+    <WarningsNotAsErrors>NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Shopper.Domain/Shopper.Domain.csproj" />
+    <ProjectReference Include="../Shopper.Sync/Shopper.Sync.csproj" />
+    <PackageReference Include="CushtyUI" />
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" />
+    <PackageReference Include="SQLite3MC.PCLRaw.bundle" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+    <InternalsVisibleTo Include="Shopper.Tests" />
+    <EmbeddedResource Include="Storage/Migrations/*.sql" LogicalName="%(Filename)" />
+    <Content Include="Fonts/*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

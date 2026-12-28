@@ -1,0 +1,6015 @@
+{
+ "at": "2026-10-15T12:00:00.000Z",
+ "identity": {
+  "orgId": "019a0000-0000-7000-8000-000000000001",
+  "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+  "branchId": "019a0000-0000-7000-8000-000000000004",
+  "cashierId": "019a0000-0000-7000-8000-000000000005",
+  "storeId": "019a0000-0000-7000-8000-00000000000d",
+  "deviceToken": "fbe56a9059074a99942a5c9026e1a7f0f40b9024e02390b7ab36c3032b26d540",
+  "databaseKey": "abababababababababababababababababababababababababababababababab"
+ },
+ "session": {
+  "id": "01a2bd3f-e800-7e53-8bf4-8d8536676c1b",
+  "orgId": "019a0000-0000-7000-8000-000000000001",
+  "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+  "branchId": "019a0000-0000-7000-8000-000000000004",
+  "userId": "019a0000-0000-7000-8000-000000000005",
+  "roleName": "admin",
+  "issuedAt": "2026-10-15T00:00:00.000Z",
+  "expiresAt": "2026-10-16T00:00:00.000Z",
+  "permissions": [
+   "sale.create",
+   "sale.discount",
+   "sale.void",
+   "sale.price_override",
+   "payment.momo",
+   "payment.reconcile",
+   "refund.approve",
+   "refund.request",
+   "shift.read",
+   "shift.write",
+   "shift.approve",
+   "stock.read",
+   "stock.write",
+   "product.read",
+   "product.write",
+   "product.propose",
+   "tax.read",
+   "tax.return",
+   "report.read",
+   "ledger.read",
+   "ledger.write",
+   "ledger.lock",
+   "audit.read",
+   "user.read",
+   "role.read",
+   "device.read",
+   "user.write",
+   "role.write",
+   "device.enroll",
+   "device.revoke",
+   "cashier.pin.assign",
+   "register.settings",
+   "customer.read",
+   "customer.write",
+   "customer.manage",
+   "kyc.approve",
+   "org.kyb.submit",
+   "staff.unlock",
+   "order.read",
+   "order.fulfil",
+   "review.moderate",
+   "export.run"
+  ],
+  "proof": "ef0e6d714bb022d00e71c1e8803f6a88a92e141588b7698f83ee9992501c3aea"
+ },
+ "references": {
+  "cashRounding": "10p",
+  "products": [
+   {
+    "id": "019a0000-0000-7000-8000-000000000064",
+    "orgId": "019a0000-0000-7000-8000-000000000001",
+    "sku": "GOLDEN-standard",
+    "name": "Rice",
+    "baseUnit": "each",
+    "taxClass": "standard",
+    "archivedAt": null,
+    "barcodes": []
+   },
+   {
+    "id": "019a0000-0000-7000-8000-000000000065",
+    "orgId": "019a0000-0000-7000-8000-000000000001",
+    "sku": "GOLDEN-zero",
+    "name": "Zero rated staple",
+    "baseUnit": "each",
+    "taxClass": "zero-rated",
+    "archivedAt": null,
+    "barcodes": []
+   },
+   {
+    "id": "019a0000-0000-7000-8000-000000000066",
+    "orgId": "019a0000-0000-7000-8000-000000000001",
+    "sku": "GOLDEN-exempt",
+    "name": "Exempt staple",
+    "baseUnit": "each",
+    "taxClass": "exempt",
+    "archivedAt": null,
+    "barcodes": []
+   },
+   {
+    "id": "019a0000-0000-7000-8000-000000000067",
+    "orgId": "019a0000-0000-7000-8000-000000000001",
+    "sku": "GOLDEN-weighed",
+    "name": "Tomatoes",
+    "baseUnit": "kg",
+    "taxClass": "standard",
+    "archivedAt": null,
+    "barcodes": [
+     {
+      "code": "00001",
+      "quantityThousandths": 1000
+     }
+    ]
+   },
+   {
+    "id": "019a0000-0000-7000-8000-000000000068",
+    "orgId": "019a0000-0000-7000-8000-000000000001",
+    "sku": "GOLDEN-labelled",
+    "name": "Labelled produce",
+    "baseUnit": "kg",
+    "taxClass": "standard",
+    "archivedAt": null,
+    "barcodes": [
+     {
+      "code": "00002",
+      "quantityThousandths": 1000
+     }
+    ]
+   },
+   {
+    "id": "019a0000-0000-7000-8000-000000000069",
+    "orgId": "019a0000-0000-7000-8000-000000000001",
+    "sku": "GOLDEN-up",
+    "name": "Rounding up item",
+    "baseUnit": "each",
+    "taxClass": "standard",
+    "archivedAt": null,
+    "barcodes": []
+   },
+   {
+    "id": "019a0000-0000-7000-8000-00000000006a",
+    "orgId": "019a0000-0000-7000-8000-000000000001",
+    "sku": "GOLDEN-down",
+    "name": "Rounding down item",
+    "baseUnit": "each",
+    "taxClass": "standard",
+    "archivedAt": null,
+    "barcodes": []
+   }
+  ],
+  "prices": [
+   {
+    "id": "019a0000-0000-7000-8000-0000000000c8",
+    "orgId": "019a0000-0000-7000-8000-000000000001",
+    "productId": "019a0000-0000-7000-8000-000000000064",
+    "branchId": "019a0000-0000-7000-8000-000000000004",
+    "amount": 120000,
+    "validFrom": "2026-01-01T00:00:00.000Z",
+    "validTo": null
+   },
+   {
+    "id": "019a0000-0000-7000-8000-0000000000c9",
+    "orgId": "019a0000-0000-7000-8000-000000000001",
+    "productId": "019a0000-0000-7000-8000-000000000065",
+    "branchId": "019a0000-0000-7000-8000-000000000004",
+    "amount": 30000,
+    "validFrom": "2026-01-01T00:00:00.000Z",
+    "validTo": null
+   },
+   {
+    "id": "019a0000-0000-7000-8000-0000000000ca",
+    "orgId": "019a0000-0000-7000-8000-000000000001",
+    "productId": "019a0000-0000-7000-8000-000000000066",
+    "branchId": "019a0000-0000-7000-8000-000000000004",
+    "amount": 50000,
+    "validFrom": "2026-01-01T00:00:00.000Z",
+    "validTo": null
+   },
+   {
+    "id": "019a0000-0000-7000-8000-0000000000cb",
+    "orgId": "019a0000-0000-7000-8000-000000000001",
+    "productId": "019a0000-0000-7000-8000-000000000067",
+    "branchId": "019a0000-0000-7000-8000-000000000004",
+    "amount": 360000,
+    "validFrom": "2026-01-01T00:00:00.000Z",
+    "validTo": null
+   },
+   {
+    "id": "019a0000-0000-7000-8000-0000000000cc",
+    "orgId": "019a0000-0000-7000-8000-000000000001",
+    "productId": "019a0000-0000-7000-8000-000000000068",
+    "branchId": "019a0000-0000-7000-8000-000000000004",
+    "amount": 30000,
+    "validFrom": "2026-01-01T00:00:00.000Z",
+    "validTo": null
+   },
+   {
+    "id": "019a0000-0000-7000-8000-0000000000cd",
+    "orgId": "019a0000-0000-7000-8000-000000000001",
+    "productId": "019a0000-0000-7000-8000-000000000069",
+    "branchId": "019a0000-0000-7000-8000-000000000004",
+    "amount": 12500,
+    "validFrom": "2026-01-01T00:00:00.000Z",
+    "validTo": null
+   },
+   {
+    "id": "019a0000-0000-7000-8000-0000000000ce",
+    "orgId": "019a0000-0000-7000-8000-000000000001",
+    "productId": "019a0000-0000-7000-8000-00000000006a",
+    "branchId": "019a0000-0000-7000-8000-000000000004",
+    "amount": 12400,
+    "validFrom": "2026-01-01T00:00:00.000Z",
+    "validTo": null
+   }
+  ],
+  "taxRules": [
+   {
+    "effectiveFrom": "2026-01-01",
+    "vatBps": 1500,
+    "nhilBps": 250,
+    "getfundBps": 250,
+    "covidBps": 0,
+    "source": "Day 11 golden 2026 rates",
+    "id": "019a0000-0000-7000-8000-00000000012c",
+    "orgId": "019a0000-0000-7000-8000-000000000001"
+   }
+  ],
+  "barcodeMappings": [
+   {
+    "id": "019a0000-0000-7000-8000-000000000190",
+    "prefix": 21,
+    "product": {
+     "start": 2,
+     "length": 5
+    },
+    "value": {
+     "start": 7,
+     "length": 5
+    },
+    "kind": "weight",
+    "unit": "g",
+    "decimals": 0
+   },
+   {
+    "id": "019a0000-0000-7000-8000-000000000191",
+    "prefix": 22,
+    "product": {
+     "start": 2,
+     "length": 5
+    },
+    "value": {
+     "start": 7,
+     "length": 5
+    },
+    "kind": "price",
+    "decimals": 2
+   }
+  ]
+ },
+ "scenarios": [
+  {
+   "name": "cash with change",
+   "lines": [
+    {
+     "product": "standard"
+    }
+   ],
+   "tenders": [
+    {
+     "kind": "cash",
+     "amount": 200000
+    }
+   ]
+  },
+  {
+   "name": "cash rounds up",
+   "lines": [
+    {
+     "product": "up"
+    }
+   ],
+   "tenders": [
+    {
+     "kind": "cash",
+     "amount": 20000
+    }
+   ]
+  },
+  {
+   "name": "cash rounds down",
+   "lines": [
+    {
+     "product": "down"
+    }
+   ],
+   "tenders": [
+    {
+     "kind": "cash",
+     "amount": 20000
+    }
+   ]
+  },
+  {
+   "name": "exact MoMo",
+   "lines": [
+    {
+     "product": "standard"
+    }
+   ],
+   "tenders": [
+    {
+     "kind": "momo",
+     "amount": 120000
+    }
+   ]
+  },
+  {
+   "name": "manual card",
+   "lines": [
+    {
+     "product": "standard"
+    }
+   ],
+   "tenders": [
+    {
+     "kind": "card",
+     "amount": 120000
+    }
+   ]
+  },
+  {
+   "name": "three way split",
+   "lines": [
+    {
+     "product": "standard"
+    }
+   ],
+   "tenders": [
+    {
+     "kind": "momo",
+     "amount": 40000
+    },
+    {
+     "kind": "card",
+     "amount": 30000
+    },
+    {
+     "kind": "cash",
+     "amount": 60000
+    }
+   ]
+  },
+  {
+   "name": "zero rated cash",
+   "lines": [
+    {
+     "product": "zero"
+    }
+   ],
+   "tenders": [
+    {
+     "kind": "cash",
+     "amount": 50000
+    }
+   ]
+  },
+  {
+   "name": "exempt card",
+   "lines": [
+    {
+     "product": "exempt"
+    }
+   ],
+   "tenders": [
+    {
+     "kind": "card",
+     "amount": 50000
+    }
+   ]
+  },
+  {
+   "name": "mixed tax classes",
+   "lines": [
+    {
+     "product": "standard"
+    },
+    {
+     "product": "zero"
+    },
+    {
+     "product": "exempt"
+    }
+   ],
+   "tenders": [
+    {
+     "kind": "cash",
+     "amount": 200000
+    }
+   ]
+  },
+  {
+   "name": "line discount",
+   "lines": [
+    {
+     "product": "standard",
+     "discount": 12000
+    }
+   ],
+   "tenders": [
+    {
+     "kind": "cash",
+     "amount": 110000
+    }
+   ]
+  },
+  {
+   "name": "weighed label",
+   "lines": [
+    {
+     "product": "weighed",
+     "code": "2100001005009"
+    }
+   ],
+   "tenders": [
+    {
+     "kind": "cash",
+     "amount": 200000
+    }
+   ]
+  },
+  {
+   "name": "price label",
+   "lines": [
+    {
+     "product": "labelled",
+     "code": "2200002001007"
+    }
+   ],
+   "tenders": [
+    {
+     "kind": "cash",
+     "amount": 20000
+    }
+   ]
+  },
+  {
+   "name": "held resumed paid",
+   "lines": [
+    {
+     "product": "standard"
+    }
+   ],
+   "held": true,
+   "tenders": [
+    {
+     "kind": "cash",
+     "amount": 120000
+    }
+   ]
+  },
+  {
+   "name": "void before tender",
+   "lines": [
+    {
+     "product": "standard"
+    }
+   ],
+   "voided": true,
+   "tenders": []
+  },
+  {
+   "name": "two units card",
+   "lines": [
+    {
+     "product": "standard",
+     "quantity": 2000
+    }
+   ],
+   "tenders": [
+    {
+     "kind": "card",
+     "amount": 240000
+    }
+   ]
+  },
+  {
+   "name": "card cash change",
+   "lines": [
+    {
+     "product": "standard"
+    }
+   ],
+   "tenders": [
+    {
+     "kind": "card",
+     "amount": 100000
+    },
+    {
+     "kind": "cash",
+     "amount": 50000
+    }
+   ]
+  },
+  {
+   "name": "mixed discounted",
+   "lines": [
+    {
+     "product": "standard",
+     "discount": 24000
+    },
+    {
+     "product": "zero"
+    }
+   ],
+   "tenders": [
+    {
+     "kind": "cash",
+     "amount": 130000
+    }
+   ]
+  },
+  {
+   "name": "weighed discounted",
+   "lines": [
+    {
+     "product": "weighed",
+     "quantity": 500,
+     "discount": 18000
+    }
+   ],
+   "tenders": [
+    {
+     "kind": "card",
+     "amount": 162000
+    }
+   ]
+  },
+  {
+   "name": "cash rounding disabled",
+   "lines": [
+    {
+     "product": "up"
+    }
+   ],
+   "rounding": "none",
+   "tenders": [
+    {
+     "kind": "cash",
+     "amount": 20000
+    }
+   ]
+  },
+  {
+   "name": "zero and exempt MoMo",
+   "lines": [
+    {
+     "product": "zero",
+     "quantity": 2000
+    },
+    {
+     "product": "exempt"
+    }
+   ],
+   "tenders": [
+    {
+     "kind": "momo",
+     "amount": 110000
+    }
+   ]
+  },
+  {
+   "name": "fully discounted sale",
+   "lines": [
+    {
+     "product": "standard",
+     "discount": 120000
+    }
+   ],
+   "tenders": [
+    {
+     "kind": "cash",
+     "amount": 0
+    }
+   ]
+  }
+ ],
+ "sales": [
+  {
+   "name": "cash with change",
+   "rounding": "10p",
+   "event": {
+    "v": 7,
+    "type": "sale.recorded",
+    "sale": {
+     "id": "01a2bd3f-e9c8-735c-ba56-e18c603b8e6e",
+     "localId": "01a2bd3f-e9c8-735c-ba56-e18c603b8e6e",
+     "orgId": "019a0000-0000-7000-8000-000000000001",
+     "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "storeId": "019a0000-0000-7000-8000-00000000000d",
+     "branchId": "019a0000-0000-7000-8000-000000000004",
+     "cashierId": "019a0000-0000-7000-8000-000000000005",
+     "sessionId": "01a2bd3f-e800-7e53-8bf4-8d8536676c1b",
+     "appVersion": "1.6.1",
+     "deviceTime": "2026-10-15T12:00:00.000Z",
+     "lines": [
+      {
+       "id": "01a2bd3f-e9a7-72ec-827b-fc62eeff40a1",
+       "productId": "019a0000-0000-7000-8000-000000000064",
+       "priceId": "019a0000-0000-7000-8000-0000000000c8",
+       "sku": "GOLDEN-standard",
+       "name": "Rice",
+       "baseUnit": "each",
+       "tax": {
+        "base": 100000,
+        "vat": 15000,
+        "nhil": 2500,
+        "getfund": 2500,
+        "covid": 0,
+        "gross": 120000,
+        "roundingAdjustment": 0,
+        "rule": {
+         "id": "019a0000-0000-7000-8000-00000000012c",
+         "effectiveFrom": "2026-01-01",
+         "vatBps": 1500,
+         "nhilBps": 250,
+         "getfundBps": 250,
+         "covidBps": 0
+        },
+        "on": "2026-10-15",
+        "taxClass": "standard",
+        "priceMode": "inclusive",
+        "registered": true,
+        "quantityThousandths": 1000,
+        "unitPrice": 120000,
+        "discount": 0
+       },
+       "discount": 0,
+       "override": null,
+       "label": null
+      }
+     ],
+     "totals": {
+      "base": 100000,
+      "vat": 15000,
+      "nhil": 2500,
+      "getfund": 2500,
+      "covid": 0,
+      "gross": 120000,
+      "roundingAdjustment": 0
+     },
+     "receiptNumber": "BR01-T01-000001",
+     "receiptOverflow": false,
+     "clockOffsetMs": 0,
+     "cashRounding": 0,
+     "total": 120000,
+     "paid": 200000,
+     "change": 80000,
+     "customer": null,
+     "discountApprovalId": null,
+     "tenders": [
+      {
+       "id": "01a2bd3f-e9bb-7614-9ab6-1b14fc030b55",
+       "kind": "cash",
+       "amount": 200000
+      }
+     ]
+    }
+   },
+   "contentHash": "83621727d7702b41e17747af91f36e0322cfcd481c5cb89a7055e6c22fe18987",
+   "tillReceipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-e9c8-735c-ba56-e18c603b8e6e",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000001",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 0,
+      "gross": 120000,
+      "net": 100000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 100000,
+     "nhil": 2500,
+     "getfund": 2500,
+     "covid": 0,
+     "vat": 15000,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 120000,
+    "discountTotal": 0,
+    "gross": 120000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 120000,
+    "paid": 200000,
+    "change": 80000,
+    "tenders": [
+     {
+      "kind": "cash",
+      "amount": 200000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "serverReceipt": {
+    "v": 5,
+    "kind": "sale",
+    "paid": 200000,
+    "buyer": null,
+    "gross": 120000,
+    "lines": [
+     {
+      "net": 100000,
+      "name": "Rice",
+      "unit": "each",
+      "gross": 120000,
+      "discount": 0,
+      "taxClass": "standard",
+      "unitPrice": 120000,
+      "quantityThousandths": 1000
+     }
+    ],
+    "total": 120000,
+    "change": 80000,
+    "fiscal": null,
+    "footer": "Thank you for shopping with us",
+    "header": {
+     "org": "Sync integration",
+     "tin": null,
+     "branch": "Main",
+     "device": "Sync till",
+     "address": null,
+     "cashier": "Cashier",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "timeZone": "Africa/Accra",
+     "accraTime": "2026-10-15 12:00:00",
+     "vatInvoice": true,
+     "receiptNumber": "BR01-T01-000001"
+    },
+    "saleId": "01a2bd3f-e9c8-735c-ba56-e18c603b8e6e",
+    "tenders": [
+     {
+      "kind": "cash",
+      "last4": null,
+      "phone": null,
+      "amount": 200000,
+      "reference": null,
+      "approvalCode": null
+     }
+    ],
+    "refundOf": null,
+    "subtotal": 120000,
+    "taxSummary": {
+     "net": 100000,
+     "vat": 15000,
+     "nhil": 2500,
+     "covid": 0,
+     "getfund": 2500,
+     "exemptBase": 0,
+     "zeroRatedBase": 0
+    },
+    "cashRounding": 0,
+    "discountTotal": 0
+   },
+   "journal": [
+    {
+     "account": "cash_drawer",
+     "amount": 120000
+    },
+    {
+     "account": "vat",
+     "amount": -15000
+    },
+    {
+     "account": "nhil",
+     "amount": -2500
+    },
+    {
+     "account": "getfund",
+     "amount": -2500
+    },
+    {
+     "account": "sales",
+     "amount": -100000
+    }
+   ],
+   "fiscal": {
+    "type": "invoice",
+    "buyer": null,
+    "lines": [
+     {
+      "net": 100000,
+      "name": "Rice",
+      "gross": 120000,
+      "taxClass": "standard",
+      "unitPrice": 120000,
+      "quantityThousandths": 1000
+     }
+    ],
+    "seller": {
+     "tin": null,
+     "name": "Sync integration"
+    },
+    "totals": {
+     "net": 100000,
+     "vat": 15000,
+     "nhil": 2500,
+     "covid": 0,
+     "total": 120000,
+     "getfund": 2500
+    },
+    "issuedAt": "2026-10-15T12:00:00.000Z",
+    "invoiceNumber": "BR01-T01-000001",
+    "originalInvoiceNumber": null
+   }
+  },
+  {
+   "name": "cash rounds up",
+   "rounding": "10p",
+   "event": {
+    "v": 7,
+    "type": "sale.recorded",
+    "sale": {
+     "id": "01a2bd3f-ea66-7542-a3c6-64ba187ea8e8",
+     "localId": "01a2bd3f-ea66-7542-a3c6-64ba187ea8e8",
+     "orgId": "019a0000-0000-7000-8000-000000000001",
+     "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "storeId": "019a0000-0000-7000-8000-00000000000d",
+     "branchId": "019a0000-0000-7000-8000-000000000004",
+     "cashierId": "019a0000-0000-7000-8000-000000000005",
+     "sessionId": "01a2bd3f-e800-7e53-8bf4-8d8536676c1b",
+     "appVersion": "1.6.1",
+     "deviceTime": "2026-10-15T12:00:00.000Z",
+     "lines": [
+      {
+       "id": "01a2bd3f-ea54-77f1-acd8-a51d1d216c85",
+       "productId": "019a0000-0000-7000-8000-000000000069",
+       "priceId": "019a0000-0000-7000-8000-0000000000cd",
+       "sku": "GOLDEN-up",
+       "name": "Rounding up item",
+       "baseUnit": "each",
+       "tax": {
+        "base": 10417,
+        "vat": 1563,
+        "nhil": 260,
+        "getfund": 260,
+        "covid": 0,
+        "gross": 12500,
+        "roundingAdjustment": 0,
+        "rule": {
+         "id": "019a0000-0000-7000-8000-00000000012c",
+         "effectiveFrom": "2026-01-01",
+         "vatBps": 1500,
+         "nhilBps": 250,
+         "getfundBps": 250,
+         "covidBps": 0
+        },
+        "on": "2026-10-15",
+        "taxClass": "standard",
+        "priceMode": "inclusive",
+        "registered": true,
+        "quantityThousandths": 1000,
+        "unitPrice": 12500,
+        "discount": 0
+       },
+       "discount": 0,
+       "override": null,
+       "label": null
+      }
+     ],
+     "totals": {
+      "base": 10417,
+      "vat": 1563,
+      "nhil": 260,
+      "getfund": 260,
+      "covid": 0,
+      "gross": 12500,
+      "roundingAdjustment": 0
+     },
+     "receiptNumber": "BR01-T01-000002",
+     "receiptOverflow": false,
+     "clockOffsetMs": 0,
+     "cashRounding": 500,
+     "total": 13000,
+     "paid": 20000,
+     "change": 7000,
+     "customer": null,
+     "discountApprovalId": null,
+     "tenders": [
+      {
+       "id": "01a2bd3f-ea5d-7340-94f9-41c147bc924a",
+       "kind": "cash",
+       "amount": 20000
+      }
+     ]
+    }
+   },
+   "contentHash": "5c6448b8cb803cb5cdf977d530326fe62b805c3ba93f19ec79139cd4b10be29e",
+   "tillReceipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-ea66-7542-a3c6-64ba187ea8e8",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000002",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rounding up item",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 12500,
+      "discount": 0,
+      "gross": 12500,
+      "net": 10417,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 10417,
+     "nhil": 260,
+     "getfund": 260,
+     "covid": 0,
+     "vat": 1563,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 12500,
+    "discountTotal": 0,
+    "gross": 12500,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 500,
+    "total": 13000,
+    "paid": 20000,
+    "change": 7000,
+    "tenders": [
+     {
+      "kind": "cash",
+      "amount": 20000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "serverReceipt": {
+    "v": 5,
+    "kind": "sale",
+    "paid": 20000,
+    "buyer": null,
+    "gross": 12500,
+    "lines": [
+     {
+      "net": 10417,
+      "name": "Rounding up item",
+      "unit": "each",
+      "gross": 12500,
+      "discount": 0,
+      "taxClass": "standard",
+      "unitPrice": 12500,
+      "quantityThousandths": 1000
+     }
+    ],
+    "total": 13000,
+    "change": 7000,
+    "fiscal": null,
+    "footer": "Thank you for shopping with us",
+    "header": {
+     "org": "Sync integration",
+     "tin": null,
+     "branch": "Main",
+     "device": "Sync till",
+     "address": null,
+     "cashier": "Cashier",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "timeZone": "Africa/Accra",
+     "accraTime": "2026-10-15 12:00:00",
+     "vatInvoice": true,
+     "receiptNumber": "BR01-T01-000002"
+    },
+    "saleId": "01a2bd3f-ea66-7542-a3c6-64ba187ea8e8",
+    "tenders": [
+     {
+      "kind": "cash",
+      "last4": null,
+      "phone": null,
+      "amount": 20000,
+      "reference": null,
+      "approvalCode": null
+     }
+    ],
+    "refundOf": null,
+    "subtotal": 12500,
+    "taxSummary": {
+     "net": 10417,
+     "vat": 1563,
+     "nhil": 260,
+     "covid": 0,
+     "getfund": 260,
+     "exemptBase": 0,
+     "zeroRatedBase": 0
+    },
+    "cashRounding": 500,
+    "discountTotal": 0
+   },
+   "journal": [
+    {
+     "account": "cash_drawer",
+     "amount": 13000
+    },
+    {
+     "account": "vat",
+     "amount": -1563
+    },
+    {
+     "account": "nhil",
+     "amount": -260
+    },
+    {
+     "account": "getfund",
+     "amount": -260
+    },
+    {
+     "account": "sales",
+     "amount": -10417
+    },
+    {
+     "account": "rounding",
+     "amount": -500
+    }
+   ],
+   "fiscal": {
+    "type": "invoice",
+    "buyer": null,
+    "lines": [
+     {
+      "net": 10417,
+      "name": "Rounding up item",
+      "gross": 12500,
+      "taxClass": "standard",
+      "unitPrice": 12500,
+      "quantityThousandths": 1000
+     }
+    ],
+    "seller": {
+     "tin": null,
+     "name": "Sync integration"
+    },
+    "totals": {
+     "net": 10417,
+     "vat": 1563,
+     "nhil": 260,
+     "covid": 0,
+     "total": 13000,
+     "getfund": 260
+    },
+    "issuedAt": "2026-10-15T12:00:00.000Z",
+    "invoiceNumber": "BR01-T01-000002",
+    "originalInvoiceNumber": null
+   }
+  },
+  {
+   "name": "cash rounds down",
+   "rounding": "10p",
+   "event": {
+    "v": 7,
+    "type": "sale.recorded",
+    "sale": {
+     "id": "01a2bd3f-ead5-7021-8838-72a1e2f9b6aa",
+     "localId": "01a2bd3f-ead5-7021-8838-72a1e2f9b6aa",
+     "orgId": "019a0000-0000-7000-8000-000000000001",
+     "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "storeId": "019a0000-0000-7000-8000-00000000000d",
+     "branchId": "019a0000-0000-7000-8000-000000000004",
+     "cashierId": "019a0000-0000-7000-8000-000000000005",
+     "sessionId": "01a2bd3f-e800-7e53-8bf4-8d8536676c1b",
+     "appVersion": "1.6.1",
+     "deviceTime": "2026-10-15T12:00:00.000Z",
+     "lines": [
+      {
+       "id": "01a2bd3f-eac6-7796-8a3e-95787deb9d3f",
+       "productId": "019a0000-0000-7000-8000-00000000006a",
+       "priceId": "019a0000-0000-7000-8000-0000000000ce",
+       "sku": "GOLDEN-down",
+       "name": "Rounding down item",
+       "baseUnit": "each",
+       "tax": {
+        "base": 10333,
+        "vat": 1550,
+        "nhil": 258,
+        "getfund": 258,
+        "covid": 0,
+        "gross": 12400,
+        "roundingAdjustment": 1,
+        "rule": {
+         "id": "019a0000-0000-7000-8000-00000000012c",
+         "effectiveFrom": "2026-01-01",
+         "vatBps": 1500,
+         "nhilBps": 250,
+         "getfundBps": 250,
+         "covidBps": 0
+        },
+        "on": "2026-10-15",
+        "taxClass": "standard",
+        "priceMode": "inclusive",
+        "registered": true,
+        "quantityThousandths": 1000,
+        "unitPrice": 12400,
+        "discount": 0
+       },
+       "discount": 0,
+       "override": null,
+       "label": null
+      }
+     ],
+     "totals": {
+      "base": 10333,
+      "vat": 1550,
+      "nhil": 258,
+      "getfund": 258,
+      "covid": 0,
+      "gross": 12400,
+      "roundingAdjustment": 1
+     },
+     "receiptNumber": "BR01-T01-000003",
+     "receiptOverflow": false,
+     "clockOffsetMs": 0,
+     "cashRounding": -400,
+     "total": 12000,
+     "paid": 20000,
+     "change": 8000,
+     "customer": null,
+     "discountApprovalId": null,
+     "tenders": [
+      {
+       "id": "01a2bd3f-eace-7328-8694-4aeceda41dfe",
+       "kind": "cash",
+       "amount": 20000
+      }
+     ]
+    }
+   },
+   "contentHash": "bddb7c8b587c69e5b1faa597f75fff98c39f391f03b50c9f1b41b652d452d6c8",
+   "tillReceipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-ead5-7021-8838-72a1e2f9b6aa",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000003",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rounding down item",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 12400,
+      "discount": 0,
+      "gross": 12400,
+      "net": 10333,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 10333,
+     "nhil": 258,
+     "getfund": 258,
+     "covid": 0,
+     "vat": 1550,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 12400,
+    "discountTotal": 0,
+    "gross": 12400,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": -400,
+    "total": 12000,
+    "paid": 20000,
+    "change": 8000,
+    "tenders": [
+     {
+      "kind": "cash",
+      "amount": 20000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "serverReceipt": {
+    "v": 5,
+    "kind": "sale",
+    "paid": 20000,
+    "buyer": null,
+    "gross": 12400,
+    "lines": [
+     {
+      "net": 10333,
+      "name": "Rounding down item",
+      "unit": "each",
+      "gross": 12400,
+      "discount": 0,
+      "taxClass": "standard",
+      "unitPrice": 12400,
+      "quantityThousandths": 1000
+     }
+    ],
+    "total": 12000,
+    "change": 8000,
+    "fiscal": null,
+    "footer": "Thank you for shopping with us",
+    "header": {
+     "org": "Sync integration",
+     "tin": null,
+     "branch": "Main",
+     "device": "Sync till",
+     "address": null,
+     "cashier": "Cashier",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "timeZone": "Africa/Accra",
+     "accraTime": "2026-10-15 12:00:00",
+     "vatInvoice": true,
+     "receiptNumber": "BR01-T01-000003"
+    },
+    "saleId": "01a2bd3f-ead5-7021-8838-72a1e2f9b6aa",
+    "tenders": [
+     {
+      "kind": "cash",
+      "last4": null,
+      "phone": null,
+      "amount": 20000,
+      "reference": null,
+      "approvalCode": null
+     }
+    ],
+    "refundOf": null,
+    "subtotal": 12400,
+    "taxSummary": {
+     "net": 10333,
+     "vat": 1550,
+     "nhil": 258,
+     "covid": 0,
+     "getfund": 258,
+     "exemptBase": 0,
+     "zeroRatedBase": 0
+    },
+    "cashRounding": -400,
+    "discountTotal": 0
+   },
+   "journal": [
+    {
+     "account": "cash_drawer",
+     "amount": 12000
+    },
+    {
+     "account": "vat",
+     "amount": -1550
+    },
+    {
+     "account": "nhil",
+     "amount": -258
+    },
+    {
+     "account": "getfund",
+     "amount": -258
+    },
+    {
+     "account": "sales",
+     "amount": -10334
+    },
+    {
+     "account": "rounding",
+     "amount": 400
+    }
+   ],
+   "fiscal": {
+    "type": "invoice",
+    "buyer": null,
+    "lines": [
+     {
+      "net": 10333,
+      "name": "Rounding down item",
+      "gross": 12400,
+      "taxClass": "standard",
+      "unitPrice": 12400,
+      "quantityThousandths": 1000
+     }
+    ],
+    "seller": {
+     "tin": null,
+     "name": "Sync integration"
+    },
+    "totals": {
+     "net": 10333,
+     "vat": 1550,
+     "nhil": 258,
+     "covid": 0,
+     "total": 12000,
+     "getfund": 258
+    },
+    "issuedAt": "2026-10-15T12:00:00.000Z",
+    "invoiceNumber": "BR01-T01-000003",
+    "originalInvoiceNumber": null
+   }
+  },
+  {
+   "name": "exact MoMo",
+   "rounding": "10p",
+   "event": {
+    "v": 7,
+    "type": "sale.recorded",
+    "sale": {
+     "id": "01a2bd3f-eb66-735c-aaa4-b2164f5b3eec",
+     "localId": "01a2bd3f-eb66-735c-aaa4-b2164f5b3eec",
+     "orgId": "019a0000-0000-7000-8000-000000000001",
+     "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "storeId": "019a0000-0000-7000-8000-00000000000d",
+     "branchId": "019a0000-0000-7000-8000-000000000004",
+     "cashierId": "019a0000-0000-7000-8000-000000000005",
+     "sessionId": "01a2bd3f-e800-7e53-8bf4-8d8536676c1b",
+     "appVersion": "1.6.1",
+     "deviceTime": "2026-10-15T12:00:00.000Z",
+     "lines": [
+      {
+       "id": "01a2bd3f-eb3b-75d2-b5b4-851e36a70a6d",
+       "productId": "019a0000-0000-7000-8000-000000000064",
+       "priceId": "019a0000-0000-7000-8000-0000000000c8",
+       "sku": "GOLDEN-standard",
+       "name": "Rice",
+       "baseUnit": "each",
+       "tax": {
+        "base": 100000,
+        "vat": 15000,
+        "nhil": 2500,
+        "getfund": 2500,
+        "covid": 0,
+        "gross": 120000,
+        "roundingAdjustment": 0,
+        "rule": {
+         "id": "019a0000-0000-7000-8000-00000000012c",
+         "effectiveFrom": "2026-01-01",
+         "vatBps": 1500,
+         "nhilBps": 250,
+         "getfundBps": 250,
+         "covidBps": 0
+        },
+        "on": "2026-10-15",
+        "taxClass": "standard",
+        "priceMode": "inclusive",
+        "registered": true,
+        "quantityThousandths": 1000,
+        "unitPrice": 120000,
+        "discount": 0
+       },
+       "discount": 0,
+       "override": null,
+       "label": null
+      }
+     ],
+     "totals": {
+      "base": 100000,
+      "vat": 15000,
+      "nhil": 2500,
+      "getfund": 2500,
+      "covid": 0,
+      "gross": 120000,
+      "roundingAdjustment": 0
+     },
+     "receiptNumber": "BR01-T01-000004",
+     "receiptOverflow": false,
+     "clockOffsetMs": 0,
+     "cashRounding": 0,
+     "total": 120000,
+     "paid": 120000,
+     "change": 0,
+     "customer": null,
+     "discountApprovalId": null,
+     "tenders": [
+      {
+       "id": "01a2bd3f-eb5b-74c9-b9eb-6d9191406c3d",
+       "kind": "momo",
+       "amount": 120000,
+       "reference": "01a2bd3f-eb43-716c-b909-7133812348ee",
+       "network": "mtn"
+      }
+     ]
+    }
+   },
+   "contentHash": "f34477b208808bb58a6340161089a398f72f859f42a10d9c0b00d42dad3e0dc0",
+   "tillReceipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-eb66-735c-aaa4-b2164f5b3eec",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000004",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 0,
+      "gross": 120000,
+      "net": 100000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 100000,
+     "nhil": 2500,
+     "getfund": 2500,
+     "covid": 0,
+     "vat": 15000,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 120000,
+    "discountTotal": 0,
+    "gross": 120000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 120000,
+    "paid": 120000,
+    "change": 0,
+    "tenders": [
+     {
+      "kind": "momo",
+      "amount": 120000,
+      "reference": "01a2bd3f-eb43-716c-b909-7133812348ee",
+      "approvalCode": null,
+      "last4": null,
+      "phone": "******4567"
+     }
+    ]
+   },
+   "serverReceipt": {
+    "v": 5,
+    "kind": "sale",
+    "paid": 120000,
+    "buyer": null,
+    "gross": 120000,
+    "lines": [
+     {
+      "net": 100000,
+      "name": "Rice",
+      "unit": "each",
+      "gross": 120000,
+      "discount": 0,
+      "taxClass": "standard",
+      "unitPrice": 120000,
+      "quantityThousandths": 1000
+     }
+    ],
+    "total": 120000,
+    "change": 0,
+    "fiscal": null,
+    "footer": "Thank you for shopping with us",
+    "header": {
+     "org": "Sync integration",
+     "tin": null,
+     "branch": "Main",
+     "device": "Sync till",
+     "address": null,
+     "cashier": "Cashier",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "timeZone": "Africa/Accra",
+     "accraTime": "2026-10-15 12:00:00",
+     "vatInvoice": true,
+     "receiptNumber": "BR01-T01-000004"
+    },
+    "saleId": "01a2bd3f-eb66-735c-aaa4-b2164f5b3eec",
+    "tenders": [
+     {
+      "kind": "momo",
+      "last4": null,
+      "phone": "******4567",
+      "amount": 120000,
+      "reference": "01a2bd3f-eb43-716c-b909-7133812348ee",
+      "approvalCode": null
+     }
+    ],
+    "refundOf": null,
+    "subtotal": 120000,
+    "taxSummary": {
+     "net": 100000,
+     "vat": 15000,
+     "nhil": 2500,
+     "covid": 0,
+     "getfund": 2500,
+     "exemptBase": 0,
+     "zeroRatedBase": 0
+    },
+    "cashRounding": 0,
+    "discountTotal": 0
+   },
+   "journal": [
+    {
+     "account": "momo_clearing",
+     "amount": 120000
+    },
+    {
+     "account": "vat",
+     "amount": -15000
+    },
+    {
+     "account": "nhil",
+     "amount": -2500
+    },
+    {
+     "account": "getfund",
+     "amount": -2500
+    },
+    {
+     "account": "sales",
+     "amount": -100000
+    }
+   ],
+   "fiscal": {
+    "type": "invoice",
+    "buyer": null,
+    "lines": [
+     {
+      "net": 100000,
+      "name": "Rice",
+      "gross": 120000,
+      "taxClass": "standard",
+      "unitPrice": 120000,
+      "quantityThousandths": 1000
+     }
+    ],
+    "seller": {
+     "tin": null,
+     "name": "Sync integration"
+    },
+    "totals": {
+     "net": 100000,
+     "vat": 15000,
+     "nhil": 2500,
+     "covid": 0,
+     "total": 120000,
+     "getfund": 2500
+    },
+    "issuedAt": "2026-10-15T12:00:00.000Z",
+    "invoiceNumber": "BR01-T01-000004",
+    "originalInvoiceNumber": null
+   }
+  },
+  {
+   "name": "manual card",
+   "rounding": "10p",
+   "event": {
+    "v": 7,
+    "type": "sale.recorded",
+    "sale": {
+     "id": "01a2bd3f-ebe7-72f3-9c58-5fa99fe9bb92",
+     "localId": "01a2bd3f-ebe7-72f3-9c58-5fa99fe9bb92",
+     "orgId": "019a0000-0000-7000-8000-000000000001",
+     "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "storeId": "019a0000-0000-7000-8000-00000000000d",
+     "branchId": "019a0000-0000-7000-8000-000000000004",
+     "cashierId": "019a0000-0000-7000-8000-000000000005",
+     "sessionId": "01a2bd3f-e800-7e53-8bf4-8d8536676c1b",
+     "appVersion": "1.6.1",
+     "deviceTime": "2026-10-15T12:00:00.000Z",
+     "lines": [
+      {
+       "id": "01a2bd3f-ebd1-707c-8b5b-6947f6f25138",
+       "productId": "019a0000-0000-7000-8000-000000000064",
+       "priceId": "019a0000-0000-7000-8000-0000000000c8",
+       "sku": "GOLDEN-standard",
+       "name": "Rice",
+       "baseUnit": "each",
+       "tax": {
+        "base": 100000,
+        "vat": 15000,
+        "nhil": 2500,
+        "getfund": 2500,
+        "covid": 0,
+        "gross": 120000,
+        "roundingAdjustment": 0,
+        "rule": {
+         "id": "019a0000-0000-7000-8000-00000000012c",
+         "effectiveFrom": "2026-01-01",
+         "vatBps": 1500,
+         "nhilBps": 250,
+         "getfundBps": 250,
+         "covidBps": 0
+        },
+        "on": "2026-10-15",
+        "taxClass": "standard",
+        "priceMode": "inclusive",
+        "registered": true,
+        "quantityThousandths": 1000,
+        "unitPrice": 120000,
+        "discount": 0
+       },
+       "discount": 0,
+       "override": null,
+       "label": null
+      }
+     ],
+     "totals": {
+      "base": 100000,
+      "vat": 15000,
+      "nhil": 2500,
+      "getfund": 2500,
+      "covid": 0,
+      "gross": 120000,
+      "roundingAdjustment": 0
+     },
+     "receiptNumber": "BR01-T01-000005",
+     "receiptOverflow": false,
+     "clockOffsetMs": 0,
+     "cashRounding": 0,
+     "total": 120000,
+     "paid": 120000,
+     "change": 0,
+     "customer": null,
+     "discountApprovalId": null,
+     "tenders": [
+      {
+       "id": "01a2bd3f-ebdc-70d3-a254-1cd19a03a60f",
+       "kind": "card",
+       "amount": 120000,
+       "approvalCode": "GOLD123",
+       "last4": "4242"
+      }
+     ]
+    }
+   },
+   "contentHash": "d3fb7b118cab0c08727ea4a6f7fb4ea3d5f075d7d13ae8d66ed6bfaa60e747f5",
+   "tillReceipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-ebe7-72f3-9c58-5fa99fe9bb92",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000005",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 0,
+      "gross": 120000,
+      "net": 100000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 100000,
+     "nhil": 2500,
+     "getfund": 2500,
+     "covid": 0,
+     "vat": 15000,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 120000,
+    "discountTotal": 0,
+    "gross": 120000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 120000,
+    "paid": 120000,
+    "change": 0,
+    "tenders": [
+     {
+      "kind": "card",
+      "amount": 120000,
+      "reference": null,
+      "approvalCode": "GOLD123",
+      "last4": "4242",
+      "phone": null
+     }
+    ]
+   },
+   "serverReceipt": {
+    "v": 5,
+    "kind": "sale",
+    "paid": 120000,
+    "buyer": null,
+    "gross": 120000,
+    "lines": [
+     {
+      "net": 100000,
+      "name": "Rice",
+      "unit": "each",
+      "gross": 120000,
+      "discount": 0,
+      "taxClass": "standard",
+      "unitPrice": 120000,
+      "quantityThousandths": 1000
+     }
+    ],
+    "total": 120000,
+    "change": 0,
+    "fiscal": null,
+    "footer": "Thank you for shopping with us",
+    "header": {
+     "org": "Sync integration",
+     "tin": null,
+     "branch": "Main",
+     "device": "Sync till",
+     "address": null,
+     "cashier": "Cashier",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "timeZone": "Africa/Accra",
+     "accraTime": "2026-10-15 12:00:00",
+     "vatInvoice": true,
+     "receiptNumber": "BR01-T01-000005"
+    },
+    "saleId": "01a2bd3f-ebe7-72f3-9c58-5fa99fe9bb92",
+    "tenders": [
+     {
+      "kind": "card",
+      "last4": "4242",
+      "phone": null,
+      "amount": 120000,
+      "reference": null,
+      "approvalCode": "GOLD123"
+     }
+    ],
+    "refundOf": null,
+    "subtotal": 120000,
+    "taxSummary": {
+     "net": 100000,
+     "vat": 15000,
+     "nhil": 2500,
+     "covid": 0,
+     "getfund": 2500,
+     "exemptBase": 0,
+     "zeroRatedBase": 0
+    },
+    "cashRounding": 0,
+    "discountTotal": 0
+   },
+   "journal": [
+    {
+     "account": "card_clearing",
+     "amount": 120000
+    },
+    {
+     "account": "vat",
+     "amount": -15000
+    },
+    {
+     "account": "nhil",
+     "amount": -2500
+    },
+    {
+     "account": "getfund",
+     "amount": -2500
+    },
+    {
+     "account": "sales",
+     "amount": -100000
+    }
+   ],
+   "fiscal": {
+    "type": "invoice",
+    "buyer": null,
+    "lines": [
+     {
+      "net": 100000,
+      "name": "Rice",
+      "gross": 120000,
+      "taxClass": "standard",
+      "unitPrice": 120000,
+      "quantityThousandths": 1000
+     }
+    ],
+    "seller": {
+     "tin": null,
+     "name": "Sync integration"
+    },
+    "totals": {
+     "net": 100000,
+     "vat": 15000,
+     "nhil": 2500,
+     "covid": 0,
+     "total": 120000,
+     "getfund": 2500
+    },
+    "issuedAt": "2026-10-15T12:00:00.000Z",
+    "invoiceNumber": "BR01-T01-000005",
+    "originalInvoiceNumber": null
+   }
+  },
+  {
+   "name": "three way split",
+   "rounding": "10p",
+   "event": {
+    "v": 7,
+    "type": "sale.recorded",
+    "sale": {
+     "id": "01a2bd3f-ec88-772f-933a-58a436cb70e0",
+     "localId": "01a2bd3f-ec88-772f-933a-58a436cb70e0",
+     "orgId": "019a0000-0000-7000-8000-000000000001",
+     "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "storeId": "019a0000-0000-7000-8000-00000000000d",
+     "branchId": "019a0000-0000-7000-8000-000000000004",
+     "cashierId": "019a0000-0000-7000-8000-000000000005",
+     "sessionId": "01a2bd3f-e800-7e53-8bf4-8d8536676c1b",
+     "appVersion": "1.6.1",
+     "deviceTime": "2026-10-15T12:00:00.000Z",
+     "lines": [
+      {
+       "id": "01a2bd3f-ec5a-738d-ae3e-b089101acdf1",
+       "productId": "019a0000-0000-7000-8000-000000000064",
+       "priceId": "019a0000-0000-7000-8000-0000000000c8",
+       "sku": "GOLDEN-standard",
+       "name": "Rice",
+       "baseUnit": "each",
+       "tax": {
+        "base": 100000,
+        "vat": 15000,
+        "nhil": 2500,
+        "getfund": 2500,
+        "covid": 0,
+        "gross": 120000,
+        "roundingAdjustment": 0,
+        "rule": {
+         "id": "019a0000-0000-7000-8000-00000000012c",
+         "effectiveFrom": "2026-01-01",
+         "vatBps": 1500,
+         "nhilBps": 250,
+         "getfundBps": 250,
+         "covidBps": 0
+        },
+        "on": "2026-10-15",
+        "taxClass": "standard",
+        "priceMode": "inclusive",
+        "registered": true,
+        "quantityThousandths": 1000,
+        "unitPrice": 120000,
+        "discount": 0
+       },
+       "discount": 0,
+       "override": null,
+       "label": null
+      }
+     ],
+     "totals": {
+      "base": 100000,
+      "vat": 15000,
+      "nhil": 2500,
+      "getfund": 2500,
+      "covid": 0,
+      "gross": 120000,
+      "roundingAdjustment": 0
+     },
+     "receiptNumber": "BR01-T01-000006",
+     "receiptOverflow": false,
+     "clockOffsetMs": 0,
+     "cashRounding": 0,
+     "total": 120000,
+     "paid": 130000,
+     "change": 10000,
+     "customer": null,
+     "discountApprovalId": null,
+     "tenders": [
+      {
+       "id": "01a2bd3f-ec6f-77bd-8b33-133f8dc6f5ce",
+       "kind": "momo",
+       "amount": 40000,
+       "reference": "01a2bd3f-ec61-7580-9638-00f1aa4b83ed",
+       "network": "mtn"
+      },
+      {
+       "id": "01a2bd3f-ec79-770e-8bf4-49de43d787eb",
+       "kind": "card",
+       "amount": 30000,
+       "approvalCode": "GOLD123",
+       "last4": "4242"
+      },
+      {
+       "id": "01a2bd3f-ec81-7771-9b87-47a1ea823b78",
+       "kind": "cash",
+       "amount": 60000
+      }
+     ]
+    }
+   },
+   "contentHash": "be738cb0ce5652d8ce8d4ec69437e6bd1b1fe8771403b93060d35e5a79e474f3",
+   "tillReceipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-ec88-772f-933a-58a436cb70e0",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000006",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 0,
+      "gross": 120000,
+      "net": 100000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 100000,
+     "nhil": 2500,
+     "getfund": 2500,
+     "covid": 0,
+     "vat": 15000,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 120000,
+    "discountTotal": 0,
+    "gross": 120000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 120000,
+    "paid": 130000,
+    "change": 10000,
+    "tenders": [
+     {
+      "kind": "momo",
+      "amount": 40000,
+      "reference": "01a2bd3f-ec61-7580-9638-00f1aa4b83ed",
+      "approvalCode": null,
+      "last4": null,
+      "phone": "******4567"
+     },
+     {
+      "kind": "card",
+      "amount": 30000,
+      "reference": null,
+      "approvalCode": "GOLD123",
+      "last4": "4242",
+      "phone": null
+     },
+     {
+      "kind": "cash",
+      "amount": 60000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "serverReceipt": {
+    "v": 5,
+    "kind": "sale",
+    "paid": 130000,
+    "buyer": null,
+    "gross": 120000,
+    "lines": [
+     {
+      "net": 100000,
+      "name": "Rice",
+      "unit": "each",
+      "gross": 120000,
+      "discount": 0,
+      "taxClass": "standard",
+      "unitPrice": 120000,
+      "quantityThousandths": 1000
+     }
+    ],
+    "total": 120000,
+    "change": 10000,
+    "fiscal": null,
+    "footer": "Thank you for shopping with us",
+    "header": {
+     "org": "Sync integration",
+     "tin": null,
+     "branch": "Main",
+     "device": "Sync till",
+     "address": null,
+     "cashier": "Cashier",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "timeZone": "Africa/Accra",
+     "accraTime": "2026-10-15 12:00:00",
+     "vatInvoice": true,
+     "receiptNumber": "BR01-T01-000006"
+    },
+    "saleId": "01a2bd3f-ec88-772f-933a-58a436cb70e0",
+    "tenders": [
+     {
+      "kind": "momo",
+      "last4": null,
+      "phone": "******4567",
+      "amount": 40000,
+      "reference": "01a2bd3f-ec61-7580-9638-00f1aa4b83ed",
+      "approvalCode": null
+     },
+     {
+      "kind": "card",
+      "last4": "4242",
+      "phone": null,
+      "amount": 30000,
+      "reference": null,
+      "approvalCode": "GOLD123"
+     },
+     {
+      "kind": "cash",
+      "last4": null,
+      "phone": null,
+      "amount": 60000,
+      "reference": null,
+      "approvalCode": null
+     }
+    ],
+    "refundOf": null,
+    "subtotal": 120000,
+    "taxSummary": {
+     "net": 100000,
+     "vat": 15000,
+     "nhil": 2500,
+     "covid": 0,
+     "getfund": 2500,
+     "exemptBase": 0,
+     "zeroRatedBase": 0
+    },
+    "cashRounding": 0,
+    "discountTotal": 0
+   },
+   "journal": [
+    {
+     "account": "cash_drawer",
+     "amount": 50000
+    },
+    {
+     "account": "momo_clearing",
+     "amount": 40000
+    },
+    {
+     "account": "card_clearing",
+     "amount": 30000
+    },
+    {
+     "account": "vat",
+     "amount": -15000
+    },
+    {
+     "account": "nhil",
+     "amount": -2500
+    },
+    {
+     "account": "getfund",
+     "amount": -2500
+    },
+    {
+     "account": "sales",
+     "amount": -100000
+    }
+   ],
+   "fiscal": {
+    "type": "invoice",
+    "buyer": null,
+    "lines": [
+     {
+      "net": 100000,
+      "name": "Rice",
+      "gross": 120000,
+      "taxClass": "standard",
+      "unitPrice": 120000,
+      "quantityThousandths": 1000
+     }
+    ],
+    "seller": {
+     "tin": null,
+     "name": "Sync integration"
+    },
+    "totals": {
+     "net": 100000,
+     "vat": 15000,
+     "nhil": 2500,
+     "covid": 0,
+     "total": 120000,
+     "getfund": 2500
+    },
+    "issuedAt": "2026-10-15T12:00:00.000Z",
+    "invoiceNumber": "BR01-T01-000006",
+    "originalInvoiceNumber": null
+   }
+  },
+  {
+   "name": "zero rated cash",
+   "rounding": "10p",
+   "event": {
+    "v": 7,
+    "type": "sale.recorded",
+    "sale": {
+     "id": "01a2bd3f-ecf2-70f9-a9e2-20d96a6b7045",
+     "localId": "01a2bd3f-ecf2-70f9-a9e2-20d96a6b7045",
+     "orgId": "019a0000-0000-7000-8000-000000000001",
+     "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "storeId": "019a0000-0000-7000-8000-00000000000d",
+     "branchId": "019a0000-0000-7000-8000-000000000004",
+     "cashierId": "019a0000-0000-7000-8000-000000000005",
+     "sessionId": "01a2bd3f-e800-7e53-8bf4-8d8536676c1b",
+     "appVersion": "1.6.1",
+     "deviceTime": "2026-10-15T12:00:00.000Z",
+     "lines": [
+      {
+       "id": "01a2bd3f-ece3-76ac-bb23-db5a597143de",
+       "productId": "019a0000-0000-7000-8000-000000000065",
+       "priceId": "019a0000-0000-7000-8000-0000000000c9",
+       "sku": "GOLDEN-zero",
+       "name": "Zero rated staple",
+       "baseUnit": "each",
+       "tax": {
+        "base": 30000,
+        "vat": 0,
+        "nhil": 0,
+        "getfund": 0,
+        "covid": 0,
+        "gross": 30000,
+        "roundingAdjustment": 0,
+        "rule": {
+         "id": "019a0000-0000-7000-8000-00000000012c",
+         "effectiveFrom": "2026-01-01",
+         "vatBps": 1500,
+         "nhilBps": 250,
+         "getfundBps": 250,
+         "covidBps": 0
+        },
+        "on": "2026-10-15",
+        "taxClass": "zero-rated",
+        "priceMode": "inclusive",
+        "registered": true,
+        "quantityThousandths": 1000,
+        "unitPrice": 30000,
+        "discount": 0
+       },
+       "discount": 0,
+       "override": null,
+       "label": null
+      }
+     ],
+     "totals": {
+      "base": 30000,
+      "vat": 0,
+      "nhil": 0,
+      "getfund": 0,
+      "covid": 0,
+      "gross": 30000,
+      "roundingAdjustment": 0
+     },
+     "receiptNumber": "BR01-T01-000007",
+     "receiptOverflow": false,
+     "clockOffsetMs": 0,
+     "cashRounding": 0,
+     "total": 30000,
+     "paid": 50000,
+     "change": 20000,
+     "customer": null,
+     "discountApprovalId": null,
+     "tenders": [
+      {
+       "id": "01a2bd3f-eceb-73d4-b7c7-7d8e58faf91f",
+       "kind": "cash",
+       "amount": 50000
+      }
+     ]
+    }
+   },
+   "contentHash": "fc176b1f655bb20322f1372c119db2bd1baf069e662f1ff2044ddd6dcc3d0a16",
+   "tillReceipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-ecf2-70f9-a9e2-20d96a6b7045",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000007",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Zero rated staple",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 30000,
+      "discount": 0,
+      "gross": 30000,
+      "net": 30000,
+      "taxClass": "zero-rated"
+     }
+    ],
+    "taxSummary": {
+     "net": 30000,
+     "nhil": 0,
+     "getfund": 0,
+     "covid": 0,
+     "vat": 0,
+     "zeroRatedBase": 30000,
+     "exemptBase": 0
+    },
+    "subtotal": 30000,
+    "discountTotal": 0,
+    "gross": 30000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 30000,
+    "paid": 50000,
+    "change": 20000,
+    "tenders": [
+     {
+      "kind": "cash",
+      "amount": 50000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "serverReceipt": {
+    "v": 5,
+    "kind": "sale",
+    "paid": 50000,
+    "buyer": null,
+    "gross": 30000,
+    "lines": [
+     {
+      "net": 30000,
+      "name": "Zero rated staple",
+      "unit": "each",
+      "gross": 30000,
+      "discount": 0,
+      "taxClass": "zero-rated",
+      "unitPrice": 30000,
+      "quantityThousandths": 1000
+     }
+    ],
+    "total": 30000,
+    "change": 20000,
+    "fiscal": null,
+    "footer": "Thank you for shopping with us",
+    "header": {
+     "org": "Sync integration",
+     "tin": null,
+     "branch": "Main",
+     "device": "Sync till",
+     "address": null,
+     "cashier": "Cashier",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "timeZone": "Africa/Accra",
+     "accraTime": "2026-10-15 12:00:00",
+     "vatInvoice": true,
+     "receiptNumber": "BR01-T01-000007"
+    },
+    "saleId": "01a2bd3f-ecf2-70f9-a9e2-20d96a6b7045",
+    "tenders": [
+     {
+      "kind": "cash",
+      "last4": null,
+      "phone": null,
+      "amount": 50000,
+      "reference": null,
+      "approvalCode": null
+     }
+    ],
+    "refundOf": null,
+    "subtotal": 30000,
+    "taxSummary": {
+     "net": 30000,
+     "vat": 0,
+     "nhil": 0,
+     "covid": 0,
+     "getfund": 0,
+     "exemptBase": 0,
+     "zeroRatedBase": 30000
+    },
+    "cashRounding": 0,
+    "discountTotal": 0
+   },
+   "journal": [
+    {
+     "account": "cash_drawer",
+     "amount": 30000
+    },
+    {
+     "account": "sales",
+     "amount": -30000
+    }
+   ],
+   "fiscal": {
+    "type": "invoice",
+    "buyer": null,
+    "lines": [
+     {
+      "net": 30000,
+      "name": "Zero rated staple",
+      "gross": 30000,
+      "taxClass": "zero-rated",
+      "unitPrice": 30000,
+      "quantityThousandths": 1000
+     }
+    ],
+    "seller": {
+     "tin": null,
+     "name": "Sync integration"
+    },
+    "totals": {
+     "net": 30000,
+     "vat": 0,
+     "nhil": 0,
+     "covid": 0,
+     "total": 30000,
+     "getfund": 0
+    },
+    "issuedAt": "2026-10-15T12:00:00.000Z",
+    "invoiceNumber": "BR01-T01-000007",
+    "originalInvoiceNumber": null
+   }
+  },
+  {
+   "name": "exempt card",
+   "rounding": "10p",
+   "event": {
+    "v": 7,
+    "type": "sale.recorded",
+    "sale": {
+     "id": "01a2bd3f-ed5c-730b-9593-1f092643a2d2",
+     "localId": "01a2bd3f-ed5c-730b-9593-1f092643a2d2",
+     "orgId": "019a0000-0000-7000-8000-000000000001",
+     "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "storeId": "019a0000-0000-7000-8000-00000000000d",
+     "branchId": "019a0000-0000-7000-8000-000000000004",
+     "cashierId": "019a0000-0000-7000-8000-000000000005",
+     "sessionId": "01a2bd3f-e800-7e53-8bf4-8d8536676c1b",
+     "appVersion": "1.6.1",
+     "deviceTime": "2026-10-15T12:00:00.000Z",
+     "lines": [
+      {
+       "id": "01a2bd3f-ed4e-7722-9744-38103ea08eb9",
+       "productId": "019a0000-0000-7000-8000-000000000066",
+       "priceId": "019a0000-0000-7000-8000-0000000000ca",
+       "sku": "GOLDEN-exempt",
+       "name": "Exempt staple",
+       "baseUnit": "each",
+       "tax": {
+        "base": 50000,
+        "vat": 0,
+        "nhil": 0,
+        "getfund": 0,
+        "covid": 0,
+        "gross": 50000,
+        "roundingAdjustment": 0,
+        "rule": {
+         "id": "019a0000-0000-7000-8000-00000000012c",
+         "effectiveFrom": "2026-01-01",
+         "vatBps": 1500,
+         "nhilBps": 250,
+         "getfundBps": 250,
+         "covidBps": 0
+        },
+        "on": "2026-10-15",
+        "taxClass": "exempt",
+        "priceMode": "inclusive",
+        "registered": true,
+        "quantityThousandths": 1000,
+        "unitPrice": 50000,
+        "discount": 0
+       },
+       "discount": 0,
+       "override": null,
+       "label": null
+      }
+     ],
+     "totals": {
+      "base": 50000,
+      "vat": 0,
+      "nhil": 0,
+      "getfund": 0,
+      "covid": 0,
+      "gross": 50000,
+      "roundingAdjustment": 0
+     },
+     "receiptNumber": "BR01-T01-000008",
+     "receiptOverflow": false,
+     "clockOffsetMs": 0,
+     "cashRounding": 0,
+     "total": 50000,
+     "paid": 50000,
+     "change": 0,
+     "customer": null,
+     "discountApprovalId": null,
+     "tenders": [
+      {
+       "id": "01a2bd3f-ed55-71a7-9428-f213f76924dc",
+       "kind": "card",
+       "amount": 50000,
+       "approvalCode": "GOLD123",
+       "last4": "4242"
+      }
+     ]
+    }
+   },
+   "contentHash": "90b2c0ec455e3f8b94f211078d1ed07f7c9e0946fc02d80bd8c0bd22c388806b",
+   "tillReceipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-ed5c-730b-9593-1f092643a2d2",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000008",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Exempt staple",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 50000,
+      "discount": 0,
+      "gross": 50000,
+      "net": 50000,
+      "taxClass": "exempt"
+     }
+    ],
+    "taxSummary": {
+     "net": 50000,
+     "nhil": 0,
+     "getfund": 0,
+     "covid": 0,
+     "vat": 0,
+     "zeroRatedBase": 0,
+     "exemptBase": 50000
+    },
+    "subtotal": 50000,
+    "discountTotal": 0,
+    "gross": 50000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 50000,
+    "paid": 50000,
+    "change": 0,
+    "tenders": [
+     {
+      "kind": "card",
+      "amount": 50000,
+      "reference": null,
+      "approvalCode": "GOLD123",
+      "last4": "4242",
+      "phone": null
+     }
+    ]
+   },
+   "serverReceipt": {
+    "v": 5,
+    "kind": "sale",
+    "paid": 50000,
+    "buyer": null,
+    "gross": 50000,
+    "lines": [
+     {
+      "net": 50000,
+      "name": "Exempt staple",
+      "unit": "each",
+      "gross": 50000,
+      "discount": 0,
+      "taxClass": "exempt",
+      "unitPrice": 50000,
+      "quantityThousandths": 1000
+     }
+    ],
+    "total": 50000,
+    "change": 0,
+    "fiscal": null,
+    "footer": "Thank you for shopping with us",
+    "header": {
+     "org": "Sync integration",
+     "tin": null,
+     "branch": "Main",
+     "device": "Sync till",
+     "address": null,
+     "cashier": "Cashier",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "timeZone": "Africa/Accra",
+     "accraTime": "2026-10-15 12:00:00",
+     "vatInvoice": true,
+     "receiptNumber": "BR01-T01-000008"
+    },
+    "saleId": "01a2bd3f-ed5c-730b-9593-1f092643a2d2",
+    "tenders": [
+     {
+      "kind": "card",
+      "last4": "4242",
+      "phone": null,
+      "amount": 50000,
+      "reference": null,
+      "approvalCode": "GOLD123"
+     }
+    ],
+    "refundOf": null,
+    "subtotal": 50000,
+    "taxSummary": {
+     "net": 50000,
+     "vat": 0,
+     "nhil": 0,
+     "covid": 0,
+     "getfund": 0,
+     "exemptBase": 50000,
+     "zeroRatedBase": 0
+    },
+    "cashRounding": 0,
+    "discountTotal": 0
+   },
+   "journal": [
+    {
+     "account": "card_clearing",
+     "amount": 50000
+    },
+    {
+     "account": "sales",
+     "amount": -50000
+    }
+   ],
+   "fiscal": {
+    "type": "invoice",
+    "buyer": null,
+    "lines": [
+     {
+      "net": 50000,
+      "name": "Exempt staple",
+      "gross": 50000,
+      "taxClass": "exempt",
+      "unitPrice": 50000,
+      "quantityThousandths": 1000
+     }
+    ],
+    "seller": {
+     "tin": null,
+     "name": "Sync integration"
+    },
+    "totals": {
+     "net": 50000,
+     "vat": 0,
+     "nhil": 0,
+     "covid": 0,
+     "total": 50000,
+     "getfund": 0
+    },
+    "issuedAt": "2026-10-15T12:00:00.000Z",
+    "invoiceNumber": "BR01-T01-000008",
+    "originalInvoiceNumber": null
+   }
+  },
+  {
+   "name": "mixed tax classes",
+   "rounding": "10p",
+   "event": {
+    "v": 7,
+    "type": "sale.recorded",
+    "sale": {
+     "id": "01a2bd3f-edd7-7393-87c6-5f729359b7d5",
+     "localId": "01a2bd3f-edd7-7393-87c6-5f729359b7d5",
+     "orgId": "019a0000-0000-7000-8000-000000000001",
+     "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "storeId": "019a0000-0000-7000-8000-00000000000d",
+     "branchId": "019a0000-0000-7000-8000-000000000004",
+     "cashierId": "019a0000-0000-7000-8000-000000000005",
+     "sessionId": "01a2bd3f-e800-7e53-8bf4-8d8536676c1b",
+     "appVersion": "1.6.1",
+     "deviceTime": "2026-10-15T12:00:00.000Z",
+     "lines": [
+      {
+       "id": "01a2bd3f-edbb-7437-828f-8c49c78d3dda",
+       "productId": "019a0000-0000-7000-8000-000000000064",
+       "priceId": "019a0000-0000-7000-8000-0000000000c8",
+       "sku": "GOLDEN-standard",
+       "name": "Rice",
+       "baseUnit": "each",
+       "tax": {
+        "base": 100000,
+        "vat": 15000,
+        "nhil": 2500,
+        "getfund": 2500,
+        "covid": 0,
+        "gross": 120000,
+        "roundingAdjustment": 0,
+        "rule": {
+         "id": "019a0000-0000-7000-8000-00000000012c",
+         "effectiveFrom": "2026-01-01",
+         "vatBps": 1500,
+         "nhilBps": 250,
+         "getfundBps": 250,
+         "covidBps": 0
+        },
+        "on": "2026-10-15",
+        "taxClass": "standard",
+        "priceMode": "inclusive",
+        "registered": true,
+        "quantityThousandths": 1000,
+        "unitPrice": 120000,
+        "discount": 0
+       },
+       "discount": 0,
+       "override": null,
+       "label": null
+      },
+      {
+       "id": "01a2bd3f-edc2-74f7-bbb9-289d4309dc03",
+       "productId": "019a0000-0000-7000-8000-000000000065",
+       "priceId": "019a0000-0000-7000-8000-0000000000c9",
+       "sku": "GOLDEN-zero",
+       "name": "Zero rated staple",
+       "baseUnit": "each",
+       "tax": {
+        "base": 30000,
+        "vat": 0,
+        "nhil": 0,
+        "getfund": 0,
+        "covid": 0,
+        "gross": 30000,
+        "roundingAdjustment": 0,
+        "rule": {
+         "id": "019a0000-0000-7000-8000-00000000012c",
+         "effectiveFrom": "2026-01-01",
+         "vatBps": 1500,
+         "nhilBps": 250,
+         "getfundBps": 250,
+         "covidBps": 0
+        },
+        "on": "2026-10-15",
+        "taxClass": "zero-rated",
+        "priceMode": "inclusive",
+        "registered": true,
+        "quantityThousandths": 1000,
+        "unitPrice": 30000,
+        "discount": 0
+       },
+       "discount": 0,
+       "override": null,
+       "label": null
+      },
+      {
+       "id": "01a2bd3f-edc8-72a2-9693-242307bd7442",
+       "productId": "019a0000-0000-7000-8000-000000000066",
+       "priceId": "019a0000-0000-7000-8000-0000000000ca",
+       "sku": "GOLDEN-exempt",
+       "name": "Exempt staple",
+       "baseUnit": "each",
+       "tax": {
+        "base": 50000,
+        "vat": 0,
+        "nhil": 0,
+        "getfund": 0,
+        "covid": 0,
+        "gross": 50000,
+        "roundingAdjustment": 0,
+        "rule": {
+         "id": "019a0000-0000-7000-8000-00000000012c",
+         "effectiveFrom": "2026-01-01",
+         "vatBps": 1500,
+         "nhilBps": 250,
+         "getfundBps": 250,
+         "covidBps": 0
+        },
+        "on": "2026-10-15",
+        "taxClass": "exempt",
+        "priceMode": "inclusive",
+        "registered": true,
+        "quantityThousandths": 1000,
+        "unitPrice": 50000,
+        "discount": 0
+       },
+       "discount": 0,
+       "override": null,
+       "label": null
+      }
+     ],
+     "totals": {
+      "base": 180000,
+      "vat": 15000,
+      "nhil": 2500,
+      "getfund": 2500,
+      "covid": 0,
+      "gross": 200000,
+      "roundingAdjustment": 0
+     },
+     "receiptNumber": "BR01-T01-000009",
+     "receiptOverflow": false,
+     "clockOffsetMs": 0,
+     "cashRounding": 0,
+     "total": 200000,
+     "paid": 200000,
+     "change": 0,
+     "customer": null,
+     "discountApprovalId": null,
+     "tenders": [
+      {
+       "id": "01a2bd3f-edcf-77fd-a291-0ef9dbf17c57",
+       "kind": "cash",
+       "amount": 200000
+      }
+     ]
+    }
+   },
+   "contentHash": "e273df811195c3795f2e04d2a6b6a830cd9ca3c7745d5654c26f231d8d5b8ca4",
+   "tillReceipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-edd7-7393-87c6-5f729359b7d5",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000009",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 0,
+      "gross": 120000,
+      "net": 100000,
+      "taxClass": "standard"
+     },
+     {
+      "name": "Zero rated staple",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 30000,
+      "discount": 0,
+      "gross": 30000,
+      "net": 30000,
+      "taxClass": "zero-rated"
+     },
+     {
+      "name": "Exempt staple",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 50000,
+      "discount": 0,
+      "gross": 50000,
+      "net": 50000,
+      "taxClass": "exempt"
+     }
+    ],
+    "taxSummary": {
+     "net": 180000,
+     "nhil": 2500,
+     "getfund": 2500,
+     "covid": 0,
+     "vat": 15000,
+     "zeroRatedBase": 30000,
+     "exemptBase": 50000
+    },
+    "subtotal": 200000,
+    "discountTotal": 0,
+    "gross": 200000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 200000,
+    "paid": 200000,
+    "change": 0,
+    "tenders": [
+     {
+      "kind": "cash",
+      "amount": 200000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "serverReceipt": {
+    "v": 5,
+    "kind": "sale",
+    "paid": 200000,
+    "buyer": null,
+    "gross": 200000,
+    "lines": [
+     {
+      "net": 100000,
+      "name": "Rice",
+      "unit": "each",
+      "gross": 120000,
+      "discount": 0,
+      "taxClass": "standard",
+      "unitPrice": 120000,
+      "quantityThousandths": 1000
+     },
+     {
+      "net": 30000,
+      "name": "Zero rated staple",
+      "unit": "each",
+      "gross": 30000,
+      "discount": 0,
+      "taxClass": "zero-rated",
+      "unitPrice": 30000,
+      "quantityThousandths": 1000
+     },
+     {
+      "net": 50000,
+      "name": "Exempt staple",
+      "unit": "each",
+      "gross": 50000,
+      "discount": 0,
+      "taxClass": "exempt",
+      "unitPrice": 50000,
+      "quantityThousandths": 1000
+     }
+    ],
+    "total": 200000,
+    "change": 0,
+    "fiscal": null,
+    "footer": "Thank you for shopping with us",
+    "header": {
+     "org": "Sync integration",
+     "tin": null,
+     "branch": "Main",
+     "device": "Sync till",
+     "address": null,
+     "cashier": "Cashier",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "timeZone": "Africa/Accra",
+     "accraTime": "2026-10-15 12:00:00",
+     "vatInvoice": true,
+     "receiptNumber": "BR01-T01-000009"
+    },
+    "saleId": "01a2bd3f-edd7-7393-87c6-5f729359b7d5",
+    "tenders": [
+     {
+      "kind": "cash",
+      "last4": null,
+      "phone": null,
+      "amount": 200000,
+      "reference": null,
+      "approvalCode": null
+     }
+    ],
+    "refundOf": null,
+    "subtotal": 200000,
+    "taxSummary": {
+     "net": 180000,
+     "vat": 15000,
+     "nhil": 2500,
+     "covid": 0,
+     "getfund": 2500,
+     "exemptBase": 50000,
+     "zeroRatedBase": 30000
+    },
+    "cashRounding": 0,
+    "discountTotal": 0
+   },
+   "journal": [
+    {
+     "account": "cash_drawer",
+     "amount": 200000
+    },
+    {
+     "account": "vat",
+     "amount": -15000
+    },
+    {
+     "account": "nhil",
+     "amount": -2500
+    },
+    {
+     "account": "getfund",
+     "amount": -2500
+    },
+    {
+     "account": "sales",
+     "amount": -180000
+    }
+   ],
+   "fiscal": {
+    "type": "invoice",
+    "buyer": null,
+    "lines": [
+     {
+      "net": 100000,
+      "name": "Rice",
+      "gross": 120000,
+      "taxClass": "standard",
+      "unitPrice": 120000,
+      "quantityThousandths": 1000
+     },
+     {
+      "net": 30000,
+      "name": "Zero rated staple",
+      "gross": 30000,
+      "taxClass": "zero-rated",
+      "unitPrice": 30000,
+      "quantityThousandths": 1000
+     },
+     {
+      "net": 50000,
+      "name": "Exempt staple",
+      "gross": 50000,
+      "taxClass": "exempt",
+      "unitPrice": 50000,
+      "quantityThousandths": 1000
+     }
+    ],
+    "seller": {
+     "tin": null,
+     "name": "Sync integration"
+    },
+    "totals": {
+     "net": 180000,
+     "vat": 15000,
+     "nhil": 2500,
+     "covid": 0,
+     "total": 200000,
+     "getfund": 2500
+    },
+    "issuedAt": "2026-10-15T12:00:00.000Z",
+    "invoiceNumber": "BR01-T01-000009",
+    "originalInvoiceNumber": null
+   }
+  },
+  {
+   "name": "line discount",
+   "rounding": "10p",
+   "event": {
+    "v": 7,
+    "type": "sale.recorded",
+    "sale": {
+     "id": "01a2bd3f-ee43-7154-95a3-4528fca2d516",
+     "localId": "01a2bd3f-ee43-7154-95a3-4528fca2d516",
+     "orgId": "019a0000-0000-7000-8000-000000000001",
+     "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "storeId": "019a0000-0000-7000-8000-00000000000d",
+     "branchId": "019a0000-0000-7000-8000-000000000004",
+     "cashierId": "019a0000-0000-7000-8000-000000000005",
+     "sessionId": "01a2bd3f-e800-7e53-8bf4-8d8536676c1b",
+     "appVersion": "1.6.1",
+     "deviceTime": "2026-10-15T12:00:00.000Z",
+     "lines": [
+      {
+       "id": "01a2bd3f-ee2f-738f-94b3-8f36cbb136b1",
+       "productId": "019a0000-0000-7000-8000-000000000064",
+       "priceId": "019a0000-0000-7000-8000-0000000000c8",
+       "sku": "GOLDEN-standard",
+       "name": "Rice",
+       "baseUnit": "each",
+       "tax": {
+        "base": 90000,
+        "vat": 13500,
+        "nhil": 2250,
+        "getfund": 2250,
+        "covid": 0,
+        "gross": 108000,
+        "roundingAdjustment": 0,
+        "rule": {
+         "id": "019a0000-0000-7000-8000-00000000012c",
+         "effectiveFrom": "2026-01-01",
+         "vatBps": 1500,
+         "nhilBps": 250,
+         "getfundBps": 250,
+         "covidBps": 0
+        },
+        "on": "2026-10-15",
+        "taxClass": "standard",
+        "priceMode": "inclusive",
+        "registered": true,
+        "quantityThousandths": 1000,
+        "unitPrice": 120000,
+        "discount": 12000
+       },
+       "discount": 12000,
+       "override": null,
+       "label": null
+      }
+     ],
+     "totals": {
+      "base": 90000,
+      "vat": 13500,
+      "nhil": 2250,
+      "getfund": 2250,
+      "covid": 0,
+      "gross": 108000,
+      "roundingAdjustment": 0
+     },
+     "receiptNumber": "BR01-T01-000010",
+     "receiptOverflow": false,
+     "clockOffsetMs": 0,
+     "cashRounding": 0,
+     "total": 108000,
+     "paid": 110000,
+     "change": 2000,
+     "customer": null,
+     "discountApprovalId": null,
+     "tenders": [
+      {
+       "id": "01a2bd3f-ee3d-74fa-9a57-8395519f811f",
+       "kind": "cash",
+       "amount": 110000
+      }
+     ]
+    }
+   },
+   "contentHash": "4aad18e18176d2a89512ec61891ee172ba6bcb412ed22152d65b57145a25ddb7",
+   "tillReceipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-ee43-7154-95a3-4528fca2d516",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000010",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 12000,
+      "gross": 108000,
+      "net": 90000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 90000,
+     "nhil": 2250,
+     "getfund": 2250,
+     "covid": 0,
+     "vat": 13500,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 120000,
+    "discountTotal": 12000,
+    "gross": 108000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 108000,
+    "paid": 110000,
+    "change": 2000,
+    "tenders": [
+     {
+      "kind": "cash",
+      "amount": 110000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "serverReceipt": {
+    "v": 5,
+    "kind": "sale",
+    "paid": 110000,
+    "buyer": null,
+    "gross": 108000,
+    "lines": [
+     {
+      "net": 90000,
+      "name": "Rice",
+      "unit": "each",
+      "gross": 108000,
+      "discount": 12000,
+      "taxClass": "standard",
+      "unitPrice": 120000,
+      "quantityThousandths": 1000
+     }
+    ],
+    "total": 108000,
+    "change": 2000,
+    "fiscal": null,
+    "footer": "Thank you for shopping with us",
+    "header": {
+     "org": "Sync integration",
+     "tin": null,
+     "branch": "Main",
+     "device": "Sync till",
+     "address": null,
+     "cashier": "Cashier",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "timeZone": "Africa/Accra",
+     "accraTime": "2026-10-15 12:00:00",
+     "vatInvoice": true,
+     "receiptNumber": "BR01-T01-000010"
+    },
+    "saleId": "01a2bd3f-ee43-7154-95a3-4528fca2d516",
+    "tenders": [
+     {
+      "kind": "cash",
+      "last4": null,
+      "phone": null,
+      "amount": 110000,
+      "reference": null,
+      "approvalCode": null
+     }
+    ],
+    "refundOf": null,
+    "subtotal": 120000,
+    "taxSummary": {
+     "net": 90000,
+     "vat": 13500,
+     "nhil": 2250,
+     "covid": 0,
+     "getfund": 2250,
+     "exemptBase": 0,
+     "zeroRatedBase": 0
+    },
+    "cashRounding": 0,
+    "discountTotal": 12000
+   },
+   "journal": [
+    {
+     "account": "cash_drawer",
+     "amount": 108000
+    },
+    {
+     "account": "vat",
+     "amount": -13500
+    },
+    {
+     "account": "nhil",
+     "amount": -2250
+    },
+    {
+     "account": "getfund",
+     "amount": -2250
+    },
+    {
+     "account": "sales",
+     "amount": -90000
+    }
+   ],
+   "fiscal": {
+    "type": "invoice",
+    "buyer": null,
+    "lines": [
+     {
+      "net": 90000,
+      "name": "Rice",
+      "gross": 108000,
+      "taxClass": "standard",
+      "unitPrice": 120000,
+      "quantityThousandths": 1000
+     }
+    ],
+    "seller": {
+     "tin": null,
+     "name": "Sync integration"
+    },
+    "totals": {
+     "net": 90000,
+     "vat": 13500,
+     "nhil": 2250,
+     "covid": 0,
+     "total": 108000,
+     "getfund": 2250
+    },
+    "issuedAt": "2026-10-15T12:00:00.000Z",
+    "invoiceNumber": "BR01-T01-000010",
+    "originalInvoiceNumber": null
+   }
+  },
+  {
+   "name": "weighed label",
+   "rounding": "10p",
+   "event": {
+    "v": 7,
+    "type": "sale.recorded",
+    "sale": {
+     "id": "01a2bd3f-eeb0-7167-b7e4-f7747a4d52c6",
+     "localId": "01a2bd3f-eeb0-7167-b7e4-f7747a4d52c6",
+     "orgId": "019a0000-0000-7000-8000-000000000001",
+     "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "storeId": "019a0000-0000-7000-8000-00000000000d",
+     "branchId": "019a0000-0000-7000-8000-000000000004",
+     "cashierId": "019a0000-0000-7000-8000-000000000005",
+     "sessionId": "01a2bd3f-e800-7e53-8bf4-8d8536676c1b",
+     "appVersion": "1.6.1",
+     "deviceTime": "2026-10-15T12:00:00.000Z",
+     "lines": [
+      {
+       "id": "01a2bd3f-ee9f-774a-86b1-8d45b65109d7",
+       "productId": "019a0000-0000-7000-8000-000000000067",
+       "priceId": "019a0000-0000-7000-8000-0000000000cb",
+       "sku": "GOLDEN-weighed",
+       "name": "Tomatoes",
+       "baseUnit": "kg",
+       "tax": {
+        "base": 150000,
+        "vat": 22500,
+        "nhil": 3750,
+        "getfund": 3750,
+        "covid": 0,
+        "gross": 180000,
+        "roundingAdjustment": 0,
+        "rule": {
+         "id": "019a0000-0000-7000-8000-00000000012c",
+         "effectiveFrom": "2026-01-01",
+         "vatBps": 1500,
+         "nhilBps": 250,
+         "getfundBps": 250,
+         "covidBps": 0
+        },
+        "on": "2026-10-15",
+        "taxClass": "standard",
+        "priceMode": "inclusive",
+        "registered": true,
+        "quantityThousandths": 500,
+        "unitPrice": 360000,
+        "discount": 0
+       },
+       "discount": 0,
+       "override": null,
+       "label": {
+        "kind": "weight",
+        "code": "2100001005009"
+       }
+      }
+     ],
+     "totals": {
+      "base": 150000,
+      "vat": 22500,
+      "nhil": 3750,
+      "getfund": 3750,
+      "covid": 0,
+      "gross": 180000,
+      "roundingAdjustment": 0
+     },
+     "receiptNumber": "BR01-T01-000011",
+     "receiptOverflow": false,
+     "clockOffsetMs": 0,
+     "cashRounding": 0,
+     "total": 180000,
+     "paid": 200000,
+     "change": 20000,
+     "customer": null,
+     "discountApprovalId": null,
+     "tenders": [
+      {
+       "id": "01a2bd3f-eea9-7762-b47b-c2686a66c5cd",
+       "kind": "cash",
+       "amount": 200000
+      }
+     ]
+    }
+   },
+   "contentHash": "ffbbbd535f09e1ef5627bc26c695e2017444cfd1e0a81db49bfc49cb62ec9ff6",
+   "tillReceipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-eeb0-7167-b7e4-f7747a4d52c6",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000011",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Tomatoes",
+      "quantityThousandths": 500,
+      "unit": "kg",
+      "unitPrice": 360000,
+      "discount": 0,
+      "gross": 180000,
+      "net": 150000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 150000,
+     "nhil": 3750,
+     "getfund": 3750,
+     "covid": 0,
+     "vat": 22500,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 180000,
+    "discountTotal": 0,
+    "gross": 180000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 180000,
+    "paid": 200000,
+    "change": 20000,
+    "tenders": [
+     {
+      "kind": "cash",
+      "amount": 200000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "serverReceipt": {
+    "v": 5,
+    "kind": "sale",
+    "paid": 200000,
+    "buyer": null,
+    "gross": 180000,
+    "lines": [
+     {
+      "net": 150000,
+      "name": "Tomatoes",
+      "unit": "kg",
+      "gross": 180000,
+      "discount": 0,
+      "taxClass": "standard",
+      "unitPrice": 360000,
+      "quantityThousandths": 500
+     }
+    ],
+    "total": 180000,
+    "change": 20000,
+    "fiscal": null,
+    "footer": "Thank you for shopping with us",
+    "header": {
+     "org": "Sync integration",
+     "tin": null,
+     "branch": "Main",
+     "device": "Sync till",
+     "address": null,
+     "cashier": "Cashier",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "timeZone": "Africa/Accra",
+     "accraTime": "2026-10-15 12:00:00",
+     "vatInvoice": true,
+     "receiptNumber": "BR01-T01-000011"
+    },
+    "saleId": "01a2bd3f-eeb0-7167-b7e4-f7747a4d52c6",
+    "tenders": [
+     {
+      "kind": "cash",
+      "last4": null,
+      "phone": null,
+      "amount": 200000,
+      "reference": null,
+      "approvalCode": null
+     }
+    ],
+    "refundOf": null,
+    "subtotal": 180000,
+    "taxSummary": {
+     "net": 150000,
+     "vat": 22500,
+     "nhil": 3750,
+     "covid": 0,
+     "getfund": 3750,
+     "exemptBase": 0,
+     "zeroRatedBase": 0
+    },
+    "cashRounding": 0,
+    "discountTotal": 0
+   },
+   "journal": [
+    {
+     "account": "cash_drawer",
+     "amount": 180000
+    },
+    {
+     "account": "vat",
+     "amount": -22500
+    },
+    {
+     "account": "nhil",
+     "amount": -3750
+    },
+    {
+     "account": "getfund",
+     "amount": -3750
+    },
+    {
+     "account": "sales",
+     "amount": -150000
+    }
+   ],
+   "fiscal": {
+    "type": "invoice",
+    "buyer": null,
+    "lines": [
+     {
+      "net": 150000,
+      "name": "Tomatoes",
+      "gross": 180000,
+      "taxClass": "standard",
+      "unitPrice": 360000,
+      "quantityThousandths": 500
+     }
+    ],
+    "seller": {
+     "tin": null,
+     "name": "Sync integration"
+    },
+    "totals": {
+     "net": 150000,
+     "vat": 22500,
+     "nhil": 3750,
+     "covid": 0,
+     "total": 180000,
+     "getfund": 3750
+    },
+    "issuedAt": "2026-10-15T12:00:00.000Z",
+    "invoiceNumber": "BR01-T01-000011",
+    "originalInvoiceNumber": null
+   }
+  },
+  {
+   "name": "price label",
+   "rounding": "10p",
+   "event": {
+    "v": 7,
+    "type": "sale.recorded",
+    "sale": {
+     "id": "01a2bd3f-ef42-7335-b0fe-f496dcf50624",
+     "localId": "01a2bd3f-ef42-7335-b0fe-f496dcf50624",
+     "orgId": "019a0000-0000-7000-8000-000000000001",
+     "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "storeId": "019a0000-0000-7000-8000-00000000000d",
+     "branchId": "019a0000-0000-7000-8000-000000000004",
+     "cashierId": "019a0000-0000-7000-8000-000000000005",
+     "sessionId": "01a2bd3f-e800-7e53-8bf4-8d8536676c1b",
+     "appVersion": "1.6.1",
+     "deviceTime": "2026-10-15T12:00:00.000Z",
+     "lines": [
+      {
+       "id": "01a2bd3f-ef32-70d3-9945-48362fdbeb82",
+       "productId": "019a0000-0000-7000-8000-000000000068",
+       "priceId": "019a0000-0000-7000-8000-0000000000cc",
+       "sku": "GOLDEN-labelled",
+       "name": "Labelled produce",
+       "baseUnit": "kg",
+       "tax": {
+        "base": 8333,
+        "vat": 1250,
+        "nhil": 208,
+        "getfund": 208,
+        "covid": 0,
+        "gross": 10000,
+        "roundingAdjustment": 1,
+        "rule": {
+         "id": "019a0000-0000-7000-8000-00000000012c",
+         "effectiveFrom": "2026-01-01",
+         "vatBps": 1500,
+         "nhilBps": 250,
+         "getfundBps": 250,
+         "covidBps": 0
+        },
+        "on": "2026-10-15",
+        "taxClass": "standard",
+        "priceMode": "inclusive",
+        "registered": true,
+        "quantityThousandths": 333,
+        "unitPrice": 30000,
+        "discount": 0
+       },
+       "discount": 0,
+       "override": null,
+       "label": {
+        "kind": "price",
+        "code": "2200002001007",
+        "originalPriceId": "019a0000-0000-7000-8000-0000000000cc"
+       }
+      }
+     ],
+     "totals": {
+      "base": 8333,
+      "vat": 1250,
+      "nhil": 208,
+      "getfund": 208,
+      "covid": 0,
+      "gross": 10000,
+      "roundingAdjustment": 1
+     },
+     "receiptNumber": "BR01-T01-000012",
+     "receiptOverflow": false,
+     "clockOffsetMs": 0,
+     "cashRounding": 0,
+     "total": 10000,
+     "paid": 20000,
+     "change": 10000,
+     "customer": null,
+     "discountApprovalId": null,
+     "tenders": [
+      {
+       "id": "01a2bd3f-ef3b-77a7-8c62-364b52dd0019",
+       "kind": "cash",
+       "amount": 20000
+      }
+     ]
+    }
+   },
+   "contentHash": "70bb56fa09b74d91b3f3da279aa6450a9229a893dcfc62509309352f7d316eb0",
+   "tillReceipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-ef42-7335-b0fe-f496dcf50624",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000012",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Labelled produce",
+      "quantityThousandths": 333,
+      "unit": "kg",
+      "unitPrice": 30000,
+      "discount": 0,
+      "gross": 10000,
+      "net": 8333,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 8333,
+     "nhil": 208,
+     "getfund": 208,
+     "covid": 0,
+     "vat": 1250,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 10000,
+    "discountTotal": 0,
+    "gross": 10000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 10000,
+    "paid": 20000,
+    "change": 10000,
+    "tenders": [
+     {
+      "kind": "cash",
+      "amount": 20000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "serverReceipt": {
+    "v": 5,
+    "kind": "sale",
+    "paid": 20000,
+    "buyer": null,
+    "gross": 10000,
+    "lines": [
+     {
+      "net": 8333,
+      "name": "Labelled produce",
+      "unit": "kg",
+      "gross": 10000,
+      "discount": 0,
+      "taxClass": "standard",
+      "unitPrice": 30000,
+      "quantityThousandths": 333
+     }
+    ],
+    "total": 10000,
+    "change": 10000,
+    "fiscal": null,
+    "footer": "Thank you for shopping with us",
+    "header": {
+     "org": "Sync integration",
+     "tin": null,
+     "branch": "Main",
+     "device": "Sync till",
+     "address": null,
+     "cashier": "Cashier",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "timeZone": "Africa/Accra",
+     "accraTime": "2026-10-15 12:00:00",
+     "vatInvoice": true,
+     "receiptNumber": "BR01-T01-000012"
+    },
+    "saleId": "01a2bd3f-ef42-7335-b0fe-f496dcf50624",
+    "tenders": [
+     {
+      "kind": "cash",
+      "last4": null,
+      "phone": null,
+      "amount": 20000,
+      "reference": null,
+      "approvalCode": null
+     }
+    ],
+    "refundOf": null,
+    "subtotal": 10000,
+    "taxSummary": {
+     "net": 8333,
+     "vat": 1250,
+     "nhil": 208,
+     "covid": 0,
+     "getfund": 208,
+     "exemptBase": 0,
+     "zeroRatedBase": 0
+    },
+    "cashRounding": 0,
+    "discountTotal": 0
+   },
+   "journal": [
+    {
+     "account": "cash_drawer",
+     "amount": 10000
+    },
+    {
+     "account": "vat",
+     "amount": -1250
+    },
+    {
+     "account": "nhil",
+     "amount": -208
+    },
+    {
+     "account": "getfund",
+     "amount": -208
+    },
+    {
+     "account": "sales",
+     "amount": -8334
+    }
+   ],
+   "fiscal": {
+    "type": "invoice",
+    "buyer": null,
+    "lines": [
+     {
+      "net": 8333,
+      "name": "Labelled produce",
+      "gross": 10000,
+      "taxClass": "standard",
+      "unitPrice": 30000,
+      "quantityThousandths": 333
+     }
+    ],
+    "seller": {
+     "tin": null,
+     "name": "Sync integration"
+    },
+    "totals": {
+     "net": 8333,
+     "vat": 1250,
+     "nhil": 208,
+     "covid": 0,
+     "total": 10000,
+     "getfund": 208
+    },
+    "issuedAt": "2026-10-15T12:00:00.000Z",
+    "invoiceNumber": "BR01-T01-000012",
+    "originalInvoiceNumber": null
+   }
+  },
+  {
+   "name": "held resumed paid",
+   "rounding": "10p",
+   "event": {
+    "v": 7,
+    "type": "sale.recorded",
+    "sale": {
+     "id": "01a2bd3f-efc7-70ce-9884-a31a81f20eee",
+     "localId": "01a2bd3f-efc7-70ce-9884-a31a81f20eee",
+     "orgId": "019a0000-0000-7000-8000-000000000001",
+     "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "storeId": "019a0000-0000-7000-8000-00000000000d",
+     "branchId": "019a0000-0000-7000-8000-000000000004",
+     "cashierId": "019a0000-0000-7000-8000-000000000005",
+     "sessionId": "01a2bd3f-e800-7e53-8bf4-8d8536676c1b",
+     "appVersion": "1.6.1",
+     "deviceTime": "2026-10-15T12:00:00.000Z",
+     "lines": [
+      {
+       "id": "01a2bd3f-efa6-735f-9d14-07244b15dca6",
+       "productId": "019a0000-0000-7000-8000-000000000064",
+       "priceId": "019a0000-0000-7000-8000-0000000000c8",
+       "sku": "GOLDEN-standard",
+       "name": "Rice",
+       "baseUnit": "each",
+       "tax": {
+        "base": 100000,
+        "vat": 15000,
+        "nhil": 2500,
+        "getfund": 2500,
+        "covid": 0,
+        "gross": 120000,
+        "roundingAdjustment": 0,
+        "rule": {
+         "id": "019a0000-0000-7000-8000-00000000012c",
+         "effectiveFrom": "2026-01-01",
+         "vatBps": 1500,
+         "nhilBps": 250,
+         "getfundBps": 250,
+         "covidBps": 0
+        },
+        "on": "2026-10-15",
+        "taxClass": "standard",
+        "priceMode": "inclusive",
+        "registered": true,
+        "quantityThousandths": 1000,
+        "unitPrice": 120000,
+        "discount": 0
+       },
+       "discount": 0,
+       "override": null,
+       "label": null
+      }
+     ],
+     "totals": {
+      "base": 100000,
+      "vat": 15000,
+      "nhil": 2500,
+      "getfund": 2500,
+      "covid": 0,
+      "gross": 120000,
+      "roundingAdjustment": 0
+     },
+     "receiptNumber": "BR01-T01-000013",
+     "receiptOverflow": false,
+     "clockOffsetMs": 0,
+     "cashRounding": 0,
+     "total": 120000,
+     "paid": 120000,
+     "change": 0,
+     "customer": null,
+     "discountApprovalId": null,
+     "tenders": [
+      {
+       "id": "01a2bd3f-efc0-72ea-8ce7-72f9ea1a4637",
+       "kind": "cash",
+       "amount": 120000
+      }
+     ]
+    }
+   },
+   "contentHash": "68d913b40bc84efc79404bf451305f4a292d348b1eb9afa4c0ee79aec35e68a4",
+   "tillReceipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-efc7-70ce-9884-a31a81f20eee",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000013",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 0,
+      "gross": 120000,
+      "net": 100000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 100000,
+     "nhil": 2500,
+     "getfund": 2500,
+     "covid": 0,
+     "vat": 15000,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 120000,
+    "discountTotal": 0,
+    "gross": 120000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 120000,
+    "paid": 120000,
+    "change": 0,
+    "tenders": [
+     {
+      "kind": "cash",
+      "amount": 120000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "serverReceipt": {
+    "v": 5,
+    "kind": "sale",
+    "paid": 120000,
+    "buyer": null,
+    "gross": 120000,
+    "lines": [
+     {
+      "net": 100000,
+      "name": "Rice",
+      "unit": "each",
+      "gross": 120000,
+      "discount": 0,
+      "taxClass": "standard",
+      "unitPrice": 120000,
+      "quantityThousandths": 1000
+     }
+    ],
+    "total": 120000,
+    "change": 0,
+    "fiscal": null,
+    "footer": "Thank you for shopping with us",
+    "header": {
+     "org": "Sync integration",
+     "tin": null,
+     "branch": "Main",
+     "device": "Sync till",
+     "address": null,
+     "cashier": "Cashier",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "timeZone": "Africa/Accra",
+     "accraTime": "2026-10-15 12:00:00",
+     "vatInvoice": true,
+     "receiptNumber": "BR01-T01-000013"
+    },
+    "saleId": "01a2bd3f-efc7-70ce-9884-a31a81f20eee",
+    "tenders": [
+     {
+      "kind": "cash",
+      "last4": null,
+      "phone": null,
+      "amount": 120000,
+      "reference": null,
+      "approvalCode": null
+     }
+    ],
+    "refundOf": null,
+    "subtotal": 120000,
+    "taxSummary": {
+     "net": 100000,
+     "vat": 15000,
+     "nhil": 2500,
+     "covid": 0,
+     "getfund": 2500,
+     "exemptBase": 0,
+     "zeroRatedBase": 0
+    },
+    "cashRounding": 0,
+    "discountTotal": 0
+   },
+   "journal": [
+    {
+     "account": "cash_drawer",
+     "amount": 120000
+    },
+    {
+     "account": "vat",
+     "amount": -15000
+    },
+    {
+     "account": "nhil",
+     "amount": -2500
+    },
+    {
+     "account": "getfund",
+     "amount": -2500
+    },
+    {
+     "account": "sales",
+     "amount": -100000
+    }
+   ],
+   "fiscal": {
+    "type": "invoice",
+    "buyer": null,
+    "lines": [
+     {
+      "net": 100000,
+      "name": "Rice",
+      "gross": 120000,
+      "taxClass": "standard",
+      "unitPrice": 120000,
+      "quantityThousandths": 1000
+     }
+    ],
+    "seller": {
+     "tin": null,
+     "name": "Sync integration"
+    },
+    "totals": {
+     "net": 100000,
+     "vat": 15000,
+     "nhil": 2500,
+     "covid": 0,
+     "total": 120000,
+     "getfund": 2500
+    },
+    "issuedAt": "2026-10-15T12:00:00.000Z",
+    "invoiceNumber": "BR01-T01-000013",
+    "originalInvoiceNumber": null
+   }
+  },
+  {
+   "name": "two units card",
+   "rounding": "10p",
+   "event": {
+    "v": 7,
+    "type": "sale.recorded",
+    "sale": {
+     "id": "01a2bd3f-f050-7261-81cf-0e41b89b981c",
+     "localId": "01a2bd3f-f050-7261-81cf-0e41b89b981c",
+     "orgId": "019a0000-0000-7000-8000-000000000001",
+     "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "storeId": "019a0000-0000-7000-8000-00000000000d",
+     "branchId": "019a0000-0000-7000-8000-000000000004",
+     "cashierId": "019a0000-0000-7000-8000-000000000005",
+     "sessionId": "01a2bd3f-e800-7e53-8bf4-8d8536676c1b",
+     "appVersion": "1.6.1",
+     "deviceTime": "2026-10-15T12:00:00.000Z",
+     "lines": [
+      {
+       "id": "01a2bd3f-f043-76e7-b2a3-8bc0ab4f03d5",
+       "productId": "019a0000-0000-7000-8000-000000000064",
+       "priceId": "019a0000-0000-7000-8000-0000000000c8",
+       "sku": "GOLDEN-standard",
+       "name": "Rice",
+       "baseUnit": "each",
+       "tax": {
+        "base": 200000,
+        "vat": 30000,
+        "nhil": 5000,
+        "getfund": 5000,
+        "covid": 0,
+        "gross": 240000,
+        "roundingAdjustment": 0,
+        "rule": {
+         "id": "019a0000-0000-7000-8000-00000000012c",
+         "effectiveFrom": "2026-01-01",
+         "vatBps": 1500,
+         "nhilBps": 250,
+         "getfundBps": 250,
+         "covidBps": 0
+        },
+        "on": "2026-10-15",
+        "taxClass": "standard",
+        "priceMode": "inclusive",
+        "registered": true,
+        "quantityThousandths": 2000,
+        "unitPrice": 120000,
+        "discount": 0
+       },
+       "discount": 0,
+       "override": null,
+       "label": null
+      }
+     ],
+     "totals": {
+      "base": 200000,
+      "vat": 30000,
+      "nhil": 5000,
+      "getfund": 5000,
+      "covid": 0,
+      "gross": 240000,
+      "roundingAdjustment": 0
+     },
+     "receiptNumber": "BR01-T01-000014",
+     "receiptOverflow": false,
+     "clockOffsetMs": 0,
+     "cashRounding": 0,
+     "total": 240000,
+     "paid": 240000,
+     "change": 0,
+     "customer": null,
+     "discountApprovalId": null,
+     "tenders": [
+      {
+       "id": "01a2bd3f-f049-717a-987c-bfe20842ef0e",
+       "kind": "card",
+       "amount": 240000,
+       "approvalCode": "GOLD123",
+       "last4": "4242"
+      }
+     ]
+    }
+   },
+   "contentHash": "e7da90b1dfc31034874a345770cbe81944df8b8dff3f2ecc4bd96bcf90ddc097",
+   "tillReceipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-f050-7261-81cf-0e41b89b981c",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000014",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 2000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 0,
+      "gross": 240000,
+      "net": 200000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 200000,
+     "nhil": 5000,
+     "getfund": 5000,
+     "covid": 0,
+     "vat": 30000,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 240000,
+    "discountTotal": 0,
+    "gross": 240000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 240000,
+    "paid": 240000,
+    "change": 0,
+    "tenders": [
+     {
+      "kind": "card",
+      "amount": 240000,
+      "reference": null,
+      "approvalCode": "GOLD123",
+      "last4": "4242",
+      "phone": null
+     }
+    ]
+   },
+   "serverReceipt": {
+    "v": 5,
+    "kind": "sale",
+    "paid": 240000,
+    "buyer": null,
+    "gross": 240000,
+    "lines": [
+     {
+      "net": 200000,
+      "name": "Rice",
+      "unit": "each",
+      "gross": 240000,
+      "discount": 0,
+      "taxClass": "standard",
+      "unitPrice": 120000,
+      "quantityThousandths": 2000
+     }
+    ],
+    "total": 240000,
+    "change": 0,
+    "fiscal": null,
+    "footer": "Thank you for shopping with us",
+    "header": {
+     "org": "Sync integration",
+     "tin": null,
+     "branch": "Main",
+     "device": "Sync till",
+     "address": null,
+     "cashier": "Cashier",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "timeZone": "Africa/Accra",
+     "accraTime": "2026-10-15 12:00:00",
+     "vatInvoice": true,
+     "receiptNumber": "BR01-T01-000014"
+    },
+    "saleId": "01a2bd3f-f050-7261-81cf-0e41b89b981c",
+    "tenders": [
+     {
+      "kind": "card",
+      "last4": "4242",
+      "phone": null,
+      "amount": 240000,
+      "reference": null,
+      "approvalCode": "GOLD123"
+     }
+    ],
+    "refundOf": null,
+    "subtotal": 240000,
+    "taxSummary": {
+     "net": 200000,
+     "vat": 30000,
+     "nhil": 5000,
+     "covid": 0,
+     "getfund": 5000,
+     "exemptBase": 0,
+     "zeroRatedBase": 0
+    },
+    "cashRounding": 0,
+    "discountTotal": 0
+   },
+   "journal": [
+    {
+     "account": "card_clearing",
+     "amount": 240000
+    },
+    {
+     "account": "vat",
+     "amount": -30000
+    },
+    {
+     "account": "nhil",
+     "amount": -5000
+    },
+    {
+     "account": "getfund",
+     "amount": -5000
+    },
+    {
+     "account": "sales",
+     "amount": -200000
+    }
+   ],
+   "fiscal": {
+    "type": "invoice",
+    "buyer": null,
+    "lines": [
+     {
+      "net": 200000,
+      "name": "Rice",
+      "gross": 240000,
+      "taxClass": "standard",
+      "unitPrice": 120000,
+      "quantityThousandths": 2000
+     }
+    ],
+    "seller": {
+     "tin": null,
+     "name": "Sync integration"
+    },
+    "totals": {
+     "net": 200000,
+     "vat": 30000,
+     "nhil": 5000,
+     "covid": 0,
+     "total": 240000,
+     "getfund": 5000
+    },
+    "issuedAt": "2026-10-15T12:00:00.000Z",
+    "invoiceNumber": "BR01-T01-000014",
+    "originalInvoiceNumber": null
+   }
+  },
+  {
+   "name": "card cash change",
+   "rounding": "10p",
+   "event": {
+    "v": 7,
+    "type": "sale.recorded",
+    "sale": {
+     "id": "01a2bd3f-f0c2-77b7-8e51-83307afca99d",
+     "localId": "01a2bd3f-f0c2-77b7-8e51-83307afca99d",
+     "orgId": "019a0000-0000-7000-8000-000000000001",
+     "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "storeId": "019a0000-0000-7000-8000-00000000000d",
+     "branchId": "019a0000-0000-7000-8000-000000000004",
+     "cashierId": "019a0000-0000-7000-8000-000000000005",
+     "sessionId": "01a2bd3f-e800-7e53-8bf4-8d8536676c1b",
+     "appVersion": "1.6.1",
+     "deviceTime": "2026-10-15T12:00:00.000Z",
+     "lines": [
+      {
+       "id": "01a2bd3f-f0ab-7043-a936-9b19e671b7a4",
+       "productId": "019a0000-0000-7000-8000-000000000064",
+       "priceId": "019a0000-0000-7000-8000-0000000000c8",
+       "sku": "GOLDEN-standard",
+       "name": "Rice",
+       "baseUnit": "each",
+       "tax": {
+        "base": 100000,
+        "vat": 15000,
+        "nhil": 2500,
+        "getfund": 2500,
+        "covid": 0,
+        "gross": 120000,
+        "roundingAdjustment": 0,
+        "rule": {
+         "id": "019a0000-0000-7000-8000-00000000012c",
+         "effectiveFrom": "2026-01-01",
+         "vatBps": 1500,
+         "nhilBps": 250,
+         "getfundBps": 250,
+         "covidBps": 0
+        },
+        "on": "2026-10-15",
+        "taxClass": "standard",
+        "priceMode": "inclusive",
+        "registered": true,
+        "quantityThousandths": 1000,
+        "unitPrice": 120000,
+        "discount": 0
+       },
+       "discount": 0,
+       "override": null,
+       "label": null
+      }
+     ],
+     "totals": {
+      "base": 100000,
+      "vat": 15000,
+      "nhil": 2500,
+      "getfund": 2500,
+      "covid": 0,
+      "gross": 120000,
+      "roundingAdjustment": 0
+     },
+     "receiptNumber": "BR01-T01-000015",
+     "receiptOverflow": false,
+     "clockOffsetMs": 0,
+     "cashRounding": 0,
+     "total": 120000,
+     "paid": 150000,
+     "change": 30000,
+     "customer": null,
+     "discountApprovalId": null,
+     "tenders": [
+      {
+       "id": "01a2bd3f-f0b4-7702-a554-2d3051c127b2",
+       "kind": "card",
+       "amount": 100000,
+       "approvalCode": "GOLD123",
+       "last4": "4242"
+      },
+      {
+       "id": "01a2bd3f-f0ba-7779-98bc-f5206f8ddcb3",
+       "kind": "cash",
+       "amount": 50000
+      }
+     ]
+    }
+   },
+   "contentHash": "bf0635e94d6bda9adc8d399a03ed212121c40c90efe43cd5695fdaa25579792e",
+   "tillReceipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-f0c2-77b7-8e51-83307afca99d",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000015",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 0,
+      "gross": 120000,
+      "net": 100000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 100000,
+     "nhil": 2500,
+     "getfund": 2500,
+     "covid": 0,
+     "vat": 15000,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 120000,
+    "discountTotal": 0,
+    "gross": 120000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 120000,
+    "paid": 150000,
+    "change": 30000,
+    "tenders": [
+     {
+      "kind": "card",
+      "amount": 100000,
+      "reference": null,
+      "approvalCode": "GOLD123",
+      "last4": "4242",
+      "phone": null
+     },
+     {
+      "kind": "cash",
+      "amount": 50000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "serverReceipt": {
+    "v": 5,
+    "kind": "sale",
+    "paid": 150000,
+    "buyer": null,
+    "gross": 120000,
+    "lines": [
+     {
+      "net": 100000,
+      "name": "Rice",
+      "unit": "each",
+      "gross": 120000,
+      "discount": 0,
+      "taxClass": "standard",
+      "unitPrice": 120000,
+      "quantityThousandths": 1000
+     }
+    ],
+    "total": 120000,
+    "change": 30000,
+    "fiscal": null,
+    "footer": "Thank you for shopping with us",
+    "header": {
+     "org": "Sync integration",
+     "tin": null,
+     "branch": "Main",
+     "device": "Sync till",
+     "address": null,
+     "cashier": "Cashier",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "timeZone": "Africa/Accra",
+     "accraTime": "2026-10-15 12:00:00",
+     "vatInvoice": true,
+     "receiptNumber": "BR01-T01-000015"
+    },
+    "saleId": "01a2bd3f-f0c2-77b7-8e51-83307afca99d",
+    "tenders": [
+     {
+      "kind": "card",
+      "last4": "4242",
+      "phone": null,
+      "amount": 100000,
+      "reference": null,
+      "approvalCode": "GOLD123"
+     },
+     {
+      "kind": "cash",
+      "last4": null,
+      "phone": null,
+      "amount": 50000,
+      "reference": null,
+      "approvalCode": null
+     }
+    ],
+    "refundOf": null,
+    "subtotal": 120000,
+    "taxSummary": {
+     "net": 100000,
+     "vat": 15000,
+     "nhil": 2500,
+     "covid": 0,
+     "getfund": 2500,
+     "exemptBase": 0,
+     "zeroRatedBase": 0
+    },
+    "cashRounding": 0,
+    "discountTotal": 0
+   },
+   "journal": [
+    {
+     "account": "cash_drawer",
+     "amount": 20000
+    },
+    {
+     "account": "card_clearing",
+     "amount": 100000
+    },
+    {
+     "account": "vat",
+     "amount": -15000
+    },
+    {
+     "account": "nhil",
+     "amount": -2500
+    },
+    {
+     "account": "getfund",
+     "amount": -2500
+    },
+    {
+     "account": "sales",
+     "amount": -100000
+    }
+   ],
+   "fiscal": {
+    "type": "invoice",
+    "buyer": null,
+    "lines": [
+     {
+      "net": 100000,
+      "name": "Rice",
+      "gross": 120000,
+      "taxClass": "standard",
+      "unitPrice": 120000,
+      "quantityThousandths": 1000
+     }
+    ],
+    "seller": {
+     "tin": null,
+     "name": "Sync integration"
+    },
+    "totals": {
+     "net": 100000,
+     "vat": 15000,
+     "nhil": 2500,
+     "covid": 0,
+     "total": 120000,
+     "getfund": 2500
+    },
+    "issuedAt": "2026-10-15T12:00:00.000Z",
+    "invoiceNumber": "BR01-T01-000015",
+    "originalInvoiceNumber": null
+   }
+  },
+  {
+   "name": "mixed discounted",
+   "rounding": "10p",
+   "event": {
+    "v": 7,
+    "type": "sale.recorded",
+    "sale": {
+     "id": "01a2bd3f-f131-776b-9a85-06d418ffdaec",
+     "localId": "01a2bd3f-f131-776b-9a85-06d418ffdaec",
+     "orgId": "019a0000-0000-7000-8000-000000000001",
+     "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "storeId": "019a0000-0000-7000-8000-00000000000d",
+     "branchId": "019a0000-0000-7000-8000-000000000004",
+     "cashierId": "019a0000-0000-7000-8000-000000000005",
+     "sessionId": "01a2bd3f-e800-7e53-8bf4-8d8536676c1b",
+     "appVersion": "1.6.1",
+     "deviceTime": "2026-10-15T12:00:00.000Z",
+     "lines": [
+      {
+       "id": "01a2bd3f-f110-749d-9d0e-3b9e6c920098",
+       "productId": "019a0000-0000-7000-8000-000000000064",
+       "priceId": "019a0000-0000-7000-8000-0000000000c8",
+       "sku": "GOLDEN-standard",
+       "name": "Rice",
+       "baseUnit": "each",
+       "tax": {
+        "base": 80000,
+        "vat": 12000,
+        "nhil": 2000,
+        "getfund": 2000,
+        "covid": 0,
+        "gross": 96000,
+        "roundingAdjustment": 0,
+        "rule": {
+         "id": "019a0000-0000-7000-8000-00000000012c",
+         "effectiveFrom": "2026-01-01",
+         "vatBps": 1500,
+         "nhilBps": 250,
+         "getfundBps": 250,
+         "covidBps": 0
+        },
+        "on": "2026-10-15",
+        "taxClass": "standard",
+        "priceMode": "inclusive",
+        "registered": true,
+        "quantityThousandths": 1000,
+        "unitPrice": 120000,
+        "discount": 24000
+       },
+       "discount": 24000,
+       "override": null,
+       "label": null
+      },
+      {
+       "id": "01a2bd3f-f11c-702b-a3b5-4717c36a03e7",
+       "productId": "019a0000-0000-7000-8000-000000000065",
+       "priceId": "019a0000-0000-7000-8000-0000000000c9",
+       "sku": "GOLDEN-zero",
+       "name": "Zero rated staple",
+       "baseUnit": "each",
+       "tax": {
+        "base": 30000,
+        "vat": 0,
+        "nhil": 0,
+        "getfund": 0,
+        "covid": 0,
+        "gross": 30000,
+        "roundingAdjustment": 0,
+        "rule": {
+         "id": "019a0000-0000-7000-8000-00000000012c",
+         "effectiveFrom": "2026-01-01",
+         "vatBps": 1500,
+         "nhilBps": 250,
+         "getfundBps": 250,
+         "covidBps": 0
+        },
+        "on": "2026-10-15",
+        "taxClass": "zero-rated",
+        "priceMode": "inclusive",
+        "registered": true,
+        "quantityThousandths": 1000,
+        "unitPrice": 30000,
+        "discount": 0
+       },
+       "discount": 0,
+       "override": null,
+       "label": null
+      }
+     ],
+     "totals": {
+      "base": 110000,
+      "vat": 12000,
+      "nhil": 2000,
+      "getfund": 2000,
+      "covid": 0,
+      "gross": 126000,
+      "roundingAdjustment": 0
+     },
+     "receiptNumber": "BR01-T01-000016",
+     "receiptOverflow": false,
+     "clockOffsetMs": 0,
+     "cashRounding": 0,
+     "total": 126000,
+     "paid": 130000,
+     "change": 4000,
+     "customer": null,
+     "discountApprovalId": null,
+     "tenders": [
+      {
+       "id": "01a2bd3f-f127-7049-9933-33f20bb8e08d",
+       "kind": "cash",
+       "amount": 130000
+      }
+     ]
+    }
+   },
+   "contentHash": "5d70a9c0366134e1f0af5a9757343ff299a63bfb54bf39232f0446dedef0b25f",
+   "tillReceipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-f131-776b-9a85-06d418ffdaec",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000016",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 24000,
+      "gross": 96000,
+      "net": 80000,
+      "taxClass": "standard"
+     },
+     {
+      "name": "Zero rated staple",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 30000,
+      "discount": 0,
+      "gross": 30000,
+      "net": 30000,
+      "taxClass": "zero-rated"
+     }
+    ],
+    "taxSummary": {
+     "net": 110000,
+     "nhil": 2000,
+     "getfund": 2000,
+     "covid": 0,
+     "vat": 12000,
+     "zeroRatedBase": 30000,
+     "exemptBase": 0
+    },
+    "subtotal": 150000,
+    "discountTotal": 24000,
+    "gross": 126000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 126000,
+    "paid": 130000,
+    "change": 4000,
+    "tenders": [
+     {
+      "kind": "cash",
+      "amount": 130000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "serverReceipt": {
+    "v": 5,
+    "kind": "sale",
+    "paid": 130000,
+    "buyer": null,
+    "gross": 126000,
+    "lines": [
+     {
+      "net": 80000,
+      "name": "Rice",
+      "unit": "each",
+      "gross": 96000,
+      "discount": 24000,
+      "taxClass": "standard",
+      "unitPrice": 120000,
+      "quantityThousandths": 1000
+     },
+     {
+      "net": 30000,
+      "name": "Zero rated staple",
+      "unit": "each",
+      "gross": 30000,
+      "discount": 0,
+      "taxClass": "zero-rated",
+      "unitPrice": 30000,
+      "quantityThousandths": 1000
+     }
+    ],
+    "total": 126000,
+    "change": 4000,
+    "fiscal": null,
+    "footer": "Thank you for shopping with us",
+    "header": {
+     "org": "Sync integration",
+     "tin": null,
+     "branch": "Main",
+     "device": "Sync till",
+     "address": null,
+     "cashier": "Cashier",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "timeZone": "Africa/Accra",
+     "accraTime": "2026-10-15 12:00:00",
+     "vatInvoice": true,
+     "receiptNumber": "BR01-T01-000016"
+    },
+    "saleId": "01a2bd3f-f131-776b-9a85-06d418ffdaec",
+    "tenders": [
+     {
+      "kind": "cash",
+      "last4": null,
+      "phone": null,
+      "amount": 130000,
+      "reference": null,
+      "approvalCode": null
+     }
+    ],
+    "refundOf": null,
+    "subtotal": 150000,
+    "taxSummary": {
+     "net": 110000,
+     "vat": 12000,
+     "nhil": 2000,
+     "covid": 0,
+     "getfund": 2000,
+     "exemptBase": 0,
+     "zeroRatedBase": 30000
+    },
+    "cashRounding": 0,
+    "discountTotal": 24000
+   },
+   "journal": [
+    {
+     "account": "cash_drawer",
+     "amount": 126000
+    },
+    {
+     "account": "vat",
+     "amount": -12000
+    },
+    {
+     "account": "nhil",
+     "amount": -2000
+    },
+    {
+     "account": "getfund",
+     "amount": -2000
+    },
+    {
+     "account": "sales",
+     "amount": -110000
+    }
+   ],
+   "fiscal": {
+    "type": "invoice",
+    "buyer": null,
+    "lines": [
+     {
+      "net": 80000,
+      "name": "Rice",
+      "gross": 96000,
+      "taxClass": "standard",
+      "unitPrice": 120000,
+      "quantityThousandths": 1000
+     },
+     {
+      "net": 30000,
+      "name": "Zero rated staple",
+      "gross": 30000,
+      "taxClass": "zero-rated",
+      "unitPrice": 30000,
+      "quantityThousandths": 1000
+     }
+    ],
+    "seller": {
+     "tin": null,
+     "name": "Sync integration"
+    },
+    "totals": {
+     "net": 110000,
+     "vat": 12000,
+     "nhil": 2000,
+     "covid": 0,
+     "total": 126000,
+     "getfund": 2000
+    },
+    "issuedAt": "2026-10-15T12:00:00.000Z",
+    "invoiceNumber": "BR01-T01-000016",
+    "originalInvoiceNumber": null
+   }
+  },
+  {
+   "name": "weighed discounted",
+   "rounding": "10p",
+   "event": {
+    "v": 7,
+    "type": "sale.recorded",
+    "sale": {
+     "id": "01a2bd3f-f19d-74d1-b00f-f09c427975da",
+     "localId": "01a2bd3f-f19d-74d1-b00f-f09c427975da",
+     "orgId": "019a0000-0000-7000-8000-000000000001",
+     "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "storeId": "019a0000-0000-7000-8000-00000000000d",
+     "branchId": "019a0000-0000-7000-8000-000000000004",
+     "cashierId": "019a0000-0000-7000-8000-000000000005",
+     "sessionId": "01a2bd3f-e800-7e53-8bf4-8d8536676c1b",
+     "appVersion": "1.6.1",
+     "deviceTime": "2026-10-15T12:00:00.000Z",
+     "lines": [
+      {
+       "id": "01a2bd3f-f17f-7382-9b84-f92e5c52961c",
+       "productId": "019a0000-0000-7000-8000-000000000067",
+       "priceId": "019a0000-0000-7000-8000-0000000000cb",
+       "sku": "GOLDEN-weighed",
+       "name": "Tomatoes",
+       "baseUnit": "kg",
+       "tax": {
+        "base": 135000,
+        "vat": 20250,
+        "nhil": 3375,
+        "getfund": 3375,
+        "covid": 0,
+        "gross": 162000,
+        "roundingAdjustment": 0,
+        "rule": {
+         "id": "019a0000-0000-7000-8000-00000000012c",
+         "effectiveFrom": "2026-01-01",
+         "vatBps": 1500,
+         "nhilBps": 250,
+         "getfundBps": 250,
+         "covidBps": 0
+        },
+        "on": "2026-10-15",
+        "taxClass": "standard",
+        "priceMode": "inclusive",
+        "registered": true,
+        "quantityThousandths": 500,
+        "unitPrice": 360000,
+        "discount": 18000
+       },
+       "discount": 18000,
+       "override": null,
+       "label": null
+      }
+     ],
+     "totals": {
+      "base": 135000,
+      "vat": 20250,
+      "nhil": 3375,
+      "getfund": 3375,
+      "covid": 0,
+      "gross": 162000,
+      "roundingAdjustment": 0
+     },
+     "receiptNumber": "BR01-T01-000017",
+     "receiptOverflow": false,
+     "clockOffsetMs": 0,
+     "cashRounding": 0,
+     "total": 162000,
+     "paid": 162000,
+     "change": 0,
+     "customer": null,
+     "discountApprovalId": null,
+     "tenders": [
+      {
+       "id": "01a2bd3f-f18f-7011-b321-50efc9e2e423",
+       "kind": "card",
+       "amount": 162000,
+       "approvalCode": "GOLD123",
+       "last4": "4242"
+      }
+     ]
+    }
+   },
+   "contentHash": "ffd77d72dc8fcca600450f33fe92a5be968d4280d09d43cc640ddafd2c806080",
+   "tillReceipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-f19d-74d1-b00f-f09c427975da",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000017",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Tomatoes",
+      "quantityThousandths": 500,
+      "unit": "kg",
+      "unitPrice": 360000,
+      "discount": 18000,
+      "gross": 162000,
+      "net": 135000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 135000,
+     "nhil": 3375,
+     "getfund": 3375,
+     "covid": 0,
+     "vat": 20250,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 180000,
+    "discountTotal": 18000,
+    "gross": 162000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 162000,
+    "paid": 162000,
+    "change": 0,
+    "tenders": [
+     {
+      "kind": "card",
+      "amount": 162000,
+      "reference": null,
+      "approvalCode": "GOLD123",
+      "last4": "4242",
+      "phone": null
+     }
+    ]
+   },
+   "serverReceipt": {
+    "v": 5,
+    "kind": "sale",
+    "paid": 162000,
+    "buyer": null,
+    "gross": 162000,
+    "lines": [
+     {
+      "net": 135000,
+      "name": "Tomatoes",
+      "unit": "kg",
+      "gross": 162000,
+      "discount": 18000,
+      "taxClass": "standard",
+      "unitPrice": 360000,
+      "quantityThousandths": 500
+     }
+    ],
+    "total": 162000,
+    "change": 0,
+    "fiscal": null,
+    "footer": "Thank you for shopping with us",
+    "header": {
+     "org": "Sync integration",
+     "tin": null,
+     "branch": "Main",
+     "device": "Sync till",
+     "address": null,
+     "cashier": "Cashier",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "timeZone": "Africa/Accra",
+     "accraTime": "2026-10-15 12:00:00",
+     "vatInvoice": true,
+     "receiptNumber": "BR01-T01-000017"
+    },
+    "saleId": "01a2bd3f-f19d-74d1-b00f-f09c427975da",
+    "tenders": [
+     {
+      "kind": "card",
+      "last4": "4242",
+      "phone": null,
+      "amount": 162000,
+      "reference": null,
+      "approvalCode": "GOLD123"
+     }
+    ],
+    "refundOf": null,
+    "subtotal": 180000,
+    "taxSummary": {
+     "net": 135000,
+     "vat": 20250,
+     "nhil": 3375,
+     "covid": 0,
+     "getfund": 3375,
+     "exemptBase": 0,
+     "zeroRatedBase": 0
+    },
+    "cashRounding": 0,
+    "discountTotal": 18000
+   },
+   "journal": [
+    {
+     "account": "card_clearing",
+     "amount": 162000
+    },
+    {
+     "account": "vat",
+     "amount": -20250
+    },
+    {
+     "account": "nhil",
+     "amount": -3375
+    },
+    {
+     "account": "getfund",
+     "amount": -3375
+    },
+    {
+     "account": "sales",
+     "amount": -135000
+    }
+   ],
+   "fiscal": {
+    "type": "invoice",
+    "buyer": null,
+    "lines": [
+     {
+      "net": 135000,
+      "name": "Tomatoes",
+      "gross": 162000,
+      "taxClass": "standard",
+      "unitPrice": 360000,
+      "quantityThousandths": 500
+     }
+    ],
+    "seller": {
+     "tin": null,
+     "name": "Sync integration"
+    },
+    "totals": {
+     "net": 135000,
+     "vat": 20250,
+     "nhil": 3375,
+     "covid": 0,
+     "total": 162000,
+     "getfund": 3375
+    },
+    "issuedAt": "2026-10-15T12:00:00.000Z",
+    "invoiceNumber": "BR01-T01-000017",
+    "originalInvoiceNumber": null
+   }
+  },
+  {
+   "name": "cash rounding disabled",
+   "rounding": "none",
+   "event": {
+    "v": 7,
+    "type": "sale.recorded",
+    "sale": {
+     "id": "01a2bd3f-f204-7440-8306-7c66d1f3a704",
+     "localId": "01a2bd3f-f204-7440-8306-7c66d1f3a704",
+     "orgId": "019a0000-0000-7000-8000-000000000001",
+     "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "storeId": "019a0000-0000-7000-8000-00000000000d",
+     "branchId": "019a0000-0000-7000-8000-000000000004",
+     "cashierId": "019a0000-0000-7000-8000-000000000005",
+     "sessionId": "01a2bd3f-e800-7e53-8bf4-8d8536676c1b",
+     "appVersion": "1.6.1",
+     "deviceTime": "2026-10-15T12:00:00.000Z",
+     "lines": [
+      {
+       "id": "01a2bd3f-f1f6-7745-b63f-72c91433601a",
+       "productId": "019a0000-0000-7000-8000-000000000069",
+       "priceId": "019a0000-0000-7000-8000-0000000000cd",
+       "sku": "GOLDEN-up",
+       "name": "Rounding up item",
+       "baseUnit": "each",
+       "tax": {
+        "base": 10417,
+        "vat": 1563,
+        "nhil": 260,
+        "getfund": 260,
+        "covid": 0,
+        "gross": 12500,
+        "roundingAdjustment": 0,
+        "rule": {
+         "id": "019a0000-0000-7000-8000-00000000012c",
+         "effectiveFrom": "2026-01-01",
+         "vatBps": 1500,
+         "nhilBps": 250,
+         "getfundBps": 250,
+         "covidBps": 0
+        },
+        "on": "2026-10-15",
+        "taxClass": "standard",
+        "priceMode": "inclusive",
+        "registered": true,
+        "quantityThousandths": 1000,
+        "unitPrice": 12500,
+        "discount": 0
+       },
+       "discount": 0,
+       "override": null,
+       "label": null
+      }
+     ],
+     "totals": {
+      "base": 10417,
+      "vat": 1563,
+      "nhil": 260,
+      "getfund": 260,
+      "covid": 0,
+      "gross": 12500,
+      "roundingAdjustment": 0
+     },
+     "receiptNumber": "BR01-T01-000018",
+     "receiptOverflow": false,
+     "clockOffsetMs": 0,
+     "cashRounding": 0,
+     "total": 12500,
+     "paid": 20000,
+     "change": 7500,
+     "customer": null,
+     "discountApprovalId": null,
+     "tenders": [
+      {
+       "id": "01a2bd3f-f1fd-75a5-b9a0-58608393b2ba",
+       "kind": "cash",
+       "amount": 20000
+      }
+     ]
+    }
+   },
+   "contentHash": "2e5a0ccb72aa90aa688d0107f5c9d542620d58cf351e1c1c44b5032735c4df2d",
+   "tillReceipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-f204-7440-8306-7c66d1f3a704",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000018",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rounding up item",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 12500,
+      "discount": 0,
+      "gross": 12500,
+      "net": 10417,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 10417,
+     "nhil": 260,
+     "getfund": 260,
+     "covid": 0,
+     "vat": 1563,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 12500,
+    "discountTotal": 0,
+    "gross": 12500,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 12500,
+    "paid": 20000,
+    "change": 7500,
+    "tenders": [
+     {
+      "kind": "cash",
+      "amount": 20000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "serverReceipt": {
+    "v": 5,
+    "kind": "sale",
+    "paid": 20000,
+    "buyer": null,
+    "gross": 12500,
+    "lines": [
+     {
+      "net": 10417,
+      "name": "Rounding up item",
+      "unit": "each",
+      "gross": 12500,
+      "discount": 0,
+      "taxClass": "standard",
+      "unitPrice": 12500,
+      "quantityThousandths": 1000
+     }
+    ],
+    "total": 12500,
+    "change": 7500,
+    "fiscal": null,
+    "footer": "Thank you for shopping with us",
+    "header": {
+     "org": "Sync integration",
+     "tin": null,
+     "branch": "Main",
+     "device": "Sync till",
+     "address": null,
+     "cashier": "Cashier",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "timeZone": "Africa/Accra",
+     "accraTime": "2026-10-15 12:00:00",
+     "vatInvoice": true,
+     "receiptNumber": "BR01-T01-000018"
+    },
+    "saleId": "01a2bd3f-f204-7440-8306-7c66d1f3a704",
+    "tenders": [
+     {
+      "kind": "cash",
+      "last4": null,
+      "phone": null,
+      "amount": 20000,
+      "reference": null,
+      "approvalCode": null
+     }
+    ],
+    "refundOf": null,
+    "subtotal": 12500,
+    "taxSummary": {
+     "net": 10417,
+     "vat": 1563,
+     "nhil": 260,
+     "covid": 0,
+     "getfund": 260,
+     "exemptBase": 0,
+     "zeroRatedBase": 0
+    },
+    "cashRounding": 0,
+    "discountTotal": 0
+   },
+   "journal": [
+    {
+     "account": "cash_drawer",
+     "amount": 12500
+    },
+    {
+     "account": "vat",
+     "amount": -1563
+    },
+    {
+     "account": "nhil",
+     "amount": -260
+    },
+    {
+     "account": "getfund",
+     "amount": -260
+    },
+    {
+     "account": "sales",
+     "amount": -10417
+    }
+   ],
+   "fiscal": {
+    "type": "invoice",
+    "buyer": null,
+    "lines": [
+     {
+      "net": 10417,
+      "name": "Rounding up item",
+      "gross": 12500,
+      "taxClass": "standard",
+      "unitPrice": 12500,
+      "quantityThousandths": 1000
+     }
+    ],
+    "seller": {
+     "tin": null,
+     "name": "Sync integration"
+    },
+    "totals": {
+     "net": 10417,
+     "vat": 1563,
+     "nhil": 260,
+     "covid": 0,
+     "total": 12500,
+     "getfund": 260
+    },
+    "issuedAt": "2026-10-15T12:00:00.000Z",
+    "invoiceNumber": "BR01-T01-000018",
+    "originalInvoiceNumber": null
+   }
+  },
+  {
+   "name": "zero and exempt MoMo",
+   "rounding": "10p",
+   "event": {
+    "v": 7,
+    "type": "sale.recorded",
+    "sale": {
+     "id": "01a2bd3f-f26d-72e3-9581-c8c3c61b8c22",
+     "localId": "01a2bd3f-f26d-72e3-9581-c8c3c61b8c22",
+     "orgId": "019a0000-0000-7000-8000-000000000001",
+     "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "storeId": "019a0000-0000-7000-8000-00000000000d",
+     "branchId": "019a0000-0000-7000-8000-000000000004",
+     "cashierId": "019a0000-0000-7000-8000-000000000005",
+     "sessionId": "01a2bd3f-e800-7e53-8bf4-8d8536676c1b",
+     "appVersion": "1.6.1",
+     "deviceTime": "2026-10-15T12:00:00.000Z",
+     "lines": [
+      {
+       "id": "01a2bd3f-f251-71f2-a097-289de5571511",
+       "productId": "019a0000-0000-7000-8000-000000000065",
+       "priceId": "019a0000-0000-7000-8000-0000000000c9",
+       "sku": "GOLDEN-zero",
+       "name": "Zero rated staple",
+       "baseUnit": "each",
+       "tax": {
+        "base": 60000,
+        "vat": 0,
+        "nhil": 0,
+        "getfund": 0,
+        "covid": 0,
+        "gross": 60000,
+        "roundingAdjustment": 0,
+        "rule": {
+         "id": "019a0000-0000-7000-8000-00000000012c",
+         "effectiveFrom": "2026-01-01",
+         "vatBps": 1500,
+         "nhilBps": 250,
+         "getfundBps": 250,
+         "covidBps": 0
+        },
+        "on": "2026-10-15",
+        "taxClass": "zero-rated",
+        "priceMode": "inclusive",
+        "registered": true,
+        "quantityThousandths": 2000,
+        "unitPrice": 30000,
+        "discount": 0
+       },
+       "discount": 0,
+       "override": null,
+       "label": null
+      },
+      {
+       "id": "01a2bd3f-f258-73a7-90cc-54785fe8bb02",
+       "productId": "019a0000-0000-7000-8000-000000000066",
+       "priceId": "019a0000-0000-7000-8000-0000000000ca",
+       "sku": "GOLDEN-exempt",
+       "name": "Exempt staple",
+       "baseUnit": "each",
+       "tax": {
+        "base": 50000,
+        "vat": 0,
+        "nhil": 0,
+        "getfund": 0,
+        "covid": 0,
+        "gross": 50000,
+        "roundingAdjustment": 0,
+        "rule": {
+         "id": "019a0000-0000-7000-8000-00000000012c",
+         "effectiveFrom": "2026-01-01",
+         "vatBps": 1500,
+         "nhilBps": 250,
+         "getfundBps": 250,
+         "covidBps": 0
+        },
+        "on": "2026-10-15",
+        "taxClass": "exempt",
+        "priceMode": "inclusive",
+        "registered": true,
+        "quantityThousandths": 1000,
+        "unitPrice": 50000,
+        "discount": 0
+       },
+       "discount": 0,
+       "override": null,
+       "label": null
+      }
+     ],
+     "totals": {
+      "base": 110000,
+      "vat": 0,
+      "nhil": 0,
+      "getfund": 0,
+      "covid": 0,
+      "gross": 110000,
+      "roundingAdjustment": 0
+     },
+     "receiptNumber": "BR01-T01-000019",
+     "receiptOverflow": false,
+     "clockOffsetMs": 0,
+     "cashRounding": 0,
+     "total": 110000,
+     "paid": 110000,
+     "change": 0,
+     "customer": null,
+     "discountApprovalId": null,
+     "tenders": [
+      {
+       "id": "01a2bd3f-f265-739e-a3c3-5d452e6b8551",
+       "kind": "momo",
+       "amount": 110000,
+       "reference": "01a2bd3f-f25d-7503-ba1c-97717d907703",
+       "network": "mtn"
+      }
+     ]
+    }
+   },
+   "contentHash": "58bb4ec573f5e2f184887584a089955e3fa100f039e6948e89cb273a25f27ded",
+   "tillReceipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-f26d-72e3-9581-c8c3c61b8c22",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000019",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Zero rated staple",
+      "quantityThousandths": 2000,
+      "unit": "each",
+      "unitPrice": 30000,
+      "discount": 0,
+      "gross": 60000,
+      "net": 60000,
+      "taxClass": "zero-rated"
+     },
+     {
+      "name": "Exempt staple",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 50000,
+      "discount": 0,
+      "gross": 50000,
+      "net": 50000,
+      "taxClass": "exempt"
+     }
+    ],
+    "taxSummary": {
+     "net": 110000,
+     "nhil": 0,
+     "getfund": 0,
+     "covid": 0,
+     "vat": 0,
+     "zeroRatedBase": 60000,
+     "exemptBase": 50000
+    },
+    "subtotal": 110000,
+    "discountTotal": 0,
+    "gross": 110000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 110000,
+    "paid": 110000,
+    "change": 0,
+    "tenders": [
+     {
+      "kind": "momo",
+      "amount": 110000,
+      "reference": "01a2bd3f-f25d-7503-ba1c-97717d907703",
+      "approvalCode": null,
+      "last4": null,
+      "phone": "******4567"
+     }
+    ]
+   },
+   "serverReceipt": {
+    "v": 5,
+    "kind": "sale",
+    "paid": 110000,
+    "buyer": null,
+    "gross": 110000,
+    "lines": [
+     {
+      "net": 60000,
+      "name": "Zero rated staple",
+      "unit": "each",
+      "gross": 60000,
+      "discount": 0,
+      "taxClass": "zero-rated",
+      "unitPrice": 30000,
+      "quantityThousandths": 2000
+     },
+     {
+      "net": 50000,
+      "name": "Exempt staple",
+      "unit": "each",
+      "gross": 50000,
+      "discount": 0,
+      "taxClass": "exempt",
+      "unitPrice": 50000,
+      "quantityThousandths": 1000
+     }
+    ],
+    "total": 110000,
+    "change": 0,
+    "fiscal": null,
+    "footer": "Thank you for shopping with us",
+    "header": {
+     "org": "Sync integration",
+     "tin": null,
+     "branch": "Main",
+     "device": "Sync till",
+     "address": null,
+     "cashier": "Cashier",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "timeZone": "Africa/Accra",
+     "accraTime": "2026-10-15 12:00:00",
+     "vatInvoice": true,
+     "receiptNumber": "BR01-T01-000019"
+    },
+    "saleId": "01a2bd3f-f26d-72e3-9581-c8c3c61b8c22",
+    "tenders": [
+     {
+      "kind": "momo",
+      "last4": null,
+      "phone": "******4567",
+      "amount": 110000,
+      "reference": "01a2bd3f-f25d-7503-ba1c-97717d907703",
+      "approvalCode": null
+     }
+    ],
+    "refundOf": null,
+    "subtotal": 110000,
+    "taxSummary": {
+     "net": 110000,
+     "vat": 0,
+     "nhil": 0,
+     "covid": 0,
+     "getfund": 0,
+     "exemptBase": 50000,
+     "zeroRatedBase": 60000
+    },
+    "cashRounding": 0,
+    "discountTotal": 0
+   },
+   "journal": [
+    {
+     "account": "momo_clearing",
+     "amount": 110000
+    },
+    {
+     "account": "sales",
+     "amount": -110000
+    }
+   ],
+   "fiscal": {
+    "type": "invoice",
+    "buyer": null,
+    "lines": [
+     {
+      "net": 60000,
+      "name": "Zero rated staple",
+      "gross": 60000,
+      "taxClass": "zero-rated",
+      "unitPrice": 30000,
+      "quantityThousandths": 2000
+     },
+     {
+      "net": 50000,
+      "name": "Exempt staple",
+      "gross": 50000,
+      "taxClass": "exempt",
+      "unitPrice": 50000,
+      "quantityThousandths": 1000
+     }
+    ],
+    "seller": {
+     "tin": null,
+     "name": "Sync integration"
+    },
+    "totals": {
+     "net": 110000,
+     "vat": 0,
+     "nhil": 0,
+     "covid": 0,
+     "total": 110000,
+     "getfund": 0
+    },
+    "issuedAt": "2026-10-15T12:00:00.000Z",
+    "invoiceNumber": "BR01-T01-000019",
+    "originalInvoiceNumber": null
+   }
+  },
+  {
+   "name": "fully discounted sale",
+   "rounding": "10p",
+   "event": {
+    "v": 7,
+    "type": "sale.recorded",
+    "sale": {
+     "id": "01a2bd3f-f2ce-702d-873a-3a79ceb4fb4e",
+     "localId": "01a2bd3f-f2ce-702d-873a-3a79ceb4fb4e",
+     "orgId": "019a0000-0000-7000-8000-000000000001",
+     "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "storeId": "019a0000-0000-7000-8000-00000000000d",
+     "branchId": "019a0000-0000-7000-8000-000000000004",
+     "cashierId": "019a0000-0000-7000-8000-000000000005",
+     "sessionId": "01a2bd3f-e800-7e53-8bf4-8d8536676c1b",
+     "appVersion": "1.6.1",
+     "deviceTime": "2026-10-15T12:00:00.000Z",
+     "lines": [
+      {
+       "id": "01a2bd3f-f2b6-74ac-a387-3121f5e108d2",
+       "productId": "019a0000-0000-7000-8000-000000000064",
+       "priceId": "019a0000-0000-7000-8000-0000000000c8",
+       "sku": "GOLDEN-standard",
+       "name": "Rice",
+       "baseUnit": "each",
+       "tax": {
+        "base": 0,
+        "vat": 0,
+        "nhil": 0,
+        "getfund": 0,
+        "covid": 0,
+        "gross": 0,
+        "roundingAdjustment": 0,
+        "rule": {
+         "id": "019a0000-0000-7000-8000-00000000012c",
+         "effectiveFrom": "2026-01-01",
+         "vatBps": 1500,
+         "nhilBps": 250,
+         "getfundBps": 250,
+         "covidBps": 0
+        },
+        "on": "2026-10-15",
+        "taxClass": "standard",
+        "priceMode": "inclusive",
+        "registered": true,
+        "quantityThousandths": 1000,
+        "unitPrice": 120000,
+        "discount": 120000
+       },
+       "discount": 120000,
+       "override": null,
+       "label": null
+      }
+     ],
+     "totals": {
+      "base": 0,
+      "vat": 0,
+      "nhil": 0,
+      "getfund": 0,
+      "covid": 0,
+      "gross": 0,
+      "roundingAdjustment": 0
+     },
+     "receiptNumber": "BR01-T01-000020",
+     "receiptOverflow": false,
+     "clockOffsetMs": 0,
+     "cashRounding": 0,
+     "total": 0,
+     "paid": 0,
+     "change": 0,
+     "customer": null,
+     "discountApprovalId": null,
+     "tenders": [
+      {
+       "id": "01a2bd3f-f2c5-77e9-9094-c2707181a10b",
+       "kind": "cash",
+       "amount": 0
+      }
+     ]
+    }
+   },
+   "contentHash": "a390b7bac227ecd227e6c0b77db3359217e26c8954cd457bc0d7f277e0b800b6",
+   "tillReceipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-f2ce-702d-873a-3a79ceb4fb4e",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000020",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 120000,
+      "gross": 0,
+      "net": 0,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 0,
+     "nhil": 0,
+     "getfund": 0,
+     "covid": 0,
+     "vat": 0,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 120000,
+    "discountTotal": 120000,
+    "gross": 0,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 0,
+    "paid": 0,
+    "change": 0,
+    "tenders": [
+     {
+      "kind": "cash",
+      "amount": 0,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "serverReceipt": null,
+   "journal": [],
+   "fiscal": null
+  }
+ ],
+ "till": {
+  "state": {
+   "id": "01a2bd3f-e994-7134-a087-62966d6f3e94",
+   "orgId": "019a0000-0000-7000-8000-000000000001",
+   "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+   "lastOutboxSeq": 20,
+   "receiptLastUsed": 20,
+   "receiptOverflowCounter": 0,
+   "branchCode": "BR01",
+   "deviceCode": "T01",
+   "clockOffsetMs": 0,
+   "receiptBlocks": [
+    {
+     "start": 1,
+     "end": 1000
+    },
+    {
+     "start": 1001,
+     "end": 2000
+    }
+   ],
+   "pullInitialized": true,
+   "pullCursor": "20",
+   "referenceVersion": 6,
+   "auditUploadedSeq": 0,
+   "auditBlockedCode": null,
+   "auditBlockedReason": null
+  },
+  "openRevision": 1,
+  "auditHead": "0ec6bb77fdd96facef2022469fa0a354a93644a3741ad087355c3050baabc0ba",
+  "auditCount": 120
+ },
+ "audit": {
+  "head": "de444406d0843a74f47a2bfdc927fd9d0dac734732437eba8abd173222b13041",
+  "count": 70,
+  "sample": [
+   {
+    "id": "01a2bd3f-f295-7419-b32a-89073b42cbce",
+    "orgId": "019a0000-0000-7000-8000-000000000001",
+    "createdAt": "2026-12-28T15:23:34.421Z",
+    "updatedAt": "2026-12-28T15:23:34.421Z",
+    "command": "sale.accept",
+    "role": "admin",
+    "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+    "branchId": "019a0000-0000-7000-8000-000000000004",
+    "entity": "sale",
+    "entityId": "01a2bd3f-f26d-72e3-9581-c8c3c61b8c22",
+    "before": null,
+    "after": null,
+    "reason": null,
+    "approverId": null,
+    "deviceTime": "2026-10-15T12:00:00.000Z",
+    "chainSeq": 68,
+    "prevHash": "e58de62b4244bf89fbb3c87e85d1567967ee6fc6becaa9612a4a7158ebcf466f",
+    "hash": "a1e377d9b101c8d0c995d52816a9fd19cb2b1f50152ac097e07becef68613f01",
+    "actorId": "019a0000-0000-7000-8000-000000000005",
+    "appVersion": "1.6.1",
+    "payload": {
+     "localId": "01a2bd3f-f26d-72e3-9581-c8c3c61b8c22",
+     "customerId": null,
+     "occurredAt": "2026-10-15T12:00:00.000Z",
+     "fiscalDocId": "01a2bd3f-f286-74af-9084-31dba93044c3",
+     "customerCreated": false
+    }
+   },
+   {
+    "id": "01a2bd3f-f29d-7133-81a5-ea71048eedc6",
+    "orgId": "019a0000-0000-7000-8000-000000000001",
+    "createdAt": "2026-12-28T15:23:34.429Z",
+    "updatedAt": "2026-12-28T15:23:34.429Z",
+    "command": "sale.assign-sequence",
+    "role": "admin",
+    "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+    "branchId": "019a0000-0000-7000-8000-000000000004",
+    "entity": "sale",
+    "entityId": "01a2bd3f-f26d-72e3-9581-c8c3c61b8c22",
+    "before": null,
+    "after": null,
+    "reason": null,
+    "approverId": null,
+    "deviceTime": "2026-10-15T12:00:00.000Z",
+    "chainSeq": 69,
+    "prevHash": "a1e377d9b101c8d0c995d52816a9fd19cb2b1f50152ac097e07becef68613f01",
+    "hash": "1bc45406a6bfd63e6aebfe9a80ae2eb231f78bc852130184c10e19b433bd145f",
+    "actorId": "019a0000-0000-7000-8000-000000000005",
+    "appVersion": "1.6.1",
+    "payload": {
+     "localId": "01a2bd3f-f26d-72e3-9581-c8c3c61b8c22",
+     "storeId": "019a0000-0000-7000-8000-00000000000d",
+     "sequence": "19"
+    }
+   },
+   {
+    "id": "01a2bd3f-f2a3-76ae-854e-d75abe31a05a",
+    "orgId": "019a0000-0000-7000-8000-000000000001",
+    "createdAt": "2026-12-28T15:23:34.435Z",
+    "updatedAt": "2026-12-28T15:23:34.435Z",
+    "command": "device.receipts.issue",
+    "role": null,
+    "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+    "branchId": "019a0000-0000-7000-8000-000000000004",
+    "entity": null,
+    "entityId": null,
+    "before": null,
+    "after": null,
+    "reason": null,
+    "approverId": null,
+    "deviceTime": null,
+    "chainSeq": 70,
+    "prevHash": "1bc45406a6bfd63e6aebfe9a80ae2eb231f78bc852130184c10e19b433bd145f",
+    "hash": "de444406d0843a74f47a2bfdc927fd9d0dac734732437eba8abd173222b13041",
+    "actorId": null,
+    "appVersion": "1.6.1",
+    "payload": {
+     "blocks": [
+      {
+       "end": 1000,
+       "start": 1
+      },
+      {
+       "end": 2000,
+       "start": 1001
+      }
+     ],
+     "branchCode": "BR01",
+     "deviceCode": "T01"
+    }
+   }
+  ]
+ }
+}

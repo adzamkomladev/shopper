@@ -2,7 +2,7 @@
 
 ## Setup
 
-Node 24.21.0 and pnpm 12.9.1 are pinned through Vite+ (`vp`). Bun is needed for the box, and Docker
+Node 24.21.0 and pnpm 12.10.0 are pinned through Vite+ (`vp`). Bun is needed for the box, and Docker
 for dev services.
 
 ```sh

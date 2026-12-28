@@ -1,0 +1,91 @@
+name: v2
+on:
+  push:
+    branches: [main]
+    paths: [v2/**, .github/workflows/v2.yml]
+  pull_request:
+    paths: [v2/**, .github/workflows/v2.yml]
+permissions:
+  contents: read
+concurrency:
+  group: v2-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: v2
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { global-json-file: v2/global.json }
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile && bun run check && bun run build
+        working-directory: v2/src/Shopper.Web
+      - run: dotnet tool restore && dotnet csharpier check .
+      - run: docker compose -f compose.test.yaml up -d --wait
+      # CushtyUI draws the till's window with OpenGL ES, in software here.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libegl1 libgles2 libgl1-mesa-dri
+      - run: dotnet run -c Release --project tests/Shopper.Tests
+
+  # The files a shop installs, tested as they are: T01, T05 and T21.
+  published:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { global-json-file: v2/global.json }
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile && bun run build
+        working-directory: v2/src/Shopper.Web
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang zlib1g-dev libegl1 libgles2 libgl1-mesa-dri
+      - run: dotnet publish src/Shopper.Api -c Release -r linux-x64 -o out/box
+      - run: dotnet publish src/Shopper.Desktop -c Release -r linux-x64 -o out/till
+      - run: docker compose -f compose.test.yaml up -d --wait
+      - run: |
+          dotnet build tests/Shopper.Tests -c Release
+          for suite in PublishedTillTests OneProcessTests DoorTests; do
+            dotnet run -c Release --no-build --project tests/Shopper.Tests -- -class "*$suite"
+          done
+        env:
+          SHOPPER_BOX: ${{ github.workspace }}/v2/out/box/shopper
+          SHOPPER_TILL: ${{ github.workspace }}/v2/out/till/shopper-till
+      - run: rm -f out/*/*.dbg out/*/*.pdb
+      - uses: actions/upload-artifact@v4
+        with: { name: shopper-till-linux-x64, path: v2/out/till }
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { global-json-file: v2/global.json }
+      - run: dotnet publish src/Shopper.Desktop -c Release -r win-x64 -o out/till
+      # The published file, started with an empty profile: it draws its first screen, and CushtyUI finds nothing wrong on it.
+      - run: |
+          Set-Content first.txt 'wait "Set up this till" button 20', 'check', 'shot out/first.png'
+          $till = Start-Process out/till/shopper-till.exe -ArgumentList '--headless', 'first.txt' -Wait -PassThru -NoNewWindow
+          if ($till.ExitCode -ne 0) { exit $till.ExitCode }
+        env:
+          SHOPPER_TILL_HOME: ${{ runner.temp }}\till
+      - run: Remove-Item out/till/*.pdb
+      - uses: actions/upload-artifact@v4
+        with: { name: shopper-till-win-x64, path: v2/out/till }
+      - uses: actions/upload-artifact@v4
+        with: { name: windows-first-screen, path: v2/out/first.png }
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t shopper-box .

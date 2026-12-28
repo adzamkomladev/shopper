@@ -13,6 +13,9 @@ namespace Shopper.Desktop.Selling;
 /// <summary>Whose basket it is, and paying with what the shop keeps for them.</summary>
 public sealed partial class Counter
 {
+    /// <summary>A little less than the hour the server keeps what it set aside.</summary>
+    private static readonly TimeSpan HoldAge = TimeSpan.FromMinutes(55);
+
     /// <summary>Puts a customer on the sale, before or after the first scan. Null takes them off.</summary>
     public Task<BasketView> AttachAsync(Cashier cashier, Guid? customerId)
     {
@@ -67,28 +70,57 @@ public sealed partial class Counter
         var meant = Settlement.Meant(amount, left);
         if (onAccount && (meant <= 0 || meant > left))
             throw new RuleException("TENDER_OVERPAID", $"Enter an amount up to {Money.Format(left)}.");
-        var body = new HoldBody(
-            id,
-            register.OrgId,
-            cashier.Session.Id,
-            customer.Id,
-            kind,
-            onAccount ? meant : null,
-            onAccount ? null : points
-        );
         try
         {
-            var hold = await OnlineAsync(() => client.HoldAsync(new(Guid.CreateVersion7(), cashier.Session.Token, body), ct));
+            var hold = await HoldAsync(cashier, id, customer.Id, kind, meant, points, ct);
             var tender = onAccount
                 ? new SaleTender(id, kind, meant)
                 : new SaleTender(id, kind, hold.Hold.Value ?? 0, Points: points);
-            return await PayAsync(cashier, basket.Revision, tender);
+            return await PayAsync(cashier, basket, tender);
         }
         catch
         {
             // Also after a lost answer: the server may have set it aside without this till hearing so.
             await ReleaseAsync(cashier, id);
             throw;
+        }
+    }
+
+    private Task<HoldReply> HoldAsync(
+        Cashier cashier,
+        Guid id,
+        Guid customerId,
+        string kind,
+        long amount,
+        long points,
+        CancellationToken ct
+    )
+    {
+        var onAccount = kind == TenderKinds.Credit;
+        var body = new HoldBody(
+            id,
+            register.OrgId,
+            cashier.Session.Id,
+            customerId,
+            kind,
+            onAccount ? amount : null,
+            onAccount ? null : (int)points
+        );
+        return OnlineAsync(() => client.HoldAsync(new(Guid.CreateVersion7(), cashier.Session.Token, body), ct));
+    }
+
+    /// <summary>
+    /// After an hour the server may give what it set aside to another till, so a basket that stood that long asks for it
+    /// again, under the same id.
+    /// </summary>
+    private async Task RenewHoldsAsync(Cashier cashier, BasketView basket, DateTimeOffset now)
+    {
+        if (basket.Customer is not { } customer)
+            return;
+        foreach (var old in basket.Payments.Where(p => p.OnAccount && now - p.At > HoldAge))
+        {
+            var (id, kind, amount, points) = (old.Tender.Id, old.Tender.Kind, old.Tender.Amount, old.Tender.Points ?? 0);
+            await HoldAsync(cashier, id, customer.Id, kind, amount, points, CancellationToken.None);
         }
     }
 

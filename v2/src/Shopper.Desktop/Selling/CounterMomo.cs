@@ -22,7 +22,7 @@ public sealed partial class Counter
     /// </summary>
     public async Task<BasketView> AskMomoAsync(
         Cashier cashier,
-        int revision,
+        BasketView shown,
         long amount,
         string typedPhone,
         string network,
@@ -41,7 +41,7 @@ public sealed partial class Counter
         var (request, again) = await commands.RunAsync("till.draft.payment", cashier.Actor(device), db =>
         {
             shifts.RequireOpen(db);
-            var basket = RequireOpen(db, cashier, revision);
+            var basket = RequireOpen(db, cashier, shown);
             var fingerprint = CanonicalJson.Sha256(phone);
             var waiting = basket.Payments.FirstOrDefault(p => p.Waiting);
             var asked = new MomoRequest(amount, phone, network, Guid.CreateVersion7());
@@ -98,14 +98,14 @@ public sealed partial class Counter
         store.ReadAsync(db => MomoRows.Free(db, register, cashier.UserId));
 
     /// <summary>Puts a payment that came in for no sale onto this one.</summary>
-    public Task<BasketView> UseMomoAsync(Cashier cashier, int revision, string reference)
+    public Task<BasketView> UseMomoAsync(Cashier cashier, BasketView shown, string reference)
     {
         var (device, server) = clock.Read();
         var at = cashier.Require(Permissions.Sell, server);
         return commands.RunAsync("till.draft.payment", cashier.Actor(device), db =>
         {
             shifts.RequireOpen(db);
-            var basket = RequireOpen(db, cashier, revision);
+            var basket = RequireOpen(db, cashier, shown);
             var free = MomoRows.Free(db, register, cashier.UserId).Find(p => p.Reference == reference)
                 ?? throw new RuleException("PAYMENT_INVALID", "That MoMo payment is not free to use.");
             var tender = Momo(db, basket, free.Amount, reference, free.Network, at);

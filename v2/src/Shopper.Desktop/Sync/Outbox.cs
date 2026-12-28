@@ -91,7 +91,7 @@ internal sealed class Outbox(RegisterFile register, LocalStore store, LocalComma
 
     /// <summary>
     /// A server restored from an older backup holds fewer of this till's sales than it acknowledged. It cannot say which,
-    /// so all of them go up again unchanged and it keeps one of each.
+    /// so all of them go up again unchanged and it keeps one of each. So do the refunds, customers and payments it took.
     /// </summary>
     public async Task ReplayAsync(long held)
     {
@@ -126,6 +126,14 @@ internal sealed class Outbox(RegisterFile register, LocalStore store, LocalComma
                     """
                 );
             }
+            // shortcut: found by the count of sales alone; have the box count these too when a shop restores between two sales.
+            foreach (var table in (LocalName[])[new("customer_upload"), new("account_payment"), new("refund")])
+                db.Execute(
+                    $"""
+                    UPDATE {table} SET accepted_at = NULL, attempts = 0, next_attempt_at = NULL
+                    WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId} AND accepted_at IS NOT NULL
+                    """
+                );
             return (0, new LocalAudit(new JsonObject { ["held"] = held, ["replayed"] = sales.Count }));
         });
     }

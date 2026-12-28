@@ -87,6 +87,23 @@ public sealed class Database : IAsyncDisposable
         await AdminAsync($"DROP DATABASE IF EXISTS {Name} WITH (FORCE)");
     }
 
+    /// <summary>Everything as it is now, to be put back with <see cref="RestoreAsync"/>. Nothing else may be using it.</summary>
+    public Task BackUpAsync() => CopyAsync(Name, $"{Name}_backup");
+
+    public async Task RestoreAsync()
+    {
+        await AdminAsync($"DROP DATABASE {Name} WITH (FORCE)");
+        await CopyAsync($"{Name}_backup", Name);
+        await AdminAsync($"DROP DATABASE {Name}_backup");
+    }
+
+    private async Task CopyAsync(string from, string to)
+    {
+        Source.Clear();
+        await AdminAsync($"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '{from}'");
+        await AdminAsync($"CREATE DATABASE {to} TEMPLATE {from}");
+    }
+
     /// <summary>An empty database, for the first start of a new shop.</summary>
     public static async Task<Database> EmptyAsync()
     {

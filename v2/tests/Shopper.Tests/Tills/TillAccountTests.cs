@@ -18,7 +18,7 @@ public sealed class TillAccountTests
         await using var box = await Box.StartAsync(database);
         await using var till = await TestTill.EnrolAsync(box, database, shop);
         var efua = await till.ReadyAsync();
-        var esi = Assert.Single(await till.Till.Customers.FindAsync("0244111222"));
+        var esi = Assert.Single(await till.Till.Customers.FindAsync(efua, "0244111222"));
         var basket = await till.Counter.ScanAsync(efua, Milo);
         Assert.Equal("CUSTOMER_UNKNOWN", await RefusedAsync(() => PayCreditAsync(basket, 400_000)));
         basket = await till.Counter.AttachAsync(efua, esi.Id);
@@ -35,7 +35,7 @@ public sealed class TillAccountTests
         part = await PayCreditAsync(without, 400_000);
         Assert.Equal("TENDER_ACTIVE", await RefusedAsync(() => till.Counter.AttachAsync(efua, null)));
         Assert.Equal("TENDER_ACTIVE", await RefusedAsync(() => till.Counter.HoldAsync(efua, null)));
-        Assert.NotNull((await till.Counter.PayAsync(efua, part.Basket.Revision, TestTill.Cash(289_000))).Receipt);
+        Assert.NotNull((await till.Counter.PayAsync(efua, part.Basket, TestTill.Cash(289_000))).Receipt);
         await till.Till.SyncOnceAsync();
 
         Assert.Equal("400000", await database.OneAsync($"SELECT sum(amount) FROM credit_entry WHERE customer_id = '{esi.Id}'"));
@@ -63,12 +63,12 @@ public sealed class TillAccountTests
         await using var box = await Box.StartAsync(database);
         await using var till = await TestTill.EnrolAsync(box, database, shop);
         var efua = await till.ReadyAsync();
-        var kofi = Assert.Single(await till.Till.Customers.FindAsync("kofi"));
+        var kofi = Assert.Single(await till.Till.Customers.FindAsync(efua, "kofi"));
         await till.Counter.AttachAsync(efua, kofi.Id);
         var basket = await till.Counter.ScanAsync(efua, Milo);
         Assert.Equal("POINTS_SHORT", await RefusedAsync(() => PayPointsAsync(basket, 10)));
         basket = await till.Counter.SetQuantityAsync(efua, basket.Quote.Lines[0].Draft.Id, 20_000);
-        await till.Counter.PayAsync(efua, basket.Revision, TestTill.Cash(14_000_000));
+        await till.Counter.PayAsync(efua, basket, TestTill.Cash(14_000_000));
         await till.Till.SyncOnceAsync();
         var earned = (await till.Counter.AccountAsync(efua, kofi.Id)).Points;
         Assert.True(earned > 50, $"{earned} points");
@@ -77,7 +77,7 @@ public sealed class TillAccountTests
         basket = await till.Counter.ScanAsync(efua, Milo);
         var part = await PayPointsAsync(basket, 50);
         Assert.Equal((5_000, 50L), (part.Basket.Tenders.Single().Amount, part.Basket.Tenders.Single().Points!.Value));
-        Assert.NotNull((await till.Counter.PayAsync(efua, part.Basket.Revision, TestTill.Cash(684_000))).Receipt);
+        Assert.NotNull((await till.Counter.PayAsync(efua, part.Basket, TestTill.Cash(684_000))).Receipt);
         await till.Till.SyncOnceAsync();
         Assert.Equal("-50", await database.OneAsync("SELECT sum(points) FROM loyalty_entry WHERE points < 0"));
         Assert.Equal("0", await database.OneAsync("SELECT sum(amount) FROM journal_line"));
@@ -118,6 +118,29 @@ public sealed class TillAccountTests
         // A deposit can be spent like any credit.
         var done = await till.Counter.PayOnAccountAsync(efua, await till.Counter.ReadAsync(efua), TenderKinds.Credit, 500_000);
         Assert.Equal(189_000, done.Basket.Due(TenderKinds.Card).Balance);
+    }
+
+    [Fact]
+    public async Task One_MoMo_transfer_is_paid_onto_an_account_once_whichever_till_types_it()
+    {
+        await using var database = await Database.EmptyAsync();
+        var (shop, _) = await DemoRegister.CreateAsync(database);
+        await using var box = await Box.StartAsync(database);
+        await using var first = await TestTill.EnrolAsync(box, database, shop, "Till 2");
+        await using var second = await TestTill.EnrolAsync(box, database, shop, "Till 3");
+        var efua = await first.ReadyAsync();
+        var yaw = await second.ReadyAsync("Yaw Boateng", "1357");
+        var esi = Assert.Single(await first.Till.Customers.FindAsync(efua, "0244111222"));
+        await first.Till.Accounts.TakeAsync(efua, esi.Id, TenderKinds.Momo, 500_000, "MP99.1a");
+        Assert.Equal(
+            "REFERENCE_USED",
+            await RefusedAsync(() => first.Till.Accounts.TakeAsync(efua, esi.Id, TenderKinds.Momo, 500_000, "mp99.1A "))
+        );
+        await second.Till.Accounts.TakeAsync(yaw, esi.Id, TenderKinds.Momo, 500_000, "MP99.1a");
+        await first.Till.SyncOnceAsync();
+        await second.Till.SyncOnceAsync();
+        Assert.Equal((0, 1), (second.Till.Status.Pending, second.Till.Status.Blocked));
+        Assert.Equal("-500000", await database.OneAsync($"SELECT sum(amount) FROM credit_entry WHERE customer_id = '{esi.Id}'"));
     }
 
     private static async Task<int> WaitingAsync(TestTill till) =>

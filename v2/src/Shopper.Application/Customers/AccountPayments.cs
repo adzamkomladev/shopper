@@ -104,6 +104,7 @@ public sealed class AccountPayments(CommandRunner commands)
             return saved == (payer.Id, "payment", -entry.Amount, entry.Method)
                 ? new Outcome<AcceptedAccountPayment>(new AcceptedAccountPayment(entry.Id, payer.Id, true), null)
                 : throw new RuleException("CONFLICT", "A different payment was already recorded under this identity.");
+        await RefuseUsedAsync(scope, till, ct);
         await scope.Db.ExecuteAsync(
             $"""
             INSERT INTO credit_entry (id, org_id, customer_id, kind, amount, method, shift_id, actor_id, occurred_at)
@@ -132,6 +133,23 @@ public sealed class AccountPayments(CommandRunner commands)
             new AcceptedAccountPayment(entry.Id, payer.Id, false),
             new AuditDetails(audit) { Entity = "customer", EntityId = payer.Id }
         );
+    }
+
+    /// <summary>One MoMo transfer is one payment, however often its id is typed in, and at whichever till.</summary>
+    private static async Task RefuseUsedAsync(CommandScope scope, AccountPayment? till, CancellationToken ct)
+    {
+        if (till is not { Method: TenderKinds.Momo, Reference: { } reference })
+            return;
+        var used = await scope.Db.FirstAsync(
+            $"""
+            SELECT EXISTS (SELECT 1 FROM audit_log WHERE org_id = {scope.OrgId} AND command = {Command}
+              AND lower(trim(payload->>'reference')) = lower({reference.Trim()}))
+            """,
+            r => r.GetBoolean(0),
+            ct
+        );
+        if (used)
+            throw new RuleException("REFERENCE_USED", $"MoMo transaction {reference.Trim()} was already paid onto an account.");
     }
 
     /// <summary>

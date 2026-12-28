@@ -1,7 +1,9 @@
 using System.Net;
 using Shopper.Desktop.Registers;
+using Shopper.Desktop.Returns;
 using Shopper.Desktop.Selling;
 using Shopper.Domain;
+using Shopper.Domain.Refunds;
 using Shopper.Domain.Sales;
 using Shopper.Tests.Support;
 
@@ -25,18 +27,18 @@ public sealed class TillMomoTests
         var efua = await till.ReadyAsync();
         var basket = await till.Counter.ScanAsync(efua, Tomatoes);
 
-        var asked = await till.Counter.AskMomoAsync(efua, basket.Revision, 346_100, "024 123 4567", "mtn");
+        var asked = await till.Counter.AskMomoAsync(efua, basket, 346_100, "024 123 4567", "mtn");
         var payment = Assert.Single(asked.Payments);
         Assert.True(asked.Waiting);
         Assert.Equal((346_080, "******4567"), (payment.Tender.Amount, payment.Phone));
         // Pressing again asks once; asking somebody else has to wait.
-        asked = await till.Counter.AskMomoAsync(efua, asked.Revision, 346_100, "0241234567", "mtn");
+        asked = await till.Counter.AskMomoAsync(efua, asked, 346_100, "0241234567", "mtn");
         Assert.Equal("1", await database.OneAsync("SELECT count(*) FROM payment"));
         Assert.Equal(
             "DRAFT_BUSY",
-            await RefusedAsync(() => till.Counter.AskMomoAsync(efua, asked.Revision, 346_100, "0551234567", "mtn"))
+            await RefusedAsync(() => till.Counter.AskMomoAsync(efua, asked, 346_100, "0551234567", "mtn"))
         );
-        Assert.Equal("PAYMENT_UNCONFIRMED", await RefusedAsync(() => till.Counter.PayAsync(efua, asked.Revision, null)));
+        Assert.Equal("PAYMENT_UNCONFIRMED", await RefusedAsync(() => till.Counter.PayAsync(efua, asked, null)));
         Assert.DoesNotContain("0241234567", string.Join('\n', await till.RowsAsync("SELECT payload FROM till_audit")));
 
         await till.RestartAsync();
@@ -45,7 +47,7 @@ public sealed class TillMomoTests
         var paid = await till.Counter.ReadAsync(efua);
         Assert.True(paid.Covered);
         Assert.Equal("DRAFT_BUSY", await RefusedAsync(() => till.Counter.RemoveTenderAsync(efua, payment.Tender.Id)));
-        var receipt = (await till.Counter.PayAsync(efua, paid.Revision, null)).Receipt!;
+        var receipt = (await till.Counter.PayAsync(efua, paid, null)).Receipt!;
         Assert.Equal((346_080, "******4567"), (receipt.Total, receipt.Tenders.Single().Phone));
         await till.Till.SyncOnceAsync();
         Assert.Equal((0, 0), (till.Till.Status.Pending, till.Till.Status.Blocked));
@@ -67,20 +69,46 @@ public sealed class TillMomoTests
         var late = asked.Payments.Single().Tender;
         // The customer did not answer, so the cashier took cash instead.
         var basket = await till.Counter.RemoveTenderAsync(efua, late.Id);
-        Assert.NotNull((await till.Counter.PayAsync(efua, basket.Revision, TestTill.Cash(700_000))).Receipt);
+        Assert.NotNull((await till.Counter.PayAsync(efua, basket, TestTill.Cash(700_000))).Receipt);
+        // By then this till had given up on it, so only the server can say that the money came after all.
+        await till.Till.Store.WriteAsync(db => TestTill.Rows(db, "UPDATE payment_intent SET status = 'expired'"));
         await SucceedAsync(box, late.Reference!, 2_000);
         await till.Till.SyncOnceAsync();
 
         var free = Assert.Single(await till.Counter.FreeMomoAsync(efua));
         Assert.Equal((200_000, "confirmed"), (free.Amount, free.Status));
         basket = await till.Counter.ScanAsync(efua, Milo);
-        basket = await till.Counter.UseMomoAsync(efua, basket.Revision, free.Reference);
+        basket = await till.Counter.UseMomoAsync(efua, basket, free.Reference);
         Assert.Equal(489_000, basket.Due(TenderKinds.Cash).Balance);
         Assert.Empty(await till.Counter.FreeMomoAsync(efua));
-        Assert.NotNull((await till.Counter.PayAsync(efua, basket.Revision, TestTill.Cash(489_000))).Receipt);
+        Assert.NotNull((await till.Counter.PayAsync(efua, basket, TestTill.Cash(489_000))).Receipt);
         await till.Till.SyncOnceAsync();
         Assert.Equal((0, 0), (till.Till.Status.Pending, till.Till.Status.Blocked));
         Assert.Equal("0", await database.OneAsync("SELECT sum(amount) FROM journal_line"));
+    }
+
+    [Fact]
+    public async Task A_return_sends_back_by_MoMo_no_more_than_MoMo_paid()
+    {
+        using var paystack = new FakePaystack();
+        paystack.Say("/charge", "pay_offline");
+        await using var database = await Database.EmptyAsync();
+        var (shop, _) = await DemoRegister.CreateAsync(database);
+        await using var box = await Box.StartAsync(database, paystack.Address);
+        await using var till = await TestTill.EnrolAsync(box, database, shop);
+        var efua = await till.ReadyAsync();
+        var asked = await AskAsync(till, efua, 200_000);
+        await SucceedAsync(box, asked.Payments.Single().Tender.Reference!, 2_000);
+        await till.Till.SyncOnceAsync();
+        var paid = await till.Counter.ReadAsync(efua);
+        var receipt = (await till.Counter.PayAsync(efua, paid, TestTill.Cash(489_000))).Receipt!;
+        await box.KillAsync();
+
+        var found = await till.Till.Returns.OpenAsync(receipt.SaleId);
+        var all = new ReturnedLine(found.Sold.Sale.Lines.Single().Id, 1_000);
+        var order = new ReturnOrder(Guid.CreateVersion7(), [all], TenderKinds.Momo, "Dented");
+        Assert.Equal("REFUND_EXCEEDS_TENDER", await RefusedAsync(() => till.Till.Returns.RefundAsync(efua, found, order)));
+        Assert.Equal("0", await till.OneAsync("SELECT count(*) FROM refund"));
     }
 
     [Fact]
@@ -99,7 +127,7 @@ public sealed class TillMomoTests
         // The line is dead: it may or may not have been heard, so it stays until the server can say.
         Assert.Equal(
             "PAYMENT_UNCONFIRMED",
-            await RefusedAsync(() => till.Counter.AskMomoAsync(efua, basket.Revision, 200_000, "0241234567", "mtn"))
+            await RefusedAsync(() => till.Counter.AskMomoAsync(efua, basket, 200_000, "0241234567", "mtn"))
         );
         basket = await till.Counter.ReadAsync(efua);
         Assert.True(basket.Waiting);
@@ -113,13 +141,13 @@ public sealed class TillMomoTests
         basket = await till.Counter.ReadAsync(efua);
         Assert.False(basket.Waiting);
         Assert.Equal("failed", basket.Payments.Single().Status);
-        Assert.NotNull((await till.Counter.PayAsync(efua, basket.Revision, TestTill.Cash(700_000))).Receipt);
+        Assert.NotNull((await till.Counter.PayAsync(efua, basket, TestTill.Cash(700_000))).Receipt);
     }
 
     private static async Task<BasketView> AskAsync(TestTill till, Cashier cashier, long amount)
     {
         var basket = await till.Counter.ScanAsync(cashier, Milo);
-        return await till.Counter.AskMomoAsync(cashier, basket.Revision, amount, "0241234567", "mtn");
+        return await till.Counter.AskMomoAsync(cashier, basket, amount, "0241234567", "mtn");
     }
 
     /// <summary>Paystack's signed word that the payer approved.</summary>

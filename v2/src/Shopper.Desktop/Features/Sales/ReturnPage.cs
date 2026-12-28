@@ -31,18 +31,24 @@ public sealed partial class ReturnPage(Till till, Cashier cashier, FoundSale fou
         Focus("reason");
         if (Sold.Sale.Lines.Where(Sold.Returnable).ToList() is [var only])
             _taking[only.Id] = Sold.Left(only);
-        if (found.NeedsManager)
-        {
-            _managers = await till.Approvals.ManagersAsync(Permissions.ApproveRefund);
-            _manager = _managers.Count > 0 ? _managers[0].Id : null;
-        }
+        await AskManagersAsync();
         await PreviewAsync();
+        if (found.Unanswered is not null)
+            Focus("again");
         Invalidate();
+    }
+
+    private async Task AskManagersAsync()
+    {
+        if (!found.NeedsManager)
+            return;
+        _managers = await till.Approvals.ManagersAsync(Permissions.ApproveRefund);
+        _manager ??= _managers.Count > 0 ? _managers[0].Id : null;
     }
 
     protected override void Render()
     {
-        Shortcut(Keys.F5, RefundCommand);
+        Shortcut(Keys.F5, found.Unanswered is null ? RefundCommand : AgainCommand);
         using (Content("Return goods").OnKey(Keys.Escape, LeaveCommand).Direction(Axis.Row))
         {
             using (Column().Share())
@@ -51,7 +57,8 @@ public sealed partial class ReturnPage(Till till, Cashier cashier, FoundSale fou
                 {
                     Button(Icons.Back, "Sales", LeaveCommand, ButtonKind.Ghost).MinHeight(44).Tooltip("Esc");
                     Text($"Coming back from {Sold.Sale.ReceiptNumber}").FontSize(17).Bold().Grow().Ellipsis();
-                    Button(Whole ? "Take nothing back" : "Take everything back", AllCommand).MinHeight(44);
+                    if (found.Unanswered is null)
+                        Button(Whole ? "Clear selection" : "Select all items", AllCommand).MinHeight(44);
                 }
                 Divider();
                 using (Column(role: Role.List, label: "Goods sold").Grow().MinHeight(0).ScrollY())
@@ -67,7 +74,10 @@ public sealed partial class ReturnPage(Till till, Cashier cashier, FoundSale fou
                     .Width(ByWidth(1200, 360, 400))
                     .Fill(Colors.Surface)
             )
-                Refunding();
+                if (found.Unanswered is { } waiting)
+                    Unanswered(waiting);
+                else
+                    Refunding();
         }
     }
 
@@ -86,7 +96,7 @@ public sealed partial class ReturnPage(Till till, Cashier cashier, FoundSale fou
                     .Muted()
                     .Wrap();
             }
-            if (Sold.Returnable(line))
+            if (found.Unanswered is null && Sold.Returnable(line))
                 Stepper(line, left, taking);
         }
     }

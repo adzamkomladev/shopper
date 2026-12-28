@@ -43,6 +43,26 @@ public sealed class Shifts(RegisterFile register, LocalStore store, LocalCommand
         });
     }
 
+    /// <summary>Written down before the drawer opens without a sale, so its count can be explained.</summary>
+    public Task NoSaleAsync(Cashier cashier, string reason)
+    {
+        var (device, server) = clock.Read();
+        var at = cashier.Require(Permissions.OpenShift, server);
+        return commands.RunAsync("shift.nosale", cashier.Actor(device), db =>
+        {
+            var shift = RequireOpen(db);
+            var id = Guid.CreateVersion7();
+            db.Execute(
+                $"""
+                INSERT INTO shift_movement (id, org_id, shift_id, kind, amount, reason, actor_id, session_id, at)
+                VALUES ({id}, {register.OrgId}, {shift.Id}, 'no_sale', 0, {reason}, {cashier.UserId}, {cashier.Session.Id}, {at})
+                """
+            );
+            var payload = new JsonObject { ["movementId"] = id.ToString(), ["reason"] = reason };
+            return (0, new LocalAudit(payload, "shift", shift.Id));
+        });
+    }
+
     internal Shift RequireOpen(SqliteConnection db) =>
         Find(db) switch
         {

@@ -50,16 +50,17 @@ public sealed partial class Counter(
         });
 
     /// <summary>Takes a payment. The one that covers the total completes the sale in the same transaction.</summary>
-    /// <param name="revision">The basket the cashier was looking at: a scan that slipped in since is shown first.</param>
+    /// <param name="shown">The basket the cashier was looking at: a scan that slipped in since is shown first.</param>
     /// <param name="tender">Null finishes a basket that MoMo has covered by now.</param>
-    public Task<PaymentTaken> PayAsync(Cashier cashier, int revision, SaleTender? tender)
+    public async Task<PaymentTaken> PayAsync(Cashier cashier, BasketView shown, SaleTender? tender)
     {
         var (device, server) = clock.Read();
         var at = cashier.Require(Permissions.Sell, server);
-        return commands.RunAsync(cashier.Actor(device), db =>
+        await RenewHoldsAsync(cashier, shown, server);
+        return await commands.RunAsync(cashier.Actor(device), db =>
         {
             var shift = shifts.RequireOpen(db);
-            var basket = RequireOpen(db, cashier, revision);
+            var basket = RequireOpen(db, cashier, shown);
             var references = catalogue.References(db);
             var quote = Quoting.Basket(references, register.BranchId, at, basket.Lines);
             if (basket.Lines.Any(l => l.Discount > 0))
@@ -126,12 +127,13 @@ public sealed partial class Counter(
             var basket = BasketRows.Open(db, register, cashier.UserId);
             var id = basket?.Id ?? BasketRows.Start(db, register, cashier.UserId, at);
             List<DraftLine> lines = [.. basket?.Lines ?? []];
+            var overpaid = basket is { Payments.Count: > 0 } ? View(db, cashier, at).Overpaid : 0;
             var (touched, payload) = edit(db, at, lines);
             BasketRows.Save(db, register, id, lines);
             BasketRows.Touch(db, id, at);
             var view = View(db, cashier, at) with { Touched = touched };
-            // Refuses a change that would leave more paid by card than the basket now costs.
-            _ = view.Due(TenderKinds.Card);
+            if (view.Overpaid > overpaid)
+                throw new RuleException("TENDER_OVERPAID", "More than that is already paid. Take a payment off first.");
             payload["revision"] = view.Revision;
             return (view, new LocalAudit(payload, "draft", id));
         });
@@ -143,6 +145,7 @@ public sealed partial class Counter(
         var rounding = references.Settings.CashRounding;
         return BasketRows.Open(db, register, cashier.UserId) is { } basket
             ? new BasketView(
+                basket.Id,
                 basket.Revision,
                 Quoting.Basket(references, register.BranchId, at, basket.Lines),
                 basket.Payments,
@@ -155,8 +158,8 @@ public sealed partial class Counter(
             };
     }
 
-    private StoredBasket RequireOpen(SqliteConnection db, Cashier cashier, int revision) =>
-        BasketRows.Open(db, register, cashier.UserId) is { } basket && basket.Revision == revision
+    private StoredBasket RequireOpen(SqliteConnection db, Cashier cashier, BasketView shown) =>
+        BasketRows.Open(db, register, cashier.UserId) is { } basket && (basket.Id, basket.Revision) == (shown.Id, shown.Revision)
             ? basket
             : throw new RuleException("BASKET_CHANGED", "The basket changed. Check it and take the payment again.");
 

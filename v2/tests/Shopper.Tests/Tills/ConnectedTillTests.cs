@@ -41,7 +41,7 @@ public sealed class ConnectedTillTests
         await Until.TrueAsync(() => Task.FromResult(till.Till.Status.Server == ServerState.Offline));
         // A sale goes on, and arrives by itself when the box is back.
         var basket = await till.Counter.ReadAsync(cashier);
-        Assert.NotNull((await till.Counter.PayAsync(cashier, basket.Revision, TestTill.Cash(1_000_000))).Receipt);
+        Assert.NotNull((await till.Counter.PayAsync(cashier, basket, TestTill.Cash(1_000_000))).Receipt);
         till.Till.Nudge();
         await Until.TrueAsync(() => Task.FromResult(till.Till.Status.Pending == 1));
         await box.StartAsync();

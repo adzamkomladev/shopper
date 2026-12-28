@@ -9,20 +9,32 @@ namespace Shopper.Sync;
 /// <summary>Customers and their accounts, mobile money, and refunds.</summary>
 public sealed partial class ShopClient
 {
-    public Task<CustomerReply> SendCustomerAsync(CustomerUpload upload, CancellationToken ct = default) =>
-        PostAsync("/api/sync/customers", upload, ContractsJson.Default.CustomerUpload, ContractsJson.Default.CustomerReply, ct);
+    public async Task<CustomerReply> SendCustomerAsync(CustomerUpload upload, CancellationToken ct = default)
+    {
+        var (sends, answers) = (ContractsJson.Default.CustomerUpload, ContractsJson.Default.CustomerReply);
+        var reply = await PostAsync("/api/sync/customers", upload, sends, answers, ct);
+        return Decided(reply, upload.RequestId, reply.RequestId, reply.Accepted, reply.Rejected);
+    }
 
-    public Task<AccountPaymentReply> SendAccountPaymentAsync(AccountPaymentUpload upload, CancellationToken ct = default) =>
-        PostAsync(
-            "/api/sync/accounts/payments",
-            upload,
-            ContractsJson.Default.AccountPaymentUpload,
-            ContractsJson.Default.AccountPaymentReply,
-            ct
-        );
+    public async Task<AccountPaymentReply> SendAccountPaymentAsync(AccountPaymentUpload upload, CancellationToken ct = default)
+    {
+        var (sends, answers) = (ContractsJson.Default.AccountPaymentUpload, ContractsJson.Default.AccountPaymentReply);
+        var reply = await PostAsync("/api/sync/accounts/payments", upload, sends, answers, ct);
+        return Decided(reply, upload.RequestId, reply.RequestId, reply.Accepted, reply.Rejected);
+    }
 
-    public Task<RefundReply> SendRefundAsync(RefundUpload upload, CancellationToken ct = default) =>
-        PostAsync("/api/sync/refunds", upload, ContractsJson.Default.RefundUpload, ContractsJson.Default.RefundReply, ct);
+    public async Task<RefundReply> SendRefundAsync(RefundUpload upload, CancellationToken ct = default)
+    {
+        var (sends, answers) = (ContractsJson.Default.RefundUpload, ContractsJson.Default.RefundReply);
+        var reply = await PostAsync("/api/sync/refunds", upload, sends, answers, ct);
+        return Decided(reply, upload.RequestId, reply.RequestId, reply.Accepted, reply.Rejected);
+    }
+
+    /// <summary>An answer that neither takes a document nor refuses it is no answer: money may hang on it.</summary>
+    private static T Decided<T>(T reply, Guid asked, Guid answered, object? accepted, Rejection? rejected) =>
+        asked == answered && (accepted is null) != (rejected is null)
+            ? reply
+            : throw new ServerUnreachable("The shop's server gave no clear answer.");
 
     public Task<AccountView> AccountAsync(Guid customerId, AccountRequest request, CancellationToken ct = default) =>
         PostAsync(
@@ -58,6 +70,10 @@ public sealed partial class ShopClient
             ContractsJson.Default.MomoView,
             ct
         );
+
+    /// <summary>Every payment this cashier asked for on this till that is on no sale.</summary>
+    public async Task<IReadOnlyList<MomoView>> UnusedMomoAsync(string proof, CancellationToken ct = default) =>
+        (await SignedAsync(HttpMethod.Get, "/api/payments/momo", proof, null, ContractsJson.Default.MomoList, ct)).Payments;
 
     public Task<MomoView> MomoAsync(string reference, string proof, CancellationToken ct = default) =>
         SignedAsync(HttpMethod.Get, $"/api/payments/momo/{reference}", proof, null, ContractsJson.Default.MomoView, ct);

@@ -42,7 +42,7 @@ public sealed partial class CounterPage
     private async Task FinishPaidAsync()
     {
         if (_finished is null && !Busy && _basket.Covered)
-            await TakeAsync(() => till.Counter.PayAsync(cashier, _basket.Revision, null));
+            await TakeAsync(() => till.Counter.PayAsync(cashier, _basket, null));
     }
 
     private async Task TakeAsync(Func<Task<PaymentTaken>> take)
@@ -74,7 +74,7 @@ public sealed partial class CounterPage
     private Func<Task<PaymentTaken>>? Payment(long due)
     {
         _paymentProblem = null;
-        var (basket, revision) = (_basket, _basket.Revision);
+        var basket = _basket;
         if (_method == TenderKinds.Loyalty)
             return Points() is { } points
                 ? () => till.Counter.PayOnAccountAsync(cashier, basket, TenderKinds.Loyalty, points: points)
@@ -82,7 +82,8 @@ public sealed partial class CounterPage
         // Money goes down to the pesewa; what weighing leaves beyond that is settled with it.
         if (
             !Money.TryParse(_amount.Length > 0 ? _amount.Value : Look.Typed(due), out var typed)
-            || typed <= 0
+            // Rounding can leave a few pesewas in cash at nothing.
+            || (typed <= 0 && !(Cash && due == 0))
             || typed % Money.Pesewa != 0
         )
             return Refuse("Type the amount, for example 50 or 45.50.", "amount");
@@ -92,16 +93,16 @@ public sealed partial class CounterPage
         if (_method == TenderKinds.Credit)
             return () => till.Counter.PayOnAccountAsync(cashier, basket, TenderKinds.Credit, meant);
         if (_method == TenderKinds.Momo)
-            return Momo(revision, typed);
-        return Tender(meant) is { } tender ? () => till.Counter.PayAsync(cashier, revision, tender) : null;
+            return Momo(basket, typed);
+        return Tender(meant) is { } tender ? () => till.Counter.PayAsync(cashier, basket, tender) : null;
     }
 
-    private Func<Task<PaymentTaken>>? Momo(int revision, long amount)
+    private Func<Task<PaymentTaken>>? Momo(BasketView basket, long amount)
     {
         if (CustomerFields.NormalPhone(_phone.Value) is not { } phone)
             return Refuse("Type the number that will pay.", "phone");
         var network = _network;
-        return async () => new PaymentTaken(await till.Counter.AskMomoAsync(cashier, revision, amount, phone, network), null);
+        return async () => new PaymentTaken(await till.Counter.AskMomoAsync(cashier, basket, amount, phone, network), null);
     }
 
     private int? Points()

@@ -177,7 +177,7 @@ internal static class RefundRoutes
         await using var db = await source.OpenConnectionAsync(ct);
         var receipt = await db.FirstAsync(
             $"SELECT receipt::text FROM refund WHERE org_id = {WebUser.Of(http).OrgId} AND id = {id}",
-            r => JsonSerializer.Deserialize(r.GetString(0), DomainJson.Default.ReceiptDocument),
+            r => StoredReceipts.Read(r.GetString(0)),
             ct
         );
         return receipt is null ? Results.NotFound() : Render(new SalePage(receipt, @new ?? false));

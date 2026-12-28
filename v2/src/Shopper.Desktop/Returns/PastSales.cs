@@ -69,6 +69,17 @@ internal static class PastSales
             r => (Guid?)r.Id(0)
         );
 
+    /// <summary>Whether the server has the sale and everything this till gave back of it.</summary>
+    public static bool Sent(SqliteConnection db, RegisterFile register, Guid saleId) =>
+        db.First(
+            $"""
+            SELECT store_sequence IS NOT NULL AND NOT EXISTS (SELECT 1 FROM refund r WHERE r.org_id = l.org_id
+              AND r.original_sale_id = l.id AND r.accepted_at IS NULL)
+            FROM local_sale l WHERE org_id = {register.OrgId} AND id = {saleId}
+            """,
+            r => r.GetBoolean(0)
+        );
+
     public static SoldSale? One(SqliteConnection db, RegisterFile register, LocalCatalogue catalogue, Guid saleId)
     {
         var (sale, receipt) = db.First(
@@ -76,11 +87,7 @@ internal static class PastSales
             SELECT payload, receipt FROM local_sale
             WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId} AND id = {saleId}
             """,
-            r =>
-                (
-                    JsonSerializer.Deserialize(r.GetString(0), DomainJson.Default.SaleSnapshot)!,
-                    r.Text(1) is { } text ? JsonSerializer.Deserialize(text, DomainJson.Default.ReceiptDocument) : null
-                )
+            r => (SaleEvents.Stored(r.GetString(0)), r.Text(1) is { } text ? StoredReceipts.Read(text) : null)
         );
         if (sale is null)
             return null;
@@ -118,6 +125,6 @@ internal static class PastSales
             SELECT receipt FROM local_sale WHERE org_id = {register.OrgId} AND id = {id}
             UNION ALL SELECT receipt FROM refund WHERE org_id = {register.OrgId} AND id = {id}
             """,
-            r => r.Text(0) is { } text ? JsonSerializer.Deserialize(text, DomainJson.Default.ReceiptDocument) : null
+            r => r.Text(0) is { } text ? StoredReceipts.Read(text) : null
         );
 }

@@ -111,7 +111,7 @@ internal static class BasketRows
         db.Query(
             $"""
             SELECT t.id, t.kind, t.amount, t.reference, t.approval_code, t.last4, t.network, t.points, t.status, t.phone,
-              p.failure_reason
+              p.failure_reason, t.created_at
             FROM sale_draft_tender t LEFT JOIN payment_intent p ON p.org_id = t.org_id AND p.reference = t.reference
             WHERE t.draft_id = {basketId} ORDER BY t.position
             """,
@@ -119,7 +119,8 @@ internal static class BasketRows
                 new SaleTender(r.Id(0), r.GetString(1), r.GetInt64(2), r.Text(3), r.Text(4), r.Text(5), r.Text(6), r.Long(7)),
                 r.GetString(8),
                 r.Text(9),
-                r.Text(10)
+                r.Text(10),
+                r.Time(11)
             )
         );
 }

@@ -40,7 +40,7 @@ public sealed partial class SalesPage
             var any = Returnable(found);
             if (!any)
                 Text("Everything that may come back has come back.").Small().Muted();
-            Button("Return goods", ReturnCommand, ButtonKind.Primary)
+            Button(found.Unanswered is null ? "Return goods" : "Finish the return", ReturnCommand, ButtonKind.Primary)
                 .FillWidth()
                 .MinHeight(52)
                 .Tooltip("Alt+E")
@@ -49,7 +49,8 @@ public sealed partial class SalesPage
     }
 
     private bool Returnable(FoundSale found) =>
-        cashier.May(Permissions.RequestRefund) && found.Sold.Sale.Lines.Any(found.Sold.Returnable);
+        cashier.May(Permissions.RequestRefund)
+        && (found.Unanswered is not null || found.Sold.Sale.Lines.Any(found.Sold.Returnable));
 
     private static string GiveBack(ReceiptDocument note) =>
         note.Total == 0 ? "Nothing to hand over"

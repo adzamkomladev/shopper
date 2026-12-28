@@ -83,7 +83,7 @@ public sealed class TestTill : IAsyncDisposable
     public async Task<PaymentTaken> SellAsync(Cashier cashier, string code, long cash)
     {
         var basket = await Counter.ScanAsync(cashier, code);
-        return await Counter.PayAsync(cashier, basket.Revision, Cash(cash));
+        return await Counter.PayAsync(cashier, basket, Cash(cash));
     }
 
     public static SaleTender Cash(long amount) => new(Guid.CreateVersion7(), TenderKinds.Cash, amount);

@@ -65,6 +65,7 @@ public sealed partial class CounterPage
     private async void LearnAccount()
     {
         (_account, _accountProblem) = (null, null);
+        KeepWay();
         if (_basket.Customer is not { } customer)
             return;
         AccountView? found = null;
@@ -91,7 +92,7 @@ public sealed partial class CounterPage
     {
         if (_finished is not null || !cashier.May(Permissions.ReadCustomers))
             return;
-        Ask(new CustomerFinder(till, cashier.May(Permissions.WriteCustomers), Attach, AddNew, Answered), "who");
+        Ask(new CustomerFinder(till, cashier, Attach, AddNew, Answered), "who");
     }
 
     private void AddNew(string typed) => Fill(new CustomerForm(till, cashier, null, typed, Attach, Answered));
@@ -136,6 +137,10 @@ public sealed partial class CounterPage
         say($"{Money.ToDecimal(slip.Amount)} onto the account of {slip.Customer}");
         // Shows straight away what it leaves them owing. The server says the same once the payment reaches it.
         if (_account is { } account)
-            _account = account with { Balance = account.Balance - slip.Amount, Available = account.Available + slip.Amount };
+        {
+            var balance = account.Balance - slip.Amount;
+            var available = Math.Max(0, account.Limit - balance - account.Held);
+            _account = account with { Balance = balance, Available = available };
+        }
     }
 }

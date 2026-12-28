@@ -161,9 +161,25 @@ public sealed partial class ReturnPage
             // Said at the box it is about, which then comes into view.
             if (ProblemCode?.StartsWith("APPROVAL_", StringComparison.Ordinal) == true)
                 (_pinProblem, Problem) = (Problem, null);
-            Focus(found.NeedsManager ? "pin" : "reason");
+            // The sale grew too old for this, or its answer was lost, since the page was opened.
+            if (ProblemCode is "APPROVAL_REQUIRED" or "REFUND_UNANSWERED")
+                found = await till.Returns.AgainAsync(found);
+            else if (ProblemCode is "SALE_CHANGED" or "REFUND_CONFLICT" or "REFUND_EXCEEDS_SALE")
+                await ReadAgainAsync();
+            await AskManagersAsync();
+            Focus(
+                found.Unanswered is not null ? "again"
+                : found.NeedsManager ? "pin"
+                : "reason"
+            );
+            Invalidate();
             return;
         }
+        Finish(note);
+    }
+
+    private void Finish(ReceiptDocument note)
+    {
         till.Nudge();
         done(note);
     }

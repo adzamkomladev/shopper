@@ -32,7 +32,7 @@ public sealed class OlderTillTests
         Assert.Equal(Golden.Id("deviceId"), till.Till.Register.DeviceId);
         Assert.Equal("Front till", till.Till.Register.RegisterName);
         var after = await till.Till.Store.ReadAsync(OlderProfile.Everything);
-        Assert.Equal(before.Keys, after.Keys);
+        Assert.Empty(before.Keys.Except(after.Keys));
         // A later step may add a column at the end. Whatever v1 wrote is still there, unchanged.
         foreach (var (table, rows) in before)
         {

@@ -48,15 +48,12 @@ public sealed class CashierTests
         await till.Till.SyncOnceAsync();
         var efua = await till.SignInAsync("Efua Mensah", "1234");
         var basket = await till.Counter.ScanAsync(efua, Milo);
-        Assert.Equal(
-            "SHIFT_REQUIRED",
-            await RefusedAsync(() => till.Counter.PayAsync(efua, basket.Revision, TestTill.Cash(1_000_000)))
-        );
+        Assert.Equal("SHIFT_REQUIRED", await RefusedAsync(() => till.Counter.PayAsync(efua, basket, TestTill.Cash(1_000_000))));
         await till.Till.Shifts.OpenAsync(efua, 0);
         Assert.Equal("SHIFT_OPEN", await RefusedAsync(() => till.Till.Shifts.OpenAsync(efua, 0)));
 
         var card = new SaleTender(Guid.CreateVersion7(), TenderKinds.Card, 300_000) { ApprovalCode = "004512" };
-        var part = await till.Counter.PayAsync(efua, basket.Revision, card);
+        var part = await till.Counter.PayAsync(efua, basket, card);
         Assert.Null(part.Receipt);
         Assert.Equal(389_000, part.Basket.Due(TenderKinds.Cash).Balance);
         // The half-paid basket is still there after a restart.
@@ -64,7 +61,7 @@ public sealed class CashierTests
         var kept = await till.Counter.ReadAsync(efua);
         Assert.Equal(300_000, kept.Tenders.Sum(t => t.Amount));
 
-        var done = await till.Counter.PayAsync(efua, kept.Revision, TestTill.Cash(400_000));
+        var done = await till.Counter.PayAsync(efua, kept, TestTill.Cash(400_000));
         Assert.Equal((689_000, 700_000, 11_000), (done.Receipt!.Total, done.Receipt.Paid, done.Receipt.Change));
         await till.Till.SyncOnceAsync();
         Assert.Equal("0", await database.OneAsync("SELECT sum(amount) FROM journal_line"));

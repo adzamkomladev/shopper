@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.Data.Sqlite;
 using Shopper.Contracts;
 using Shopper.Desktop.Registers;
 using Shopper.Desktop.Selling;
@@ -49,6 +50,8 @@ public sealed class AccountDesk(
         return await commands.RunAsync("till.account.payment", cashier.Actor(device), db =>
         {
             var shift = shifts.RequireOpen(db);
+            if (method == TenderKinds.Momo && Used(db, trace!))
+                throw new RuleException("REFERENCE_USED", "That MoMo transaction is already on an account.");
             var customer = CustomerLookup.One(db, register.OrgId, customerId) ?? throw LocalCustomers.Unknown();
             var id = Guid.CreateVersion7();
             var kept = method == TenderKinds.Momo ? trace : null;
@@ -84,4 +87,13 @@ public sealed class AccountDesk(
             return (slip, new LocalAudit(audit, "account_payment", id));
         });
     }
+
+    private bool Used(SqliteConnection db, string reference) =>
+        db.First(
+            $"""
+            SELECT EXISTS (SELECT 1 FROM account_payment WHERE org_id = {register.OrgId}
+              AND lower(json_extract(payload, '$.payment.reference')) = lower({reference}))
+            """,
+            r => r.GetBoolean(0)
+        );
 }

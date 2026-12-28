@@ -13,7 +13,8 @@ public sealed partial class Counter
 {
     /// <summary>
     /// Takes a payment off an unfinished basket. The cashier hands the money back, and what was set aside on an account is
-    /// freed. A MoMo that went through has the customer's money, so it stays.
+    /// freed. A MoMo that went through has the customer's money, so it stays, unless it is more than the sale now costs: then
+    /// it waits, on no sale, for one it fits.
     /// </summary>
     public async Task<BasketView> RemoveTenderAsync(Cashier cashier, Guid tenderId)
     {
@@ -24,7 +25,7 @@ public sealed partial class Counter
             var basket = BasketRows.Open(db, register, cashier.UserId);
             if (basket?.Payments.FirstOrDefault(p => p.Tender.Id == tenderId) is not { Tender: var tender } payment)
                 throw new RuleException("TENDER_UNKNOWN", "That payment is no longer on the basket.");
-            if (payment.Status == MomoStatus.Confirmed)
+            if (payment.Status == MomoStatus.Confirmed && View(db, cashier, at).Overpaid == 0)
                 throw new RuleException("DRAFT_BUSY", "The customer already paid this by MoMo. Finish the sale, then refund it.");
             db.Execute($"DELETE FROM sale_draft_tender WHERE id = {tenderId}");
             BasketRows.Touch(db, basket.Id, at);

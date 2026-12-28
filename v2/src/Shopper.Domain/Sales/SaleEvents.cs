@@ -28,6 +28,13 @@ public static class SaleEvents
         }
     }
 
+    /// <summary>A sale as it was kept, without its version. Every later part is only added where it is missing.</summary>
+    public static SaleSnapshot Stored(string sale)
+    {
+        using var kept = JsonDocument.Parse($$"""{"v":{{Oldest}},"type":"{{SaleEvent.Recorded}}","sale":{{sale}}}""");
+        return Decode(kept.RootElement).Sale;
+    }
+
     /// <summary>A sale without a remote discount approval hashes as it did before v7, so an older one replays as itself.</summary>
     public static string ContentHash(SaleSnapshot sale)
     {

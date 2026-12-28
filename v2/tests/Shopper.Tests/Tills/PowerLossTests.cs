@@ -37,7 +37,7 @@ public sealed class PowerLossTests
             );
             return 0;
         });
-        var paid = await till.Counter.PayAsync(cashier, basket.Revision, TestTill.Cash(100 * 10_000));
+        var paid = await till.Counter.PayAsync(cashier, basket, TestTill.Cash(100 * 10_000));
         await till.Till.Store.ReadAsync(db =>
         {
             raw.sqlite3_commit_hook(db.Handle, null, null);
@@ -55,7 +55,7 @@ public sealed class PowerLossTests
             // The customer is still standing there: the same basket takes the same payment.
             var again = await cut.Counter.ReadAsync(cashier);
             Assert.Equal(basket.Quote.Totals, again.Quote.Totals);
-            var receipt = (await cut.Counter.PayAsync(cashier, again.Revision, TestTill.Cash(100 * 10_000))).Receipt;
+            var receipt = (await cut.Counter.PayAsync(cashier, again, TestTill.Cash(100 * 10_000))).Receipt;
             Assert.Equal(paid.Receipt.Header.ReceiptNumber, receipt!.Header.ReceiptNumber);
         }
         await using var kept = await TestTill.OpenAsync(after);
@@ -114,17 +114,21 @@ public sealed class PowerLossTests
         var cashier = await till.ReadyAsync();
         var basket = await till.Counter.ScanAsync(cashier, Milo);
 
-        var presses = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => PressAsync(till, cashier, basket.Revision)));
+        var presses = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => PressAsync(till, cashier, basket)));
 
         Assert.Equal(["", "BASKET_CHANGED"], presses.Order());
         Assert.Equal("1", await till.OneAsync(Sales));
     }
 
-    private static async Task<string> PressAsync(TestTill till, Shopper.Desktop.Selling.Cashier cashier, int revision)
+    private static async Task<string> PressAsync(
+        TestTill till,
+        Desktop.Selling.Cashier cashier,
+        Desktop.Selling.BasketView basket
+    )
     {
         try
         {
-            await till.Counter.PayAsync(cashier, revision, TestTill.Cash(100 * 10_000));
+            await till.Counter.PayAsync(cashier, basket, TestTill.Cash(100 * 10_000));
             return "";
         }
         catch (Domain.RuleException refused)

@@ -14,8 +14,11 @@ namespace Shopper.Desktop.Customers;
 /// <summary>Finding, adding and correcting customers. All of it works offline; the server hears about it when it can.</summary>
 public sealed class LocalCustomers(RegisterFile register, LocalStore store, LocalCommands commands, TillClock clock)
 {
-    public Task<List<LocalCustomer>> FindAsync(string typed) =>
-        store.ReadAsync(db => CustomerLookup.Search(db, register.OrgId, typed));
+    public Task<List<LocalCustomer>> FindAsync(Cashier cashier, string typed)
+    {
+        cashier.Require(Permissions.ReadCustomers, clock.Read().Server);
+        return store.ReadAsync(db => CustomerLookup.Search(db, register.OrgId, typed));
+    }
 
     public Task<LocalCustomer> CreateAsync(Cashier cashier, CustomerFields typed)
     {
@@ -43,23 +46,27 @@ public sealed class LocalCustomers(RegisterFile register, LocalStore store, Loca
         });
     }
 
-    /// <summary>Sends only what differs, so an edit made here does not undo one made in the office meanwhile.</summary>
-    public Task<LocalCustomer> EditAsync(Cashier cashier, Guid id, CustomerFields typed)
+    /// <summary>
+    /// Sends only what the cashier changed from what they were shown, so an edit made here does not undo one made in the
+    /// office meanwhile.
+    /// </summary>
+    public Task<LocalCustomer> EditAsync(Cashier cashier, LocalCustomer shown, CustomerFields typed)
     {
+        var id = shown.Id;
         var fields = typed.Checked();
         var (device, server) = clock.Read();
         var at = cashier.Require(Permissions.WriteCustomers, server);
         return commands.RunAsync("till.customer.update", cashier.Actor(device), db =>
         {
             var known = CustomerLookup.One(db, register.OrgId, id) ?? throw Unknown();
-            var (before, after) = (Values(known.Fields), Values(fields));
-            var changes = after.Where(f => f.Value != before[f.Key]).ToDictionary();
+            var before = Values(shown.Fields);
+            var changes = Values(fields).Where(f => f.Value != before[f.Key]).ToDictionary();
             if (changes.Count > 0)
             {
-                CustomerLookup.Insert(db, register.OrgId, id, fields, known.Version);
+                CustomerLookup.Insert(db, register.OrgId, id, CustomerLookup.With(known.Fields, changes), known.Version);
                 var change = new CustomerChange(register.OrgId, cashier.Session.Id, at, id)
                 {
-                    BaseVersion = known.Version,
+                    BaseVersion = shown.Version,
                     Changes = changes,
                 };
                 Queue(db, CustomerEvent.Updated, change);

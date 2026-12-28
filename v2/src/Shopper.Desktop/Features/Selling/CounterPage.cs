@@ -33,8 +33,11 @@ public sealed partial class CounterPage(Till till, Cashier cashier, Action<strin
         // Before anything is read: what is scanned while the basket loads must still land in the box.
         if (arrived)
             Focus(_finished is null ? "scan" : "next");
+        var (waiting, gross) = (_basket.Waiting, _basket.Quote.Totals.Gross);
         await TryAsync(ReadAsync);
-        await FinishPaidAsync();
+        // Only the answer it was waiting for finishes a sale by itself, and only at the total they said yes to.
+        if (waiting && _basket.Quote.Totals.Gross == gross)
+            await FinishPaidAsync();
         // A customer added here has reached the server, or the server is back.
         if (_basket.Customer is not null && _account is null)
             LearnAccount();
@@ -116,7 +119,7 @@ public sealed partial class CounterPage(Till till, Cashier cashier, Action<strin
     private void Show(BasketView next)
     {
         // Two quick scans finish in order, but a refresh may arrive between them with an older basket.
-        if (next.Revision != 0 && next.Revision < _basket.Revision && next.Quote.Lines.Count > 0)
+        if (next.Id == _basket.Id && next.Revision < _basket.Revision)
             return;
         var before = _basket.Customer?.Id;
         _basket = next;
@@ -126,7 +129,12 @@ public sealed partial class CounterPage(Till till, Cashier cashier, Action<strin
             _selected = Lines.LastOrDefault()?.Draft.Id;
         if (next.Customer?.Id != before)
             LearnAccount();
-        // The way chosen may have gone with the customer.
+        KeepWay();
+    }
+
+    /// <summary>The way chosen may have gone with the customer, or with what is known of their account.</summary>
+    private void KeepWay()
+    {
         if (Ways().All(way => way.Kind != _method))
             _method = TenderKinds.Cash;
     }

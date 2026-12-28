@@ -1,11 +1,13 @@
 using Shopper.Desktop.Customers;
+using Shopper.Desktop.Selling;
+using Shopper.Domain.Access;
 
 namespace Shopper.Desktop.Features.Customers;
 
 /// <summary>Finds a customer by phone or name, over the sale that is waiting for them.</summary>
 public sealed partial class CustomerFinder(
     Till till,
-    bool mayAdd,
+    Cashier cashier,
     Action<LocalCustomer> chosen,
     Action<string> add,
     Action closed
@@ -16,6 +18,7 @@ public sealed partial class CustomerFinder(
     private string _foundFor = "";
     private int _lit;
 
+    private bool MayAdd => cashier.May(Permissions.WriteCustomers);
     private bool Searched => _foundFor.Length > 0;
 
     protected override void Render()
@@ -41,7 +44,7 @@ public sealed partial class CustomerFinder(
             {
                 Button("Cancel", CloseCommand).MinHeight(48);
                 Spacer();
-                if (mayAdd)
+                if (MayAdd)
                     Button(
                             "Add a new customer",
                             AddCommand,
@@ -70,7 +73,8 @@ public sealed partial class CustomerFinder(
     private async void Search()
     {
         var typed = _who.Value.Trim();
-        var found = await till.Customers.FindAsync(typed);
+        IReadOnlyList<LocalCustomer> found = [];
+        await TryAsync(async () => found = await till.Customers.FindAsync(cashier, typed));
         // A slower answer to an older question must not replace this one.
         if (typed == _who.Value.Trim())
             (_found, _foundFor, _lit) = (found, typed.Length < 2 ? "" : typed, 0);
@@ -86,7 +90,7 @@ public sealed partial class CustomerFinder(
             return;
         if (_lit < _found.Count)
             chosen(_found[_lit]);
-        else if (mayAdd && Searched)
+        else if (MayAdd && Searched)
             add(_foundFor);
     }
 

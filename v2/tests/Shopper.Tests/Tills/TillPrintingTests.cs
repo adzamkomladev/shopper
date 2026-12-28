@@ -100,9 +100,34 @@ public sealed class TillPrintingTests
         Assert.Equal([0x1B, 0x40, 0x1B, 0x70, 0, 25, 250], (await printer.JobAsync(1)).Bytes);
         var basket = await till.Counter.ScanAsync(yaw, Milo);
         var card = new SaleTender(Guid.CreateVersion7(), TenderKinds.Card, 689_000, ApprovalCode: "A123", Last4: "1234");
-        await till.Till.Printing.AfterAsync(yaw, (await till.Counter.PayAsync(yaw, basket.Revision, card)).Receipt!);
+        await till.Till.Printing.AfterAsync(yaw, (await till.Counter.PayAsync(yaw, basket, card)).Receipt!);
         Assert.Single(printer.Jobs);
         Assert.Empty(await PrintsAsync(till));
+    }
+
+    [Fact]
+    public async Task Trying_the_drawer_is_on_record_and_a_file_is_not_a_printer()
+    {
+        await using var database = await Database.EmptyAsync();
+        var (shop, _) = await DemoRegister.CreateAsync(database);
+        await using var box = await Box.StartAsync(database);
+        await using var till = await TestTill.EnrolAsync(box, database, shop);
+        await using var printer = new FakePrinter();
+        await till.Till.SyncOnceAsync();
+        var yaw = await till.SignInAsync("Yaw Boateng", "1357");
+        Task OpenAsync() => till.Till.Printing.OpenDrawerAsync(yaw, Network(printer.Port));
+        Assert.Equal("SHIFT_REQUIRED", await RefusedAsync(OpenAsync));
+        await till.Till.Shifts.OpenAsync(yaw, 0);
+        await OpenAsync();
+        await printer.JobAsync(1);
+        Assert.Equal("no_sale|0|Drawer test", await till.OneAsync("SELECT kind, amount, reason FROM shift_movement"));
+        if (OperatingSystem.IsWindows())
+            return;
+        var letter = Path.Combine(till.Folder, "letter.txt");
+        await File.WriteAllTextAsync(letter, "Dear Ama");
+        var file = new Printer("epson", new("serial", Path: letter, BaudRate: 9600));
+        await RefusedAsync(() => till.Till.Printing.TestAsync(yaw, file, 80));
+        Assert.Equal("Dear Ama", await File.ReadAllTextAsync(letter));
     }
 
     [Fact]

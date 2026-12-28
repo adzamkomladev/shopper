@@ -99,6 +99,21 @@ internal static class MomoRows
             r => new FreePayment(r.GetString(0), r.GetInt64(1), r.GetString(2), r.GetString(3), r.GetString(4), r.Time(5))
         );
 
+    /// <summary>
+    /// The proofs of cashiers with a payment that ended here without the money. The network can still take it afterwards,
+    /// and only the server hears of that.
+    /// </summary>
+    public static List<string> Ended(SqliteConnection db, RegisterFile register, DateTimeOffset since) =>
+        db.Query(
+            $"""
+            SELECT DISTINCT (SELECT s.proof FROM host_session s WHERE s.org_id = p.org_id AND s.user_id = p.cashier_id
+              ORDER BY s.issued_at DESC LIMIT 1) FROM payment_intent p
+            WHERE p.org_id = {register.OrgId} AND p.device_id = {register.DeviceId} AND p.status IN ('failed', 'expired')
+              AND p.sale_id IS NULL AND p.created_at > {since}
+            """,
+            r => r.Text(0) ?? ""
+        );
+
     public static List<OpenPayment> Unanswered(SqliteConnection db, RegisterFile register) =>
         db.Query(
             $"""

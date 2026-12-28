@@ -116,7 +116,7 @@ internal static class CustomerLookup
         }
     }
 
-    private static CustomerFields With(CustomerFields fields, Dictionary<string, string?> changes)
+    public static CustomerFields With(CustomerFields fields, Dictionary<string, string?> changes)
     {
         var all = JsonSerializer.SerializeToNode(fields, DomainJson.Default.CustomerFields)!.AsObject();
         foreach (var (field, value) in changes)

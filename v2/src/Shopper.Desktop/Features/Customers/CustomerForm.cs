@@ -109,7 +109,7 @@ public sealed partial class CustomerForm : TillPage
         LocalCustomer? kept = null;
         await OnceAsync(async () =>
             kept = _editing is { } old
-                ? await _till.Customers.EditAsync(_cashier, old.Id, fields)
+                ? await _till.Customers.EditAsync(_cashier, old, fields)
                 : await _till.Customers.CreateAsync(_cashier, fields)
         );
         if (kept is not null)

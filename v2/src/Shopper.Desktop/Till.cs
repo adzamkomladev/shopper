@@ -38,7 +38,7 @@ public sealed class Till : IAsyncDisposable
         Approvals = new Approvals(register, store, commands, clock);
         Returns = new ReturnDesk(register, Client, store, commands, catalogue, Shifts, Approvals, clock, Version);
         Settings = new SettingsDesk(register, store, commands, clock);
-        Printing = new PrintDesk(register, store, commands, clock);
+        Printing = new PrintDesk(register, store, commands, Shifts, clock);
         _sync = new TillSync(new Exchange(register, Client, store, commands, catalogue, Approvals, clock, Version));
         _live = new LiveConnection(register.Server, trust, device, _sync.Nudge, _sync.Reconnected);
     }

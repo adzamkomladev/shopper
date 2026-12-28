@@ -14,7 +14,9 @@ namespace Shopper.Desktop.Returns;
 /// <param name="Here">Made on this till, so it can be returned offline. Any other sale needs the server.</param>
 /// <param name="Seen">How many refunds this till had made of it, so one made since is noticed.</param>
 /// <param name="NeedsManager">The shop's rules want a manager's PIN for it.</param>
-public sealed record FoundSale(SoldSale Sold, bool Here, int Seen, bool NeedsManager);
+/// <param name="MomoLeft">What its MoMo payments still hold, as far as this till knows.</param>
+/// <param name="Unanswered">A return of it that the server may have taken. It is finished before another is made.</param>
+public sealed record FoundSale(SoldSale Sold, bool Here, int Seen, bool NeedsManager, long MomoLeft, RefundSnapshot? Unanswered);
 
 /// <param name="Id">Chosen by the screen, so pressing twice returns once.</param>
 /// <param name="CardReference">From the card machine's refund slip.</param>
@@ -80,25 +82,22 @@ public sealed partial class ReturnDesk(
     /// <summary>A sale made on this till, with refunds other registers made of it when the server can say.</summary>
     public async Task<FoundSale> OpenAsync(Guid saleId, CancellationToken ct = default)
     {
-        var (sold, seen, unsent) = await store.ReadAsync(db =>
+        var (sold, seen, sent) = await store.ReadAsync(db =>
             (
                 PastSales.One(db, register, catalogue, saleId)
                     ?? throw new RuleException("SALE_UNKNOWN", "This sale is not on this till."),
                 PastSales.RefundsOf(db, register, saleId).Count,
-                db.First(
-                    $"""
-                    SELECT (SELECT count(*) FROM refund WHERE org_id = {register.OrgId} AND original_sale_id = {saleId}
-                      AND accepted_at IS NULL) + (SELECT store_sequence IS NULL FROM local_sale WHERE id = {saleId})
-                    """,
-                    r => r.GetInt32(0)
-                )
+                PastSales.Sent(db, register, saleId)
             )
         );
-        // The server knows more than this till only once it has everything this till did.
-        if (unsent == 0 && sold.Sale.ReceiptNumber is { } number)
-            sold = await ElsewhereAsync(number, ct) ?? sold;
+        // The server knows more than this till only once it has everything this till did. The paper stays as it was printed.
+        if (sent && sold.Sale.ReceiptNumber is { } number && await ElsewhereAsync(number, ct) is { } known)
+            sold = known with { Receipt = sold.Receipt ?? known.Receipt };
         return await JudgeAsync(sold, true, seen);
     }
+
+    /// <summary>The same sale, judged by the rules and the time as they are now.</summary>
+    public Task<FoundSale> AgainAsync(FoundSale found) => JudgeAsync(found.Sold, found.Here, found.Seen);
 
     /// <summary>What the return would pay back. Nothing is written, and it is worked out again when it is made.</summary>
     public async Task<RefundSnapshot> PreviewAsync(
@@ -110,7 +109,7 @@ public sealed partial class ReturnDesk(
     {
         var unfinished = new ReturnOrder(Guid.CreateVersion7(), lines, method, "preview", "preview");
         var rounding = await store.ReadAsync(db => catalogue.References(db).Settings.CashRounding);
-        return Build(cashier, found.Sold, unfinished, null, null, rounding).Refund;
+        return Build(cashier, found, unfinished, null, null, rounding).Refund;
     }
 
     /// <summary>Whether the till knows a MoMo wallet to pay back to.</summary>
@@ -131,14 +130,31 @@ public sealed partial class ReturnDesk(
         }
     }
 
-    private async Task<FoundSale> JudgeAsync(SoldSale sold, bool here, int seen)
-    {
-        var policy = await store.ReadAsync(db => RegisterSettings.Read(db, register).Returns);
-        return new FoundSale(sold, here, seen, policy.NeedsManager(sold, clock.Read().Server));
-    }
+    private Task<FoundSale> JudgeAsync(SoldSale sold, bool here, int seen) =>
+        store.ReadAsync(db =>
+        {
+            var back = PastSales.RefundsOf(db, register, sold.Sale.Id).Where(r => r.Tender.Kind == TenderKinds.Momo);
+            var paid = Money.Sum(sold.Sale.Tenders.Where(t => t.Kind == TenderKinds.Momo).Select(t => t.Amount));
+            return new FoundSale(
+                sold,
+                here,
+                seen,
+                RegisterSettings.Read(db, register).Returns.NeedsManager(sold, clock.Read().Server),
+                Money.Subtract(paid, Money.Sum(back.Select(r => r.Total))),
+                Attempt(db, sold.Sale.Id)?.Refund
+            );
+        });
 
-    private RefundEvent Build(Cashier cashier, SoldSale sold, ReturnOrder order, Guid? approver, string? number, string rounding)
+    private RefundEvent Build(
+        Cashier cashier,
+        FoundSale found,
+        ReturnOrder order,
+        Guid? approver,
+        string? number,
+        string rounding
+    )
     {
+        var sold = found.Sold;
         var (device, server) = clock.Read();
         var at = cashier.Require(Permissions.RequestRefund, server);
         var reference = order.Method switch
@@ -162,6 +178,12 @@ public sealed partial class ReturnDesk(
             (long)(device - at).TotalMilliseconds,
             number
         );
-        return RefundBuilder.Build(sold, order.Lines, new(order.Method, reference), order.Reason, approver, stamp, rounding);
+        var made = RefundBuilder.Build(sold, order.Lines, new(order.Method, reference), order.Reason, approver, stamp, rounding);
+        return order.Method != TenderKinds.Momo || made.Refund.Total <= found.MomoLeft
+            ? made
+            : throw new RuleException(
+                "REFUND_EXCEEDS_TENDER",
+                $"MoMo paid {Money.Format(Math.Max(0, found.MomoLeft))} of what is left. Refund this another way."
+            );
     }
 }

@@ -52,6 +52,11 @@ public sealed partial class CounterPage
         using (Column().Grow().MinHeight(0).ScrollY().Pad(20).PadBottom(8).Gap(12))
         {
             ToPay();
+            if (_basket.Overpaid is > 0 and var over)
+                Banner(
+                    NoticeKind.Warning,
+                    $"{Money.ToDecimal(over)} more is paid than this now costs. Take a payment off, or add goods."
+                );
             Taken();
             if (!Settled)
                 Choosing();
@@ -70,10 +75,17 @@ public sealed partial class CounterPage
         using (Column().Gap(0))
         {
             Text(
-                    Settled ? (_basket.Waiting ? "Being paid" : "Paid in full")
-                    : _basket.Tenders.Count > 0 ? (rounded ? "Still to pay in cash, rounded" : "Still to pay")
-                    : rounded ? "To pay in cash, rounded"
-                    : "To pay"
+                    Settled
+                        ? _basket.Overpaid > 0
+                            ? "Now costs"
+                            : _basket.Waiting
+                                ? "Being paid"
+                                : "Paid in full"
+                        : _basket.Tenders.Count > 0
+                            ? (rounded ? "Still to pay in cash, rounded" : "Still to pay")
+                            : rounded
+                                ? "To pay in cash, rounded"
+                                : "To pay"
                 )
                 .Muted();
             Amount(
@@ -133,7 +145,7 @@ public sealed partial class CounterPage
             .MinHeight(60)
             .FontSize(18)
             .Tooltip("F5")
-            .Disabled(Busy || !_basket.Quote.Sellable);
+            .Disabled(Busy || !_basket.Quote.Sellable || _basket.Overpaid > 0);
     }
 
     private string Doing => _method == TenderKinds.Momo ? "Asking…" : "Saving the sale…";

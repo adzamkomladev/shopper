@@ -45,9 +45,9 @@ public static class RefundLookup
             """,
             r => new
             {
-                Sale = JsonSerializer.Deserialize(r.GetString(0), DomainJson.Default.SaleSnapshot)!,
+                Sale = SaleEvents.Stored(r.GetString(0)),
                 At = r.Time(1),
-                Receipt = r.Text(2) is { } text ? JsonSerializer.Deserialize(text, DomainJson.Default.ReceiptDocument) : null,
+                Receipt = r.Text(2) is { } text ? StoredReceipts.Read(text) : null,
                 Cash = r.GetInt64(3),
                 Account = r.GetInt64(4),
                 Points = r.GetInt32(5),

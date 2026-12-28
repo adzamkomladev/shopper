@@ -20,8 +20,13 @@ public enum PrintOutcome
 public sealed record PrintJob(string? Paper, PrintOutcome Outcome, string? Problem = null);
 
 /// <summary>Prints on this till's printer, one paper at a time. A sale is saved long before its paper, and never waits for it.</summary>
-public sealed partial class PrintDesk(RegisterFile register, LocalStore store, LocalCommands commands, TillClock clock)
-    : IAsyncDisposable
+public sealed partial class PrintDesk(
+    RegisterFile register,
+    LocalStore store,
+    LocalCommands commands,
+    Shifts shifts,
+    TillClock clock
+) : IAsyncDisposable
 {
     private readonly SemaphoreSlim _turn = new(1, 1);
 
@@ -63,6 +68,7 @@ public sealed partial class PrintDesk(RegisterFile register, LocalStore store, L
     public Task CopyAsync(Cashier cashier, ReceiptDocument receipt) =>
         TurnAsync(async () =>
         {
+            cashier.Require(Permissions.Sell, clock.Read().Server);
             if (await SettingsAsync() is not { Printer: { } printer } settings)
                 throw new RuleException("PRINTER_UNCONFIGURED", "This till has no printer yet. A manager adds one in Settings.");
             // A credit note prints when it is made, and keeps no record of its own: any later one is a second copy.
@@ -85,14 +91,16 @@ public sealed partial class PrintDesk(RegisterFile register, LocalStore store, L
         TryOutAsync(cashier, printer, () => SlipPrint.Test(printer.Model, paperMm, printer.Connection.Describe()));
 
     public Task OpenDrawerAsync(Cashier cashier, Printer printer) =>
-        TryOutAsync(cashier, printer, () => SlipPrint.Drawer(printer.Model));
+        TryOutAsync(cashier, printer, () => SlipPrint.Drawer(printer.Model), () => shifts.NoSaleAsync(cashier, "Drawer test"));
 
-    private Task TryOutAsync(Cashier cashier, Printer printer, Func<byte[]> paper)
+    private Task TryOutAsync(Cashier cashier, Printer printer, Func<byte[]> paper, Func<Task>? first = null)
     {
         cashier.Require(Permissions.ShopSettings, clock.Read().Server);
         SettingsDesk.Check(printer);
         return TurnAsync(async () =>
         {
+            if (first is not null)
+                await first();
             try
             {
                 await PrinterLink.SendAsync(printer.Connection, paper());

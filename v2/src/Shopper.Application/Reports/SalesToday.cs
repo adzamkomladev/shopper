@@ -80,7 +80,7 @@ public static class SalesToday
     public static async Task<ReceiptDocument?> ReceiptAsync(NpgsqlConnection db, Guid orgId, Guid saleId, CancellationToken ct) =>
         await db.FirstAsync(
             $"SELECT receipt::text FROM sale WHERE org_id = {orgId} AND id = {saleId}",
-            r => JsonSerializer.Deserialize(r.GetString(0), DomainJson.Default.ReceiptDocument),
+            r => StoredReceipts.Read(r.GetString(0)),
             ct
         );
 

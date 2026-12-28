@@ -25,7 +25,7 @@ public sealed partial class CounterPage
                         State(payment);
                     }
                     Text(Money.ToDecimal(payment.Tender.Amount)).Bold().Muted(!payment.Counts);
-                    if (payment.Status != MomoStatus.Confirmed)
+                    if (payment.Status != MomoStatus.Confirmed || _basket.Overpaid > 0)
                         Button(
                                 Icons.Close,
                                 GiveBackCommand(payment.Tender),
@@ -80,7 +80,8 @@ public sealed partial class CounterPage
     {
         using (Column(id: late.Reference).Pad(12).Gap(8).Fill(Colors.Tint(Colors.Accent)).Radius(8))
         {
-            Text($"MoMo of {Money.ToDecimal(late.Amount)} from {late.Phone[^4..]} came in and is on no sale yet.").Wrap();
+            var came = late.Status == MomoStatus.Confirmed ? "came in" : "is still waiting for their approval";
+            Text($"MoMo of {Money.ToDecimal(late.Amount)} from {late.Phone[^4..]} {came}, and is on no sale.").Wrap();
             var left = _basket.Due(TenderKinds.Momo).Balance;
             if (_basket.Quote.Sellable && Settlement.Meant(late.Amount, left) <= left)
                 Button("Use it for this sale", UseCommand(late)).FillWidth().MinHeight(44);
@@ -115,7 +116,7 @@ public sealed partial class CounterPage
     [Command]
     private async void Use(FreePayment late)
     {
-        await ChangeAsync(() => till.Counter.UseMomoAsync(cashier, _basket.Revision, late.Reference));
+        await ChangeAsync(() => till.Counter.UseMomoAsync(cashier, _basket, late.Reference));
         _free = await till.Counter.FreeMomoAsync(cashier);
         await FinishPaidAsync();
         Invalidate();

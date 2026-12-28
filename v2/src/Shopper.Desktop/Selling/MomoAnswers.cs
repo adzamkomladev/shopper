@@ -15,6 +15,9 @@ internal sealed class MomoAnswers(RegisterFile register, ShopClient client, Loca
     /// <summary>Longer than a request may take, so one still on its way is not called lost.</summary>
     private static readonly TimeSpan Lost = TimeSpan.FromMinutes(1);
 
+    /// <summary>How long money that comes in after all is still looked for.</summary>
+    private static readonly TimeSpan Late = TimeSpan.FromDays(2);
+
     /// <returns>Whether any payment moved.</returns>
     public async Task<bool> RefreshAsync(CancellationToken ct = default)
     {
@@ -33,9 +36,23 @@ internal sealed class MomoAnswers(RegisterFile register, ShopClient client, Loca
             catch (ServerRefused) { }
             catch (ServerUnreachable)
             {
-                break;
+                return moved;
             }
         }
+        return moved | await LateAsync(ct);
+    }
+
+    private async Task<bool> LateAsync(CancellationToken ct)
+    {
+        var moved = false;
+        foreach (var proof in await store.ReadAsync(db => MomoRows.Ended(db, register, DateTimeOffset.UtcNow - Late)))
+            try
+            {
+                foreach (var view in await client.UnusedMomoAsync(proof, ct))
+                    if (view.Status == MomoStatus.Confirmed)
+                        moved |= await KeepAsync(view);
+            }
+            catch (Exception missed) when (missed is ServerRefused or ServerUnreachable) { }
         return moved;
     }
 

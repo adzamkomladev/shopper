@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net.Sockets;
 using Shopper.Desktop.Registers;
 
@@ -24,7 +25,7 @@ internal static class PrinterLink
     private static readonly TimeSpan LongPatience = TimeSpan.FromSeconds(15);
 
     public static Task SendAsync(PrinterConnection to, byte[] bytes) =>
-        to.Kind == "network" ? OverNetworkAsync(to.Host!, to.Port!.Value, bytes) : Waiting(() => ByCable(to, bytes));
+        to.Kind == "network" ? OverNetworkAsync(to.Host!, to.Port!.Value, bytes) : Waiting(to, bytes);
 
     private static void ByCable(PrinterConnection to, byte[] bytes)
     {
@@ -75,11 +76,19 @@ internal static class PrinterLink
         }
     }
 
-    private static async Task Waiting(Action print)
+    /// <summary>What each cabled printer was last given. A stuck driver cannot be stopped, only waited out.</summary>
+    private static readonly ConcurrentDictionary<string, Task> Jobs = [];
+
+    private static async Task Waiting(PrinterConnection to, byte[] bytes)
     {
+        var printer = to.PrinterName ?? to.Path!;
+        if (Jobs.TryGetValue(printer, out var last) && !last.IsCompleted)
+            throw new PrinterFault("The printer is still busy with the last paper. Look at it before you print again.");
+        var job = Jobs[printer] = Task.Run(() => ByCable(to, bytes));
         try
         {
-            await Task.Run(print).WaitAsync(LongPatience);
+            // A slow port needs its time: ten bits a letter, and twice that before it is called stuck.
+            await job.WaitAsync(LongPatience + TimeSpan.FromSeconds(to.BaudRate is { } speed ? bytes.Length * 20.0 / speed : 0));
         }
         catch (TimeoutException stuck)
         {
@@ -100,6 +109,9 @@ internal static class PrinterLink
             throw new PrinterFault($"Nothing answers on {path}.", cause: missing);
         }
         using (port)
+        {
+            if (port.CanSeek)
+                throw new PrinterFault($"{path} is a file, not a printer.");
             try
             {
                 port.Write(bytes);
@@ -108,5 +120,6 @@ internal static class PrinterLink
             {
                 throw PrinterFault.Halfway(broken);
             }
+        }
     }
 }

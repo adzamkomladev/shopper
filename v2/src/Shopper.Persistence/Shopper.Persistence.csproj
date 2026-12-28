@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+    <ProjectReference Include="../Shopper.Domain/Shopper.Domain.csproj" />
+    <!-- Embedded: a published binary brings its own schema history. -->
+    <EmbeddedResource Include="Migrations/*.sql" LogicalName="%(Filename)" />
+  </ItemGroup>
+</Project>

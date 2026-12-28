@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Shopper.Application/Shopper.Application.csproj" />
+    <Project Path="src/Shopper.Contracts/Shopper.Contracts.csproj" />
+    <Project Path="src/Shopper.Domain/Shopper.Domain.csproj" />
+    <Project Path="src/Shopper.Persistence/Shopper.Persistence.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Shopper.Tests/Shopper.Tests.csproj" />
+  </Folder>
+</Solution>

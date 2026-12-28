@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Shopper.Contracts/Shopper.Contracts.csproj" />
+    <ProjectReference Include="../Shopper.Persistence/Shopper.Persistence.csproj" />
+  </ItemGroup>
+</Project>

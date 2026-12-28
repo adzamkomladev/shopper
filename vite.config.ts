@@ -44,6 +44,8 @@ export default defineConfig({
       "**/worker-configuration.d.ts",
       // Installed by `playwright-cli install --skills=agents`; must stay byte-identical to the tool.
       ".agents/skills/playwright-cli/**",
+      // Its own project with its own toolchain.
+      "v2/**",
     ],
   },
   lint: {
@@ -53,6 +55,7 @@ export default defineConfig({
       "**/routeTree.gen.ts",
       "**/worker-configuration.d.ts",
       "tooling/worker/tests/**",
+      "v2/**",
     ],
   },
   test: {

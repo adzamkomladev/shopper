@@ -77,6 +77,8 @@ jobs:
           if ($till.ExitCode -ne 0) { exit $till.ExitCode }
         env:
           SHOPPER_TILL_HOME: ${{ runner.temp }}\till
+      # The calls into Windows' own print queue and COM ports, which no other job can make.
+      - run: dotnet run -c Release --project tests/Shopper.Tests -- -class "*WindowsPrinterTests"
       - run: Remove-Item out/till/*.pdb
       - uses: actions/upload-artifact@v4
         with: { name: shopper-till-win-x64, path: v2/out/till }

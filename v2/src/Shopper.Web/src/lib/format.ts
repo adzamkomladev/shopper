@@ -1,0 +1,37 @@
+/** Amounts are integers: 1 GHS = 10,000. The server does the arithmetic; the browser shows and reads them. */
+const CEDI = 10_000
+const PESEWA = 100
+
+const grouped = new Intl.NumberFormat('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+export const amount = (value: number) => grouped.format(Math.round(value / PESEWA) / 100)
+
+export const cedis = (value: number) => `GH₵ ${amount(value)}`
+
+/** Fills a money field: "45.50", with no grouping to trip over while editing. */
+export const typed = (value: number) => (Math.round(value / PESEWA) / 100).toFixed(2)
+
+/** Reads "45.5" as 455000 from its digits, so no float touches it. Null when it is not an amount yet. */
+export function parse(text: string): number | null {
+  const match = /^(\d{1,9})(?:\.(\d{0,2}))?$/.exec(text.trim().replaceAll(',', ''))
+  return match ? Number(match[1]) * CEDI + Number((match[2] ?? '').padEnd(2, '0')) * PESEWA : null
+}
+
+export const quantity = (thousandths: number) => String(thousandths / 1000)
+
+/** Ghana is on UTC all year, so a sale reads the same time wherever the owner is. */
+const zone = { timeZone: 'Africa/Accra' } as const
+const clock = new Intl.DateTimeFormat('en-GB', { ...zone, hour: '2-digit', minute: '2-digit' })
+const day = new Intl.DateTimeFormat('en-GB', { ...zone, weekday: 'short', day: 'numeric', month: 'short' })
+
+export const time = (at: string) => clock.format(new Date(at))
+
+export function when(at: string) {
+  const date = new Date(at)
+  return day.format(date) === day.format(new Date())
+    ? `today ${clock.format(date)}`
+    : `${day.format(date)}, ${clock.format(date)}`
+}
+
+/** What a datetime-local field needs, in Accra time. */
+export const localInput = (date: Date) => date.toISOString().slice(0, 16)

@@ -1,0 +1,107 @@
+using System.Threading.RateLimiting;
+using Inertia.Net.Live.SignalR;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.RateLimiting;
+using Npgsql;
+using Shopper.Api.Live;
+using Shopper.Api.Pages;
+using Shopper.Application.Access;
+using Shopper.Application.Catalogue;
+using Shopper.Application.Checkout;
+using Shopper.Application.Registers;
+using Shopper.Application.Sales;
+using Shopper.Application.Setup;
+using Shopper.Contracts;
+using Shopper.Domain;
+using Shopper.Jobs;
+using Shopper.Persistence.Commands;
+
+namespace Shopper.Api.Setup;
+
+internal static class Services
+{
+    public const string SignInLimit = "sign-in";
+
+    public static void AddShopper(this WebApplicationBuilder builder, string database)
+    {
+        var services = builder.Services;
+        services.ConfigureHttpJsonOptions(o =>
+        {
+            var json = o.SerializerOptions;
+            json.TypeInfoResolverChain.Insert(0, PagesJson.Default);
+            json.TypeInfoResolverChain.Insert(1, ContractsJson.Default);
+            json.TypeInfoResolverChain.Insert(2, DomainJson.Default);
+            json.RespectNullableAnnotations = true;
+            json.RespectRequiredConstructorParameters = true;
+        });
+        services.AddSingleton(_ => NpgsqlDataSource.Create(database));
+        services.AddSingleton<CommandRunner>();
+        services.AddSingleton(new AppVersion(Build.Version));
+        services.AddSingleton<Prices>();
+        services.AddSingleton<Enrollment>();
+        services.AddSingleton<ReceiptBlocks>();
+        services.AddSingleton<CashierLogin>();
+        services.AddSingleton<SaleAcceptance>();
+        services.AddSingleton<SaleUpload>();
+        services.AddSingleton<DemoShop>();
+        services.AddSingleton<BrowserRegister>();
+        services.AddSingleton(s => new WebSignIn(
+            s.GetRequiredService<CommandRunner>(),
+            s.GetRequiredService<NpgsqlDataSource>(),
+            Build.Version
+        ));
+        services.AddSingleton(s => new BrowserCheckout(s.GetRequiredService<CommandRunner>(), Build.Version));
+        services.AddSingleton(s => new BrowserCharge(s.GetRequiredService<CommandRunner>(), Build.Version));
+        services.AddShopperJobs(database);
+        services.AddSingleton<ILivePublisher, LivePublisher>();
+        AddLive(services);
+        AddSecurity(builder);
+        services.AddPages();
+    }
+
+    private static void AddLive(IServiceCollection services)
+    {
+        // Browsers subscribe through Inertia's hub, tills through their own: one process carries both.
+        services
+            .AddInertiaLive()
+            .AddSignalR(o =>
+                o.Authorize((context, channel, _) => ValueTask.FromResult(channel.Name == LiveEvents.Shop(context.User)))
+            );
+        services
+            .AddSignalR()
+            .AddJsonProtocol(o => o.PayloadSerializerOptions.TypeInfoResolverChain.Insert(0, ContractsJson.Default));
+    }
+
+    private static void AddSecurity(WebApplicationBuilder builder)
+    {
+        var (services, keys) = (builder.Services, builder.Configuration["SHOPPER_KEYS"]);
+        var protection = services.AddDataProtection().SetApplicationName("shopper");
+        // Cookies are sealed with these keys. Keep the folder, or everyone signs in again after an update.
+        if (keys is not null)
+            protection.PersistKeysToFileSystem(new DirectoryInfo(keys));
+        services
+            .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+            .AddCookie(o =>
+            {
+                o.Cookie.Name = "shopper";
+                o.Cookie.SameSite = SameSiteMode.Lax;
+                o.ExpireTimeSpan = TimeSpan.FromHours(12);
+                o.LoginPath = "/sign-in";
+                o.UseInertiaRedirects();
+            });
+        services.AddAuthorization();
+        services.AddAntiforgery(o => o.HeaderName = InertiaHeaders.XsrfToken);
+        // One password check takes 32 MB and most of a core on purpose; only a few may run at once.
+        services.AddRateLimiter(o =>
+        {
+            o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            o.AddConcurrencyLimiter(SignInLimit, l =>
+            {
+                l.PermitLimit = 4;
+                l.QueueLimit = 32;
+                l.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+            });
+        });
+    }
+}

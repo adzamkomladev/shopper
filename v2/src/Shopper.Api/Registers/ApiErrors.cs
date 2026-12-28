@@ -1,0 +1,36 @@
+using Microsoft.AspNetCore.Http.Metadata;
+using Shopper.Contracts;
+using Shopper.Domain;
+
+namespace Shopper.Api.Registers;
+
+/// <summary>Turns a refusal into a status a till can act on. Anything else stays a 500 and is logged.</summary>
+internal static class ApiErrors
+{
+    public static async ValueTask<object?> HandleAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    {
+        try
+        {
+            return await next(context);
+        }
+        catch (RuleException refused)
+        {
+            var status = refused.Code switch
+            {
+                "INVALID_DEVICE" or "INVALID_SESSION" or "SIGN_IN" => StatusCodes.Status401Unauthorized,
+                "FORBIDDEN" or "SCOPE" => StatusCodes.Status403Forbidden,
+                "NO_SHOP" or "PRODUCT_UNKNOWN" => StatusCodes.Status404NotFound,
+                "PROTOCOL" or "CONFLICT" => StatusCodes.Status409Conflict,
+                "MALFORMED" => StatusCodes.Status400BadRequest,
+                _ => StatusCodes.Status422UnprocessableEntity,
+            };
+            return Results.Json(
+                new ErrorResponse(refused.Message, refused.Code),
+                ContractsJson.Default.ErrorResponse,
+                statusCode: status
+            );
+        }
+    }
+}
+
+internal sealed record RequestSize(long? MaxRequestBodySize) : IRequestSizeLimitMetadata;

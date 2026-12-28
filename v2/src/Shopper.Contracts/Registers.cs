@@ -42,6 +42,9 @@ public sealed record StaffMember(Guid UserId, string Name, string RoleName, stri
 
 public sealed record StaffResponse(string ShopName, string BranchName, string RegisterName, IReadOnlyList<StaffMember> Staff);
 
+/// <summary>Which shop a server serves, for a till being set up.</summary>
+public sealed record ShopResponse(Guid OrgId, string Name, string AppVersion, int Protocol);
+
 public sealed record ErrorResponse(string Error, string? Code = null, DateTimeOffset? LockedUntil = null);
 
 public sealed record HandshakeRequest(Guid RequestId, string AppVersion, int Protocol, int ReceiptLastUsed = 0);
@@ -64,4 +67,5 @@ public static class Protocol
 
     public const string Header = "X-Shopper-Protocol";
     public const string DeviceHeader = "X-Shopper-Device";
+    public const string SessionHeader = "X-Shopper-Session";
 }

@@ -15,6 +15,7 @@ namespace Shopper.Contracts;
 [JsonSerializable(typeof(LoginRequest))]
 [JsonSerializable(typeof(LoginResponse))]
 [JsonSerializable(typeof(StaffResponse))]
+[JsonSerializable(typeof(ShopResponse))]
 [JsonSerializable(typeof(ErrorResponse))]
 [JsonSerializable(typeof(HandshakeRequest))]
 [JsonSerializable(typeof(HandshakeResponse))]

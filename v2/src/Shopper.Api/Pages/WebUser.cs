@@ -1,0 +1,84 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Shopper.Api.Live;
+using Shopper.Application.Access;
+using Shopper.Domain;
+
+namespace Shopper.Api.Pages;
+
+/// <summary>The signed-in person and what they may do, read again on every request.</summary>
+internal sealed record WebUser(Identity Who, HashSet<string> Permissions)
+{
+    public Guid OrgId => Who.OrgId;
+
+    public static WebUser Of(HttpContext http) =>
+        Find(http) ?? throw new InvalidOperationException("This page needs a signed-in user.");
+
+    public static WebUser? Find(HttpContext http) => http.Items[typeof(WebUser)] as WebUser;
+
+    public static ClaimsPrincipal Principal(Identity who, string scheme) =>
+        new(
+            new ClaimsIdentity(
+                [
+                    new Claim(ClaimTypes.NameIdentifier, who.UserId.ToString()),
+                    new Claim(LiveEvents.OrgClaim, who.OrgId.ToString()),
+                ],
+                scheme
+            )
+        );
+
+    /// <summary>A deactivated person's cookie stops working on their next click.</summary>
+    public static async Task LoadAsync(HttpContext http, RequestDelegate next)
+    {
+        if (
+            Guid.TryParse(http.User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)
+            && Guid.TryParse(http.User.FindFirstValue(LiveEvents.OrgClaim), out var orgId)
+        )
+        {
+            var current = await http
+                .RequestServices.GetRequiredService<WebSignIn>()
+                .CurrentAsync(orgId, userId, http.RequestAborted);
+            if (current is not { } found)
+            {
+                await http.SignOutAsync();
+                await http.ChallengeAsync();
+                return;
+            }
+            http.Items[typeof(WebUser)] = new WebUser(found.Who, found.Permissions);
+        }
+        await next(http);
+    }
+
+    public void Require(string permission)
+    {
+        if (!Permissions.Contains(permission))
+            throw new RuleException("FORBIDDEN", "Your role does not allow this. Ask a manager.");
+    }
+}
+
+internal static class PageFilters
+{
+    /// <summary>Lets in only people who hold the permission. The error page explains the refusal.</summary>
+    public static RouteHandlerBuilder Needs(this RouteHandlerBuilder route, string permission) =>
+        route
+            .RequireAuthorization()
+            .AddEndpointFilter(
+                async (context, next) =>
+                    WebUser.Of(context.HttpContext).Permissions.Contains(permission)
+                        ? await next(context)
+                        : Results.StatusCode(StatusCodes.Status403Forbidden)
+            );
+
+    /// <summary>Sends a refused form back to its page with the reason beside it.</summary>
+    public static async ValueTask<object?> ShowRefusal(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    {
+        try
+        {
+            return await next(context);
+        }
+        catch (RuleException refused)
+        {
+            return Back("/").WithErrors(new Dictionary<string, string> { ["form"] = refused.Message, ["code"] = refused.Code });
+        }
+    }
+}

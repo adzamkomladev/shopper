@@ -21,6 +21,13 @@ public static class SaleBuilder
             throw new RuleException("DRAFT_EMPTY", "Scan or add a product first.");
         if (quote.Lines.FirstOrDefault(l => l.Line is null) is { } broken)
             throw new RuleException(broken.Error!, $"Remove {broken.Name}: {broken.Message}");
+        if (tenders.FirstOrDefault(t => !SaleShape.IsValid(t)) is { } bad)
+            throw new RuleException(
+                "TENDER_INVALID",
+                bad.Kind == TenderKinds.Card
+                    ? "Enter the 4 to 12 character approval code and, if used, the card's last four digits."
+                    : "Check the payment details."
+            );
         var settlement = Settlement.Of(quote.Totals.Gross, tenders, rounding);
         if (tenders.Count == 0 || settlement.Balance > 0)
             throw new RuleException("TENDER_INSUFFICIENT", "The payment does not cover the total yet.");

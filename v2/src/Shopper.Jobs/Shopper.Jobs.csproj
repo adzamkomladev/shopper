@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Runwick" />
+    <PackageReference Include="Runwick.Postgres" />
+    <ProjectReference Include="../Shopper.Application/Shopper.Application.csproj" />
+  </ItemGroup>
+</Project>

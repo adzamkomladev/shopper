@@ -22,6 +22,13 @@ public sealed record DemoRegister(RegisterScope Scope, string Token, ReceiptCode
         return (shop, new DemoRegister(scope, made.DeviceToken, made.ReceiptCodes));
     }
 
+    /// <summary>The headers a till sends.</summary>
+    public void Authorize(IDictionary<string, string> headers)
+    {
+        headers["Authorization"] = $"Bearer {Token}";
+        headers[Protocol.DeviceHeader] = Scope.DeviceId.ToString();
+    }
+
     public async Task<LoginResponse> SignInAsync(Shop shop, Database database, string name, string pin)
     {
         var userId = Guid.Parse(await database.OneAsync($"SELECT id FROM \"user\" WHERE name = '{name}'"));

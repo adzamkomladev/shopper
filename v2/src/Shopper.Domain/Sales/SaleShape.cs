@@ -28,7 +28,7 @@ internal static partial class SaleShape
         )
         && line.Label is null or { Kind: LabelKinds.Weight } or { Kind: LabelKinds.Price, OriginalPriceId: not null };
 
-    private static bool IsValid(SaleTender tender) =>
+    public static bool IsValid(SaleTender tender) =>
         tender.Kind switch
         {
             TenderKinds.Cash => tender.Amount >= 0,

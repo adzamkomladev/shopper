@@ -30,6 +30,19 @@ public static class ProductList
         string? search,
         int limit,
         CancellationToken ct
+    ) => ReadAsync(db, orgId, branchId, null, search, limit, ct);
+
+    public static async Task<ProductRow?> FindAsync(NpgsqlConnection db, Guid orgId, Guid productId, CancellationToken ct) =>
+        (await ReadAsync(db, orgId, null, productId, null, 1, ct)).FirstOrDefault();
+
+    private static Task<List<ProductRow>> ReadAsync(
+        NpgsqlConnection db,
+        Guid orgId,
+        Guid? branchId,
+        Guid? productId,
+        string? search,
+        int limit,
+        CancellationToken ct
     )
     {
         var text = (search ?? "").Trim();
@@ -46,7 +59,8 @@ public static class ProductList
             LEFT JOIN LATERAL (SELECT amount, valid_from FROM price WHERE org_id = p.org_id AND product_id = p.id
               AND (branch_id IS NULL OR branch_id = {branchId}::uuid) AND valid_from > now()
               ORDER BY valid_from, id DESC LIMIT 1) next ON true
-            WHERE p.org_id = {orgId} AND p.archived_at IS NULL AND ({words.Length == 0} OR p.name ILIKE ALL({words})
+            WHERE p.org_id = {orgId} AND p.archived_at IS NULL AND ({productId}::uuid IS NULL OR p.id = {productId}::uuid) AND ({words.Length
+                == 0} OR p.name ILIKE ALL({words})
               OR upper(p.sku) LIKE upper({Escape(text) + "%"})
               OR EXISTS (SELECT 1 FROM product_barcode x WHERE x.org_id = p.org_id AND x.product_id = p.id AND x.code = {text}))
             ORDER BY p.name, p.id LIMIT {limit}

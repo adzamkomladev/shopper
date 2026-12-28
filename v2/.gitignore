@@ -2,7 +2,8 @@ bin/
 obj/
 out/
 node_modules/
-wwwroot/build/
+**/wwwroot/build/
 TestResults/
 .env
 *.user
+**/wwwroot/hot

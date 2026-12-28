@@ -75,12 +75,15 @@ internal static class ProductRoutes
         CancellationToken ct
     )
     {
-        var user = WebUser.Of(http);
-        var context = new CommandContext(user.OrgId, Build.Version) { ActorId = user.Who.UserId, Role = user.Who.RoleName };
         var amount = Money.TryParse(form.Amount, out var typed)
             ? typed
             : throw new RuleException("PRICE_INVALID", "Enter a price like 12.50.");
-        await prices.SetAsync(context, id, new SetPriceRequest(amount, form.Reason ?? "", ValidFrom: form.StartsAt), ct);
+        await prices.SetAsync(
+            WebUser.Of(http).Context(),
+            id,
+            new SetPriceRequest(amount, form.Reason ?? "", ValidFrom: form.StartsAt),
+            ct
+        );
         return Back($"/products?product={id}");
     }
 }

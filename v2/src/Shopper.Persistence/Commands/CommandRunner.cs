@@ -26,7 +26,7 @@ public sealed class CommandRunner(NpgsqlDataSource source, IJobOutbox jobs)
         var outcome = await run(scope);
         if (outcome.Audit is { } audit)
             await scope.AuditAsync(name, audit, ct);
-        await scope.StageAnnouncementsAsync(ct);
+        await scope.StageJobsAsync(ct);
         await transaction.CommitAsync(ct);
         return outcome.Output;
     }

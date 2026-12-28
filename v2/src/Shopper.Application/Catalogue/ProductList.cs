@@ -46,7 +46,7 @@ public static class ProductList
     )
     {
         var text = (search ?? "").Trim();
-        var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(w => $"%{Escape(w)}%").ToArray();
+        var words = SearchText.Words(text);
         return db.QueryAsync(
             $"""
             SELECT p.id, p.sku, p.name, p.base_unit, c.code, b.code, now_price.amount, next.amount, next.valid_from FROM product p
@@ -61,7 +61,7 @@ public static class ProductList
               ORDER BY valid_from, id DESC LIMIT 1) next ON true
             WHERE p.org_id = {orgId} AND p.archived_at IS NULL AND ({productId}::uuid IS NULL OR p.id = {productId}::uuid) AND ({words.Length
                 == 0} OR p.name ILIKE ALL({words})
-              OR upper(p.sku) LIKE upper({Escape(text) + "%"})
+              OR upper(p.sku) LIKE upper({SearchText.Escape(text) + "%"})
               OR EXISTS (SELECT 1 FROM product_barcode x WHERE x.org_id = p.org_id AND x.product_id = p.id AND x.code = {text}))
             ORDER BY p.name, p.id LIMIT {limit}
             """,
@@ -93,6 +93,4 @@ public static class ProductList
             r => new PriceChange(r.GetInt64(0), r.Time(1), r.Text(2), r.Text(3)),
             ct
         );
-
-    private static string Escape(string text) => text.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
 }

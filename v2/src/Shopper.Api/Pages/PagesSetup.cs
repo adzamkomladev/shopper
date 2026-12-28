@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Shopper.Api.Setup;
 using Shopper.Application.Access;
 using Shopper.Application.Catalogue;
+using Shopper.Application.Customers;
 using Shopper.Application.Registers;
 using Shopper.Application.Reports;
 using Shopper.Domain.Access;
@@ -9,7 +10,7 @@ using Shopper.Domain.Access;
 namespace Shopper.Api.Pages;
 
 /// <summary>What every page knows about the person looking at it.</summary>
-public sealed record Viewer(string Name, string Role, bool MaySell, bool MaySeeSales, bool MayEnroll);
+public sealed record Viewer(string Name, string Role, bool MaySell, bool MaySeeSales, bool MaySeeCustomers, bool MayEnroll);
 
 internal static class PagesSetup
 {
@@ -24,6 +25,7 @@ internal static class PagesSetup
                         user.Who.RoleName,
                         user.Permissions.Contains(Permissions.Sell),
                         user.Permissions.Contains(Permissions.ReadReports),
+                        user.Permissions.Contains(Permissions.ReadCustomers),
                         user.Permissions.Contains(Permissions.EnrollDevice)
                     )
                     : null
@@ -52,6 +54,7 @@ internal static class PagesSetup
         pages.MapProducts();
         pages.MapCheckout();
         pages.MapSales();
+        pages.MapCustomers();
         pages.MapTills();
     }
 }
@@ -63,6 +66,14 @@ internal static class PagesSetup
 [JsonSerializable(typeof(SalesPage))]
 [JsonSerializable(typeof(SalePage))]
 [JsonSerializable(typeof(TillsPage))]
+[JsonSerializable(typeof(CustomersPage))]
+[JsonSerializable(typeof(List<CustomerRow>))]
+[JsonSerializable(typeof(CustomerFile))]
+[JsonSerializable(typeof(LoyaltySettings))]
+[JsonSerializable(typeof(CustomerForm))]
+[JsonSerializable(typeof(LimitForm))]
+[JsonSerializable(typeof(AccountPaymentForm))]
+[JsonSerializable(typeof(LoyaltyForm))]
 [JsonSerializable(typeof(Viewer))]
 [JsonSerializable(typeof(string))]
 [JsonSerializable(typeof(bool))]

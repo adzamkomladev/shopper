@@ -1,0 +1,92 @@
+import { useState, type ReactNode } from 'react'
+import { router } from '@inertiajs/react'
+import { amount } from '../lib/format'
+import { routes } from '../../types/routes'
+import type { CustomerFile, CustomerRights } from '../../types/inertia'
+import { AccountEntries } from './account-entries'
+import { AccountPayment, CreditLimit } from './account-forms'
+import { Button } from './controls'
+import { CustomerForm } from './customer-form'
+import { SidePanel } from './side-panel'
+import { Total } from './total'
+
+type Doing = 'pay' | 'limit' | 'edit' | null
+type Props = { file: CustomerFile; may: CustomerRights; points: boolean; onClose: () => void }
+
+export function CustomerPanel({ file, may, points, onClose }: Props) {
+  const [doing, setDoing] = useState<Doing>(null)
+  const [problem, setProblem] = useState('')
+  const { customer, account } = file
+  const done = () => setDoing(null)
+  const archived = customer.archivedAt !== null
+  const archive = () =>
+    router.visit(archived ? routes.customers.restore(customer.id) : routes.customers.archive(customer.id), {
+      preserveScroll: true,
+      preserveState: true,
+      onStart: () => setProblem(''),
+      onError: (errors) => setProblem(errors['form'] ?? ''),
+    })
+  return (
+    <SidePanel title={customer.businessName ?? customer.name} under={<Under file={file} />} onClose={onClose}>
+      <div className="p-4 pb-0 lg:p-6 lg:pb-0">
+        <p className="text-sm text-quiet">
+          {account.balance < 0 ? 'Their deposit' : account.balance > 0 ? 'They owe' : 'Nothing owed'}
+        </p>
+        <Total value={Math.abs(account.balance)} className="text-4xl" />
+        <dl className="num mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+          <Figure name="Credit limit">{account.limit > 0 ? amount(account.limit) : 'None'}</Figure>
+          {account.eligible && <Figure name="Can spend">{amount(account.available)}</Figure>}
+          {(points || account.points !== 0) && (
+            <Figure name="Points">
+              {account.points.toLocaleString('en-GH')}
+              {account.points > 0 && ` (${amount(account.points * account.pointValue)})`}
+            </Figure>
+          )}
+        </dl>
+      </div>
+      {doing === null && (
+        <div className="grid gap-2 p-4 lg:px-6">
+          {may.takePayment && (
+            <Button look={account.balance > 0 ? 'primary' : 'plain'} onClick={() => setDoing('pay')}>
+              Take a payment
+            </Button>
+          )}
+          <div className="grid auto-cols-fr grid-flow-col gap-2">
+            {may.manage && !archived && <Button onClick={() => setDoing('limit')}>Credit limit</Button>}
+            {may.edit && !archived && <Button onClick={() => setDoing('edit')}>Edit</Button>}
+            {may.manage && <Button onClick={archive}>{archived ? 'Bring back' : 'Archive'}</Button>}
+          </div>
+          {problem && (
+            <p role="alert" className="text-sm text-danger">
+              {problem}
+            </p>
+          )}
+        </div>
+      )}
+      {doing === 'pay' && <AccountPayment file={file} onDone={done} />}
+      {doing === 'limit' && <CreditLimit file={file} onDone={done} />}
+      {doing === 'edit' && <CustomerForm customer={customer} onDone={done} onCancel={done} />}
+      <AccountEntries entries={file.entries} />
+    </SidePanel>
+  )
+}
+
+function Under({ file: { customer, verified } }: { file: CustomerFile }) {
+  const parts = [
+    customer.businessName && customer.name,
+    customer.phone,
+    customer.tin && `TIN ${customer.tin}`,
+    verified && 'Identity checked',
+    customer.archivedAt && 'Archived',
+  ].filter(Boolean)
+  return parts.join(' · ')
+}
+
+function Figure({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <div className="flex gap-1.5">
+      <dt className="text-quiet">{name}</dt>
+      <dd className="font-medium">{children}</dd>
+    </div>
+  )
+}

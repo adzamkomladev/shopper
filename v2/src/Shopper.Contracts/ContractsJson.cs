@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Shopper.Domain;
+using Shopper.Domain.Customers;
 
 namespace Shopper.Contracts;
 
@@ -24,6 +25,15 @@ namespace Shopper.Contracts;
 [JsonSerializable(typeof(PullResponse))]
 [JsonSerializable(typeof(SnapshotResponse))]
 [JsonSerializable(typeof(StoreSignal))]
+[JsonSerializable(typeof(CustomerUpload))]
+[JsonSerializable(typeof(CustomerReply))]
+[JsonSerializable(typeof(AccountRequest))]
+[JsonSerializable(typeof(AccountView))]
+[JsonSerializable(typeof(HoldRequest))]
+[JsonSerializable(typeof(ReleaseRequest))]
+[JsonSerializable(typeof(HoldReply))]
+[JsonSerializable(typeof(AccountPaymentUpload))]
+[JsonSerializable(typeof(AccountPaymentReply))]
 [JsonSerializable(typeof(SetPriceRequest))]
 [JsonSerializable(typeof(SetPriceResponse))]
 public sealed partial class ContractsJson : JsonSerializerContext;

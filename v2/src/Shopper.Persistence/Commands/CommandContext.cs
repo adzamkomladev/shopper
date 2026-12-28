@@ -26,25 +26,28 @@ public sealed record AuditDetails(JsonObject Payload)
 /// <summary>A command's answer. No audit details means a replay: nothing changed, so nothing is logged.</summary>
 public sealed record Outcome<T>(T Output, AuditDetails? Audit);
 
+/// <summary>Work a command leaves behind it, done after it commits.</summary>
+public abstract record Job(Guid OrgId);
+
 /// <summary>A store's data moved: every open screen of that store re-reads what it shows.</summary>
-public sealed record StoreChanged(Guid OrgId, Guid StoreId, string Topic, long Head);
+public sealed record StoreChanged(Guid OrgId, Guid StoreId, string Topic, long Head) : Job(OrgId);
+
+/// <summary>A price was set for a later moment.</summary>
+public sealed record PriceScheduled(Guid OrgId, Guid PriceId, DateTimeOffset StartsAt) : Job(OrgId);
+
+/// <summary>A customer's account changed, so the date its interest or expiring points fall due may have moved.</summary>
+public sealed record AccountDue(Guid OrgId, Guid CustomerId) : Job(OrgId);
 
 public static class Topics
 {
     public const string Catalogue = "catalogue";
     public const string Sales = "sales";
     public const string Registers = "registers";
+    public const string Customers = "customers";
 }
 
 /// <summary>Stages a job in the command's own transaction: it runs if, and only if, the change commits.</summary>
 public interface IJobOutbox
 {
-    Task StageAsync(StoreChanged change, Npgsql.NpgsqlTransaction transaction, CancellationToken ct);
-    Task StartPriceWindowAsync(
-        Guid orgId,
-        Guid priceId,
-        DateTimeOffset startsAt,
-        Npgsql.NpgsqlTransaction transaction,
-        CancellationToken ct
-    );
+    Task StageAsync(Job job, Npgsql.NpgsqlTransaction transaction, CancellationToken ct);
 }

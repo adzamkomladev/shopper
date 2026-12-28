@@ -1,3 +1,5 @@
+using Shopper.Domain.Customers;
+
 namespace Shopper.Domain.Sales;
 
 /// <summary>Who is selling, where, and on which build.</summary>
@@ -50,7 +52,8 @@ public static class SaleBuilder
         IReadOnlyList<SaleTender> tenders,
         (string Number, bool Overflow) receipt,
         DateTimeOffset deviceTime,
-        DateTimeOffset at
+        DateTimeOffset at,
+        SaleCustomer? customer = null
     ) =>
         new(
             SaleEvent.Version,
@@ -75,7 +78,7 @@ public static class SaleBuilder
                 settlement.Total,
                 settlement.Change,
                 Money.Add(settlement.Cash, settlement.NonCash),
-                null,
+                customer,
                 null,
                 tenders
             )

@@ -9,12 +9,9 @@ namespace Shopper.Persistence.Commands;
 public sealed class CommandScope(NpgsqlConnection db, NpgsqlTransaction transaction, CommandContext context, IJobOutbox jobs)
 {
     private readonly Dictionary<(Guid, string), StoreChanged> _changes = [];
+    private readonly HashSet<Job> _jobs = [];
 
     public NpgsqlConnection Db => db;
-
-    public NpgsqlTransaction Transaction => transaction;
-
-    public IJobOutbox Jobs => jobs;
 
     /// <summary>A command narrows this as it learns who approved it or which role acted.</summary>
     public CommandContext Context { get; set; } = context;
@@ -25,10 +22,13 @@ public sealed class CommandScope(NpgsqlConnection db, NpgsqlTransaction transact
     public void Announce(Guid storeId, string topic, long head) =>
         _changes[(storeId, topic)] = new StoreChanged(OrgId, storeId, topic, head);
 
-    internal async Task StageAnnouncementsAsync(CancellationToken ct)
+    /// <summary>Work to do once this commits. Staging the same job twice does it once.</summary>
+    public void Stage(Job job) => _jobs.Add(job);
+
+    internal async Task StageJobsAsync(CancellationToken ct)
     {
-        foreach (var change in _changes.Values)
-            await jobs.StageAsync(change, transaction, ct);
+        foreach (var job in _changes.Values.Concat(_jobs))
+            await jobs.StageAsync(job, transaction, ct);
     }
 
     /// <summary>

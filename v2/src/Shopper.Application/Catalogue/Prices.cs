@@ -47,7 +47,7 @@ public sealed class Prices(CommandRunner commands)
                 var stores = await ChangeFeed.AffectedStoresAsync(scope, branchId, ct);
                 await ChangeFeed.RecordAsync(scope, [FeedRow.Of(price)], stores, ct);
                 if (from > now)
-                    await scope.Jobs.StartPriceWindowAsync(scope.OrgId, price.Id, from, scope.Transaction, ct);
+                    scope.Stage(new PriceScheduled(scope.OrgId, price.Id, from));
                 return new Outcome<SetPriceResponse>(
                     new SetPriceResponse(price, before?.Amount),
                     new AuditDetails(new JsonObject { ["productId"] = productId.ToString(), ["priceId"] = price.Id.ToString() })

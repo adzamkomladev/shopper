@@ -44,6 +44,7 @@ public sealed class DemoShop(CommandRunner commands, NpgsqlDataSource source)
                     await PersonAsync(scope, person, roles[person.Role], hashes[person.Email], ct);
                 await PlacesAsync(scope, ct);
                 await ProductsAsync(scope, ct);
+                await DemoCustomers.AddAsync(scope, ct);
                 return new Outcome<Guid?>(
                     orgId,
                     new AuditDetails(

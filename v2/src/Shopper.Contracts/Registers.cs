@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Shopper.Domain.Sales;
 
 namespace Shopper.Contracts;
@@ -45,7 +46,13 @@ public sealed record StaffResponse(string ShopName, string BranchName, string Re
 /// <summary>Which shop a server serves, for a till being set up.</summary>
 public sealed record ShopResponse(Guid OrgId, string Name, string AppVersion, int Protocol);
 
-public sealed record ErrorResponse(string Error, string? Code = null, DateTimeOffset? LockedUntil = null);
+/// <param name="Available">What could still be spent, when a customer's credit or points fell short.</param>
+public sealed record ErrorResponse(
+    string Error,
+    string? Code = null,
+    DateTimeOffset? LockedUntil = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? Available = null
+);
 
 public sealed record HandshakeRequest(Guid RequestId, string AppVersion, int Protocol, int ReceiptLastUsed = 0);
 

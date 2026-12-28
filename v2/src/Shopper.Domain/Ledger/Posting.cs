@@ -12,6 +12,9 @@ public static class Accounts
     public const string Rounding = "rounding";
     public const string CostOfGoods = "cogs";
     public const string Inventory = "inventory";
+    public const string Receivables = "receivables";
+    public const string Loyalty = "loyalty";
+    public const string Rewards = "rewards";
 
     /// <summary>The account each way of paying lands in.</summary>
     public static string ForTender(string kind) =>
@@ -20,8 +23,8 @@ public static class Accounts
             TenderKinds.Cash => CashDrawer,
             TenderKinds.Momo => "momo_clearing",
             TenderKinds.Card => "card_clearing",
-            TenderKinds.Credit => "receivables",
-            TenderKinds.Loyalty => "loyalty",
+            TenderKinds.Credit => Receivables,
+            TenderKinds.Loyalty => Loyalty,
             _ => throw new RuleException("INVALID_EVENT", $"Unknown payment kind {kind}."),
         };
 }
@@ -30,9 +33,9 @@ public static class SalePostings
 {
     /// <summary>
     /// What a sale does to the books: each tender in (cash net of change), sales before tax, every levy as the till
-    /// charged it, cash rounding, and the goods at their last received cost.
+    /// charged it, cash rounding, the goods at their last received cost, and what the points it earned are worth.
     /// </summary>
-    public static IReadOnlyList<Posting> Of(SaleSnapshot sale, IReadOnlyDictionary<Guid, long> unitCosts)
+    public static IReadOnlyList<Posting> Of(SaleSnapshot sale, IReadOnlyDictionary<Guid, long> unitCosts, long earned = 0)
     {
         var totals = sale.Totals;
         IEnumerable<Posting> lines =
@@ -46,6 +49,8 @@ public static class SalePostings
             new("covid", -totals.Covid),
             new(Accounts.Rounding, -sale.CashRounding),
             .. sale.Lines.Where(l => unitCosts.ContainsKey(l.ProductId)).SelectMany(l => Cost(l, unitCosts[l.ProductId])),
+            new(Accounts.Rewards, earned),
+            new(Accounts.Loyalty, -earned),
         ];
         return Balanced(lines);
     }

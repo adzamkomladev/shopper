@@ -21,6 +21,9 @@ public static class JobsSetup
             r.AddJob<OpenPriceWindowJob>();
             r.AddHandler<OpenPriceWindowJob, OpenPriceWindowHandler>();
             r.AddWorkflow<PriceWindow, PriceWindowHandler>();
+            r.AddJob<WakeAccountJob>();
+            r.AddHandler<WakeAccountJob, WakeAccountHandler>();
+            r.AddWorkflow<CustomerAccount, CustomerAccountHandler>();
             r.AddWorker(w =>
                 w.Pool("main", p => p.Queues("default").FixedConcurrency(4))
                     .Configure(o =>
@@ -41,18 +44,20 @@ internal sealed class RunwickOutbox(IServiceProvider services) : IJobOutbox
     // Resolved on use: the dispatcher needs the worker's setup, and the worker needs the commands this serves.
     private IPostgresJobDispatcher Jobs => services.GetRequiredService<IPostgresJobDispatcher>();
 
-    public Task StageAsync(StoreChanged change, NpgsqlTransaction transaction, CancellationToken ct) =>
-        Jobs.StageAsync(
-            new StoreChangedJob(change.OrgId, change.StoreId, change.Topic, change.Head),
-            transaction,
-            cancellationToken: ct
-        );
-
-    public Task StartPriceWindowAsync(
-        Guid orgId,
-        Guid priceId,
-        DateTimeOffset startsAt,
-        NpgsqlTransaction transaction,
-        CancellationToken ct
-    ) => Jobs.StageAsync(new OpenPriceWindowJob(orgId, priceId, startsAt), transaction, cancellationToken: ct);
+    public Task StageAsync(Job job, NpgsqlTransaction transaction, CancellationToken ct) =>
+        job switch
+        {
+            StoreChanged c => Jobs.StageAsync(
+                new StoreChangedJob(c.OrgId, c.StoreId, c.Topic, c.Head),
+                transaction,
+                cancellationToken: ct
+            ),
+            PriceScheduled p => Jobs.StageAsync(
+                new OpenPriceWindowJob(p.OrgId, p.PriceId, p.StartsAt),
+                transaction,
+                cancellationToken: ct
+            ),
+            AccountDue a => Jobs.StageAsync(new WakeAccountJob(a.OrgId, a.CustomerId), transaction, cancellationToken: ct),
+            _ => throw new ArgumentOutOfRangeException(nameof(job), job, "No handler for this job."),
+        };
 }

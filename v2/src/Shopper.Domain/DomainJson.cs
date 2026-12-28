@@ -1,7 +1,9 @@
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Shopper.Domain.Catalogue;
+using Shopper.Domain.Customers;
 using Shopper.Domain.Receipts;
+using Shopper.Domain.Refunds;
 using Shopper.Domain.Sales;
 
 namespace Shopper.Domain;
@@ -14,6 +16,9 @@ namespace Shopper.Domain;
     RespectRequiredConstructorParameters = true
 )]
 [JsonSerializable(typeof(SaleEvent))]
+[JsonSerializable(typeof(RefundEvent))]
+[JsonSerializable(typeof(Customer))]
+[JsonSerializable(typeof(CustomerFields))]
 [JsonSerializable(typeof(ReceiptDocument))]
 [JsonSerializable(typeof(Product))]
 [JsonSerializable(typeof(Price))]

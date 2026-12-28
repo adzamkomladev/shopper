@@ -11,4 +11,12 @@ public static class Permissions
     public const string EnrollDevice = "device.enroll";
     public const string OpenShift = "shift.write";
     public const string ReadReports = "report.read";
+    public const string ReadCustomers = "customer.read";
+    public const string WriteCustomers = "customer.write";
+    public const string ManageCustomers = "customer.manage";
+    public const string ApproveIdentity = "kyc.approve";
+    public const string ShopSettings = "register.settings";
+    public const string TakeMomo = "payment.momo";
+    public const string RequestRefund = "refund.request";
+    public const string ApproveRefund = "refund.approve";
 }

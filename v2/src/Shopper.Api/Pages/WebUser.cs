@@ -1,9 +1,11 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Shopper.Api.Live;
+using Shopper.Api.Setup;
 using Shopper.Application.Access;
 using Shopper.Domain;
 using Shopper.Domain.Access;
+using Shopper.Persistence.Commands;
 
 namespace Shopper.Api.Pages;
 
@@ -11,6 +13,9 @@ namespace Shopper.Api.Pages;
 internal sealed record WebUser(Identity Who, HashSet<string> Permissions)
 {
     public Guid OrgId => Who.OrgId;
+
+    /// <summary>A command this person gives from the back office.</summary>
+    public CommandContext Context() => new(OrgId, Build.Version) { ActorId = Who.UserId, Role = Who.RoleName };
 
     public static WebUser Of(HttpContext http) =>
         Find(http) ?? throw new InvalidOperationException("This page needs a signed-in user.");

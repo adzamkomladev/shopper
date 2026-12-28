@@ -16,13 +16,9 @@ internal static class SaleTenders
         CancellationToken ct
     )
     {
-        // shortcut: sales on account and paid with points need the customer slice; until then they stay on the till, unsent.
-        if (
-            sale.Customer is not null
-            || sale.DiscountApprovalId is not null
-            || sale.Tenders.Any(t => t.Kind is TenderKinds.Credit or TenderKinds.Loyalty)
-        )
-            throw new RuleException("NOT_SUPPORTED_YET", "Sales linked to a customer cannot be uploaded to this version yet.");
+        // shortcut: v1's remote discount approval is not in v2 yet; such a sale stays on its till, unsent.
+        if (sale.DiscountApprovalId is not null)
+            throw new RuleException("NOT_SUPPORTED_YET", "Remotely approved discounts cannot be uploaded to this version yet.");
         var rounding = sale.CashRounding == 0 ? Settlement.NoRounding : Settlement.RoundToTenPesewas;
         var settled = Settle(sale, rounding);
         var paid = Money.Sum(sale.Tenders.Select(t => t.Amount));

@@ -4,7 +4,6 @@ using Shopper.Application.Registers;
 using Shopper.Domain;
 using Shopper.Domain.Access;
 using Shopper.Domain.Sales;
-using Shopper.Persistence;
 using Shopper.Persistence.Commands;
 
 namespace Shopper.Application.Sales;
@@ -17,13 +16,11 @@ internal static class SaleAuthority
 {
     private const string Refused = "INVALID_SESSION";
 
-    private sealed record Session(DateTimeOffset IssuedAt, DateTimeOffset ExpiresAt, string[] Permissions, string RoleName);
-
     public static async Task CheckAsync(
         CommandScope scope,
         RegisterScope register,
         SaleSnapshot sale,
-        string proofHash,
+        string proof,
         DateTimeOffset at,
         CancellationToken ct
     )
@@ -31,13 +28,8 @@ internal static class SaleAuthority
         var here = (sale.OrgId, sale.DeviceId, sale.BranchId, sale.StoreId);
         if (here != (register.OrgId, register.DeviceId, register.BranchId, register.StoreId) || sale.Id != sale.LocalId)
             throw new RuleException("SCOPE", "This sale belongs to another register.");
-        var session = await SessionAsync(scope, register, sale, proofHash, ct);
-        if (
-            session is null
-            || at < session.IssuedAt
-            || at >= session.ExpiresAt
-            || !session.Permissions.Contains(Permissions.Sell)
-        )
+        var session = await CashierSessions.FindAsync(scope.Db, register, sale.SessionId, proof, ct);
+        if (session is null || session.UserId != sale.CashierId || !session.Allows(Permissions.Sell, at))
             throw new RuleException(Refused, "The cashier was not signed in to sell on this register at that time.");
 
         Task<bool> Holds(Guid userId, string code) =>
@@ -73,28 +65,4 @@ internal static class SaleAuthority
                     ["approverId"] = l.Override!.ApproverId?.ToString(),
                 }),
         ]);
-
-    /// <summary>The session comes back only while the register's credential, its place and the membership also hold.</summary>
-    private static Task<Session?> SessionAsync(
-        CommandScope scope,
-        RegisterScope register,
-        SaleSnapshot sale,
-        string proofHash,
-        CancellationToken ct
-    ) =>
-        scope.Db.FirstAsync(
-            $"""
-            SELECT s.issued_at, s.expires_at, ARRAY(SELECT jsonb_array_elements_text(s.permissions)), s.role_name
-            FROM cashier_session s
-            JOIN device_credential c ON c.org_id = s.org_id AND c.device_id = s.device_id AND c.revoked_at IS NULL
-            JOIN device d ON d.org_id = s.org_id AND d.id = s.device_id
-            JOIN branch b ON b.org_id = d.org_id AND b.id = d.branch_id
-            JOIN member m ON m.org_id = s.org_id AND m.user_id = s.user_id
-            WHERE s.org_id = {scope.OrgId} AND s.id = {sale.SessionId} AND s.device_id = {register.DeviceId}
-              AND s.branch_id = {register.BranchId} AND s.user_id = {sale.CashierId} AND s.token_hash = {proofHash}
-              AND s.revoked_at IS NULL AND d.branch_id = {register.BranchId} AND b.store_id = {register.StoreId}
-            """,
-            r => new Session(r.Time(0), r.Time(1), r.GetFieldValue<string[]>(2), r.GetString(3)),
-            ct
-        );
 }

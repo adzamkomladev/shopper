@@ -27,6 +27,7 @@ internal static class RegisterApi
         api.MapPost("/cashiers/login", LoginAsync).RequireRateLimiting(Services.SignInLimit);
         api.MapPost("/prices/{productId:guid}", SetPriceAsync);
         api.MapSync();
+        api.MapCustomers();
     }
 
     /// <summary>Ready means the database answers, not only that the process is up.</summary>

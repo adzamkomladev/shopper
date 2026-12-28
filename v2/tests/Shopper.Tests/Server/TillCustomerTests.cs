@@ -1,0 +1,137 @@
+using Shopper.Application.Customers;
+using Shopper.Contracts;
+using Shopper.Domain;
+using Shopper.Domain.Customers;
+using Shopper.Persistence.Commands;
+using Shopper.Tests.Support;
+
+namespace Shopper.Tests.Server;
+
+/// <summary>Customers added and edited on a till that may have been offline, and may send everything twice.</summary>
+public sealed class TillCustomerTests : IAsyncLifetime
+{
+    private static readonly CancellationToken Ct = CancellationToken.None;
+    private Shop _shop = null!;
+    private TillCustomers _till = null!;
+    private Guid _id;
+
+    public async ValueTask InitializeAsync()
+    {
+        _shop = new Shop(await Database.CreateAsync(Accounts.Dump));
+        await _shop.Database.RunAsync(
+            "UPDATE cashier_session SET issued_at = now() - interval '2 hours', expires_at = now() + interval '2 hours'"
+        );
+        _till = new TillCustomers(_shop.Commands);
+        _id = Guid.CreateVersion7();
+    }
+
+    public ValueTask DisposeAsync() => _shop.Database.DisposeAsync();
+
+    private Task<AcceptedCustomer> SendAsync(CustomerChange change, string type, Guid? request = null) =>
+        _till.AcceptAsync(
+            Accounts.Register,
+            new CustomerEvent(CustomerEvent.Version, type, change),
+            Accounts.Proof,
+            request ?? Guid.CreateVersion7(),
+            "test",
+            Ct
+        );
+
+    private CustomerChange New(string name = "Adwoa Mensah", string phone = "+233 24 123 4567") =>
+        new(Accounts.Register.OrgId, Accounts.SessionId, DateTimeOffset.UtcNow, _id, name, phone, CustomerKinds.Individual);
+
+    private CustomerChange Edit(int version, DateTimeOffset at, params (string Field, string? Value)[] changes) =>
+        new(
+            Accounts.Register.OrgId,
+            Accounts.SessionId,
+            at,
+            _id,
+            BaseVersion: version,
+            Changes: changes.ToDictionary(c => c.Field, c => c.Value)
+        );
+
+    [Fact]
+    public async Task A_customer_sent_twice_is_added_once()
+    {
+        var first = await SendAsync(New(), CustomerEvent.Created);
+        var again = await SendAsync(New(), CustomerEvent.Created);
+        Assert.Equal((1, 1), (first.Version, again.Version));
+        Assert.Equal("0241234567", first.Customer.Phone);
+        Assert.Equal(["1"], await _shop.Database.RowsAsync($"SELECT count(*)::text FROM customer WHERE id = '{_id}'"));
+        Assert.Single(_shop.Outbox.Changes, c => c.Topic == Topics.Customers);
+        await Refused("CONFLICT", () => SendAsync(New("Someone Else"), CustomerEvent.Created));
+    }
+
+    [Fact]
+    public async Task The_later_change_of_each_field_wins_whichever_arrives_first()
+    {
+        var now = DateTimeOffset.UtcNow;
+        await SendAsync(New(), CustomerEvent.Created);
+        // The office renames them half an hour ago; the till, offline, had renamed them an hour ago and changed the phone.
+        await SendAsync(Edit(1, now.AddMinutes(-30), ("name", "Adwoa Office")), CustomerEvent.Updated);
+        var merged = await SendAsync(
+            Edit(1, now.AddMinutes(-60), ("name", "Adwoa Till"), ("phone", "0209876543")),
+            CustomerEvent.Updated
+        );
+        Assert.Equal(("Adwoa Office", "0209876543", 3), (merged.Customer.Name, merged.Customer.Phone, merged.Version));
+        // A till edit made after the office's is kept, though it was based on the first version too.
+        var later = await SendAsync(Edit(1, now.AddMinutes(-10), ("name", "Adwoa Last")), CustomerEvent.Updated);
+        Assert.Equal("Adwoa Last", later.Customer.Name);
+    }
+
+    [Fact]
+    public async Task An_edit_sent_twice_changes_the_customer_once()
+    {
+        await SendAsync(New(), CustomerEvent.Created);
+        var (edit, request) = (Edit(1, DateTimeOffset.UtcNow, ("name", "Adwoa New")), Guid.CreateVersion7());
+        await SendAsync(edit, CustomerEvent.Updated, request);
+        Assert.Equal(2, (await SendAsync(edit, CustomerEvent.Updated, request)).Version);
+    }
+
+    [Theory]
+    [InlineData("name", "")]
+    [InlineData("phone", "12")]
+    [InlineData("kind", "robot")]
+    [InlineData("creditLimit", "5")]
+    [InlineData("name", null)]
+    public async Task An_edit_that_makes_no_sense_is_refused(string field, string? value)
+    {
+        await SendAsync(New(), CustomerEvent.Created);
+        await Assert.ThrowsAsync<RuleException>(() =>
+            SendAsync(Edit(1, DateTimeOffset.UtcNow, (field, value)), CustomerEvent.Updated)
+        );
+    }
+
+    [Fact]
+    public async Task Nobody_adds_customers_without_the_permission_or_the_sessions_proof()
+    {
+        await Assert.ThrowsAsync<RuleException>(() =>
+            _till.AcceptAsync(
+                Accounts.Register,
+                new CustomerEvent(CustomerEvent.Version, CustomerEvent.Created, New()),
+                "not the proof",
+                Guid.CreateVersion7(),
+                "test",
+                Ct
+            )
+        );
+        // A session keeps the permissions it was opened with, so an offline till and the server agree on it.
+        await _shop.Database.RunAsync("UPDATE cashier_session SET permissions = permissions - 'customer.write'");
+        await Refused("PERMISSION_DENIED", () => SendAsync(New(), CustomerEvent.Created));
+    }
+
+    [Fact]
+    public async Task An_archived_customer_is_not_edited_from_a_till()
+    {
+        await SendAsync(New(), CustomerEvent.Created);
+        var office = new CommandContext(Accounts.Register.OrgId, "test") { ActorId = Accounts.CashierId };
+        var customers = new CustomerCommands(_shop.Commands);
+        Assert.True(await customers.ArchiveAsync(office, _id, Ct));
+        await Refused("ARCHIVED", () => SendAsync(Edit(1, DateTimeOffset.UtcNow, ("name", "Late")), CustomerEvent.Updated));
+        await customers.RestoreAsync(office, _id, Ct);
+        await SendAsync(Edit(1, DateTimeOffset.UtcNow, ("name", "Late")), CustomerEvent.Updated);
+    }
+
+    private static async Task Refused(string code, Func<Task> act) =>
+        Assert.Equal(code, (await Assert.ThrowsAsync<RuleException>(act)).Code);
+}

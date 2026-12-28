@@ -9,6 +9,7 @@ using Shopper.Api.Pages;
 using Shopper.Application.Access;
 using Shopper.Application.Catalogue;
 using Shopper.Application.Checkout;
+using Shopper.Application.Customers;
 using Shopper.Application.Registers;
 using Shopper.Application.Sales;
 using Shopper.Application.Setup;
@@ -44,6 +45,13 @@ internal static class Services
         services.AddSingleton<CashierLogin>();
         services.AddSingleton<SaleAcceptance>();
         services.AddSingleton<SaleUpload>();
+        services.AddSingleton<TillCustomers>();
+        services.AddSingleton<CustomerCommands>();
+        services.AddSingleton<CreditLimits>();
+        services.AddSingleton<AccountHolds>();
+        services.AddSingleton<AccountPayments>();
+        services.AddSingleton<AccountUpkeep>();
+        services.AddSingleton<LoyaltyProgramme>();
         services.AddSingleton<DemoShop>();
         services.AddSingleton<BrowserRegister>();
         services.AddSingleton(s => new WebSignIn(

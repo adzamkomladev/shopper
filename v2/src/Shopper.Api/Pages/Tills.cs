@@ -55,9 +55,7 @@ internal static class TillRoutes
         CancellationToken ct
     )
     {
-        var user = WebUser.Of(http);
-        var context = new CommandContext(user.OrgId, Build.Version) { ActorId = user.Who.UserId, Role = user.Who.RoleName };
-        var issued = await enrollment.IssueAsync(context, form.BranchId, ct);
+        var issued = await enrollment.IssueAsync(WebUser.Of(http).Context(), form.BranchId, ct);
         return Back("/tills").WithFlash("tillCode", new TillCode(issued.Code, issued.ExpiresAt));
     }
 }

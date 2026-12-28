@@ -1,10 +1,10 @@
 import { useForm } from '@inertiajs/react'
-import { X } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { amount, localInput, parse, when } from '../lib/format'
 import { routes } from '../../types/routes'
 import type { PriceChange, ProductRow } from '../../types/inertia'
 import { Button, Choice, Field } from './controls'
+import { SidePanel } from './side-panel'
 import { Total } from './total'
 
 const REASONS = ['New delivery cost', 'Supplier change', 'Promotion', 'Correction']
@@ -15,29 +15,13 @@ const TIMES = [
 
 type Props = { product: ProductRow; history: PriceChange[]; mayPrice: boolean; onClose: () => void }
 
-/** Beside the list on a wide screen, over it on a small one. */
 export function PricePanel({ product, history, mayPrice, onClose }: Props) {
   return (
-    <aside
-      aria-label={product.name}
-      className="flex min-h-0 flex-col overflow-y-auto border-l border-line bg-surface max-lg:fixed max-lg:inset-0 max-lg:z-10"
+    <SidePanel
+      title={product.name}
+      under={`${product.sku} · ${product.taxClass === 'standard' ? 'VAT applies' : `VAT ${product.taxClass}`}`}
+      onClose={onClose}
     >
-      <header className="flex items-start gap-3 p-4 pb-0 lg:p-6 lg:pb-0">
-        <div className="min-w-0 flex-1">
-          <h1 className="text-lg leading-snug font-semibold text-balance">{product.name}</h1>
-          <p className="num text-sm text-quiet">
-            {product.sku} · {product.taxClass === 'standard' ? 'VAT applies' : `VAT ${product.taxClass}`}
-          </p>
-        </div>
-        <button
-          type="button"
-          aria-label="Close"
-          onClick={onClose}
-          className="-mt-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-lg text-quiet hover:bg-sunk"
-        >
-          <X size={20} aria-hidden />
-        </button>
-      </header>
       <p className="px-4 pt-3 text-4xl font-semibold tracking-tight lg:px-6">
         {product.price === null ? 'No price' : <Total value={product.price} className="" />}
         {product.unit !== 'each' && <span className="text-lg font-normal text-quiet"> per {product.unit}</span>}
@@ -48,7 +32,7 @@ export function PricePanel({ product, history, mayPrice, onClose }: Props) {
         <p className="p-4 text-quiet lg:p-6">Only a manager can change this price.</p>
       )}
       <History changes={history} />
-    </aside>
+    </SidePanel>
   )
 }
 

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Shopper.Application.Customers;
 using Shopper.Application.Ledger;
 using Shopper.Domain;
 using Shopper.Domain.Ledger;
@@ -17,6 +18,7 @@ internal static class SaleRecords
     public static async Task<Guid?> WriteAsync(
         CommandScope scope,
         SaleEvent recorded,
+        Guid? customerId,
         string hash,
         DateTimeOffset at,
         Dictionary<Guid, (Guid PaymentId, string Phone)> payments,
@@ -31,10 +33,11 @@ internal static class SaleRecords
             $"""
             INSERT INTO sale (id, org_id, device_id, local_id, store_id, branch_id, cashier_id, session_id, app_version,
               event_version, device_time, occurred_at, receipt_number, receipt, total, cash_rounding, paid, change, payload,
-              content_hash)
+              content_hash, customer_id)
             VALUES ({sale.Id}, {scope.OrgId}, {sale.DeviceId}, {sale.LocalId}, {sale.StoreId}, {sale.BranchId},
               {sale.CashierId}, {sale.SessionId}, {sale.AppVersion}, {(long)recorded.V}, {sale.DeviceTime}, {at},
-              {sale.ReceiptNumber}, {document}, {sale.Total}, {sale.CashRounding}, {sale.Paid}, {sale.Change}, {payload}, {hash})
+              {sale.ReceiptNumber}, {document}, {sale.Total}, {sale.CashRounding}, {sale.Paid}, {sale.Change}, {payload}, {hash},
+              {customerId})
             """,
             ct
         );
@@ -56,21 +59,24 @@ internal static class SaleRecords
                 ct
             );
         }
+        await SaleAccounts.SpendAsync(scope, sale, at, ct);
         foreach (var (position, tender) in sale.Tenders.Index())
         {
             Guid? paymentId = payments.TryGetValue(tender.Id, out var payment) ? payment.PaymentId : null;
+            Guid? holdId = tender.Kind is TenderKinds.Credit or TenderKinds.Loyalty ? tender.Id : null;
             await db.ExecuteAsync(
                 $"""
-                INSERT INTO sale_tender (id, org_id, sale_id, position, kind, amount, reference, approval_code, last4, network, payment_id)
+                INSERT INTO sale_tender (id, org_id, sale_id, position, kind, amount, reference, approval_code, last4, network, payment_id, hold_id)
                 VALUES ({tender.Id}, {scope.OrgId}, {sale.Id}, {position}, {tender.Kind}, {tender.Amount}, {tender.Reference},
-                  {tender.ApprovalCode}, {tender.Last4}, {tender.Network}, {paymentId})
+                  {tender.ApprovalCode}, {tender.Last4}, {tender.Network}, {paymentId}, {holdId})
                 """,
                 ct
             );
         }
+        var earned = await SaleAccounts.EarnAsync(scope, sale, customerId, at, ct);
         var fiscalDocId = await FiscalAsync(scope, sale, receipt, ct);
         var entry = new JournalEntry("sale", sale.Id, at, sale.BranchId, $"Sale {sale.ReceiptNumber ?? sale.LocalId.ToString()}");
-        await Journal.PostAsync(scope, entry, SalePostings.Of(sale, await UnitCostsAsync(scope, sale, ct)), ct);
+        await Journal.PostAsync(scope, entry, SalePostings.Of(sale, await UnitCostsAsync(scope, sale, ct), earned), ct);
         // The day's report is folded again after this sale, and the shop's first sale ends its onboarding.
         await db.ExecuteAsync(
             $"""

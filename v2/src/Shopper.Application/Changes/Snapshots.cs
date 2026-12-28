@@ -1,6 +1,7 @@
 using System.Data;
 using Npgsql;
 using Shopper.Application.Catalogue;
+using Shopper.Application.Customers;
 using Shopper.Contracts;
 using Shopper.Persistence;
 
@@ -28,7 +29,8 @@ public static class Snapshots
                 await CatalogueReader.PricesAsync(db, orgId, storeId, null, ct),
                 await CatalogueReader.TaxRulesAsync(db, orgId, ct),
                 await CatalogueReader.LabelMappingsAsync(db, orgId, ct),
-                await CatalogueReader.SettingsAsync(db, orgId, ct)
+                await CatalogueReader.SettingsAsync(db, orgId, ct),
+                await CustomerReader.ActiveAsync(db, orgId, ct)
             )
         );
     }

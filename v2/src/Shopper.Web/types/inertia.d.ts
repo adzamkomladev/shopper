@@ -3,6 +3,7 @@
 
 export interface InertiaPages {
   checkout: CheckoutPage
+  customers: CustomersPage
   products: ProductsPage
   sale: SalePage
   sales: SalesPage
@@ -22,6 +23,14 @@ export interface CheckoutPage {
   basket?: BasketView
   find: string
   matches?: ProductRow[]
+}
+
+export interface CustomersPage {
+  search: string
+  customers?: CustomerRow[]
+  selected?: CustomerFile
+  loyalty?: LoyaltySettings
+  may: CustomerRights
 }
 
 export interface ProductsPage {
@@ -57,6 +66,7 @@ export interface Viewer {
   role: string
   maySell: boolean
   maySeeSales: boolean
+  maySeeCustomers: boolean
   mayEnroll: boolean
 }
 
@@ -92,6 +102,39 @@ export interface ProductRow {
   price: number | null
   nextPrice: number | null
   nextFrom: string | null
+}
+
+export interface CustomerRow {
+  id: string
+  name: string
+  phone: string
+  kind: string
+  businessName: string | null
+  balance: number
+  limit: number
+  points: number
+  lastSale: string | null
+  archived: boolean
+}
+
+export interface CustomerFile {
+  customer: Customer
+  account: AccountView
+  verified: boolean
+  entries: AccountEntry[]
+}
+
+export interface LoyaltySettings {
+  enabled: boolean
+  earnBps: number
+  pointValue: number
+  expiryDays: number
+}
+
+export interface CustomerRights {
+  edit: boolean
+  manage: boolean
+  takePayment: boolean
 }
 
 export interface PriceChange {
@@ -161,6 +204,41 @@ export interface BasketLine {
   discount: number
   total: number
   problem: string | null
+}
+
+export interface Customer {
+  id: string
+  orgId: string
+  name: string
+  phone: string
+  kind: string
+  businessName: string | null
+  tin: string | null
+  version: number
+  archivedAt: string | null
+  mergedIntoId: string | null
+}
+
+export interface AccountView {
+  limit: number
+  balance: number
+  held: number
+  available: number
+  eligible: boolean
+  points: number
+  pointValue: number
+  loyaltyEnabled: boolean
+}
+
+export interface AccountEntry {
+  id: string
+  what: string
+  amount: number | null
+  points: number | null
+  at: string
+  detail: string | null
+  saleId: string | null
+  by: string | null
 }
 
 export interface ReceiptHeader {

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Shopper.Domain.Catalogue;
+using Shopper.Domain.Customers;
 
 namespace Shopper.Contracts;
 
@@ -43,7 +44,8 @@ public sealed record SnapshotReference(
     IReadOnlyList<Price> Prices,
     IReadOnlyList<TaxRule> TaxRules,
     IReadOnlyList<LabelMapping> BarcodeMappings,
-    OrgSettings Settings
+    OrgSettings Settings,
+    IReadOnlyList<Customer> Customers
 );
 
 /// <summary>What the live connection says: this store's topic moved to this head. The receiver pulls; the message carries no data.</summary>

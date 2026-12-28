@@ -43,7 +43,12 @@ internal sealed class MomoPaymentHandler(IMomoProvider provider, MomoUpdates upd
             {
                 var outcome = await ask();
                 var at = new Checkpoint(reference, "momo-payment", name, MomoStatus.Settled(outcome.Status) ? "completed" : end);
-                return await updates.RecordAsync(new CommandContext(input.OrgId, version.Value), at, outcome, ct);
+                var context = new CommandContext(input.OrgId, version.Value);
+                var status = await updates.RecordAsync(context, at, outcome, ct);
+                // The event can settle a payment while the provider's older answer is on its way here.
+                if (MomoStatus.Settled(status) && at.Status != "completed")
+                    await updates.RecordAsync(context, at with { Step = "settled", Status = "completed" }, new(status), ct);
+                return status;
             });
 
         // The event already settled the payment; this closes the workflow's own record with it.

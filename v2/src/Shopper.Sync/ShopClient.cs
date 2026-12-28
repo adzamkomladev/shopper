@@ -12,13 +12,14 @@ public sealed record DeviceCredential(Guid DeviceId, string Token);
 /// <summary>Every request a till makes. A refusal throws <see cref="ServerRefused"/>, silence <see cref="ServerUnreachable"/>.</summary>
 public sealed partial class ShopClient : IDisposable
 {
+    public static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(20);
     private readonly HttpClient _http;
     private readonly DeviceCredential? _device;
 
     public ShopClient(Uri server, ServerTrust trust, DeviceCredential? device = null)
     {
         _device = device;
-        _http = new HttpClient(trust.Handler()) { BaseAddress = server, Timeout = TimeSpan.FromSeconds(20) };
+        _http = new HttpClient(trust.Handler()) { BaseAddress = server, Timeout = Timeout.InfiniteTimeSpan };
         if (device is null)
             return;
         _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", device.Token);
@@ -100,24 +101,34 @@ public sealed partial class ShopClient : IDisposable
     private async Task<TOut> SendAsync<TOut>(HttpRequestMessage request, JsonTypeInfo<TOut> shape, CancellationToken ct)
     {
         using var sent = request;
+        // Its own clock, so that a server too slow to answer is told from one that was never reached.
+        using var patience = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        patience.CancelAfter(RequestTimeout);
         try
         {
-            using var response = await _http.SendAsync(sent, ct);
+            using var response = await _http.SendAsync(sent, patience.Token);
             if (response.IsSuccessStatusCode)
-                return await response.Content.ReadFromJsonAsync(shape, ct) ?? throw new JsonException("Empty answer");
+                return await response.Content.ReadFromJsonAsync(shape, patience.Token) ?? throw new JsonException("Empty answer");
             // A gateway's or a crash's answer says nothing about this request; a limiter's says to wait.
-            var refusal = await RefusalAsync(response, ct);
+            var refusal = await RefusalAsync(response, patience.Token);
             if ((int)response.StatusCode >= 500 || refusal is null)
                 throw new ServerUnreachable($"The server answered {(int)response.StatusCode}.");
             throw new ServerRefused((int)response.StatusCode, refusal.Code, refusal.Error, refusal.LockedUntil);
         }
         catch (Exception failed) when (failed is HttpRequestException or JsonException or IOException)
         {
-            throw new ServerUnreachable("The shop's server cannot be reached.", failed);
+            var reached =
+                (failed as HttpRequestException)?.HttpRequestError
+                is not (
+                    HttpRequestError.ConnectionError
+                    or HttpRequestError.NameResolutionError
+                    or HttpRequestError.SecureConnectionError
+                );
+            throw new ServerUnreachable("The shop's server cannot be reached.", failed, reached);
         }
         catch (OperationCanceledException late) when (!ct.IsCancellationRequested)
         {
-            throw new ServerUnreachable("The shop's server took too long to answer.", late);
+            throw new ServerUnreachable("The shop's server took too long to answer.", late, patience.IsCancellationRequested);
         }
     }
 

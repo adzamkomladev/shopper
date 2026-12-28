@@ -38,7 +38,7 @@ public sealed partial class ReturnDesk
         // A sale the server has never seen cannot have come back anywhere else.
         return found.Here && !await store.ReadAsync(db => PastSales.Sent(db, register, found.Sold.Sale.Id))
             ? await RecordAsync(cashier, found, Make, null)
-            : await AskAsync(cashier, found, await ReserveAsync(cashier, Make), ct);
+            : await AskAsync(cashier, found, await ReserveAsync(cashier, Make), allowOffline: found.Here, ct);
 
         RefundEvent Make(SqliteConnection db)
         {
@@ -58,6 +58,9 @@ public sealed partial class ReturnDesk
             var shift = shifts.RequireOpen(db);
             var made = make(db);
             var refund = made.Refund;
+            // Asked again while the first answer was still on its way: both say yes, and it is one return.
+            if (PastSales.Receipt(db, register, refund.Id) is { } done)
+                return (done, new LocalAudit(new JsonObject { ["again"] = refund.Id.ToString() }, "refund", refund.Id));
             var original = found.Sold.Sale;
             var names = SaleRows.Names(db, register, cashier, catalogue.References(db).Settings.Tin);
             var receipt = ReceiptBuilder.Build(refund, original.ReceiptNumber, original.Customer, names);

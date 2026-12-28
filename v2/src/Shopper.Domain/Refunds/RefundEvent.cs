@@ -93,7 +93,7 @@ public static class RefundEvents
         && refund is { PointsReturned: >= 0, PointsValue: >= 0, Reason.Length: <= LongestReason }
         && refund.Reason.Trim() != ""
         && (refund.CreditNoteNumber is null || ReceiptNumber.IsValid(refund.CreditNoteNumber))
-        && refund.Lines.All(l => l.Tax.QuantityThousandths > 0)
+        && refund.Lines.All(l => l is { Tax.QuantityThousandths: > 0 })
         && IsValid(refund.Tender);
 
     /// <summary>Cash needs nothing more. A card or MoMo refund names the slip or payment it can be traced by.</summary>

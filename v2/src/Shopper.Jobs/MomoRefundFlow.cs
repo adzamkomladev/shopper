@@ -103,17 +103,19 @@ internal sealed class MomoRefundFlowHandler(IMomoProvider provider, MomoRefunds 
     private Task<string> KeepAsync(MomoRefundFlow input, string step, MomoRefund refund, CancellationToken ct) =>
         RecordAsync(input, step, (refund.Status, null, refund.Reason), ct);
 
-    private Task<string> RecordAsync(
+    private async Task<string> RecordAsync(
         MomoRefundFlow input,
         string step,
         (string Status, string?, string?) said,
         CancellationToken ct
-    ) =>
-        refunds.RecordAsync(
-            new CommandContext(input.OrgId, version.Value),
-            new Checkpoint(input.Id.ToString(), Type, step, said.Status == Pending ? "waiting" : "completed"),
-            input.Id,
-            said,
-            ct
-        );
+    )
+    {
+        var context = new CommandContext(input.OrgId, version.Value);
+        var at = new Checkpoint(input.Id.ToString(), Type, step, said.Status == Pending ? "waiting" : "completed");
+        var status = await refunds.RecordAsync(context, at, input.Id, said, ct);
+        // The event can settle a refund while the provider's older answer is on its way here.
+        if (status != Pending && said.Status == Pending)
+            await refunds.RecordAsync(context, at with { Step = "settled", Status = "completed" }, input.Id, said, ct);
+        return status;
+    }
 }

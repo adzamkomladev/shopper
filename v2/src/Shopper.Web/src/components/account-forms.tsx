@@ -18,12 +18,17 @@ type Props = { file: CustomerFile; onDone: () => void }
 export function AccountPayment({ file: { customer, account }, onDone }: Props) {
   const [id] = useState(uuidv7)
   const [method, setMethod] = useState<'cash' | 'card' | 'momo'>('cash')
-  const form = useForm({ amount: '' })
+  const form = useForm({ amount: '', reference: '' })
   const paid = parse(form.data.amount)
   const left = account.balance - (paid ?? 0)
   const save = (event: FormEvent) => {
     event.preventDefault()
-    form.transform((data) => ({ ...data, id, method }))
+    form.transform((data) => ({
+      amount: data.amount,
+      id,
+      method,
+      reference: method === 'momo' ? data.reference : null,
+    }))
     form.post(routes.customers.pay.url(customer.id), { preserveScroll: true, onSuccess: onDone })
   }
   return (
@@ -46,6 +51,18 @@ export function AccountPayment({ file: { customer, account }, onDone }: Props) {
         value={form.data.amount}
         onChange={(event) => form.setData('amount', event.target.value)}
       />
+      {method === 'momo' && (
+        <Field
+          id="transaction"
+          label="Transaction ID"
+          autoComplete="off"
+          required
+          maxLength={100}
+          needs="Enter the ID from the MoMo confirmation."
+          value={form.data.reference}
+          onChange={(event) => form.setData('reference', event.target.value)}
+        />
+      )}
       {account.balance > 0 && (
         <Button className="num justify-self-start" onClick={() => form.setData('amount', typed(account.balance))}>
           All of it, {amount(account.balance)}

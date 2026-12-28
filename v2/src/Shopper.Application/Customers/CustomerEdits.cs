@@ -22,10 +22,11 @@ internal static class CustomerEdits
     {
         if (change.BaseVersion == currentVersion)
             return change.Changes!;
-        // An edit from before v2 names no fields, and its masked values stand in for them.
+        // A till's edit counts for every field it wrote, also with the value that was there. An edit from before v2 names no
+        // fields, and its masked values stand in for them.
         var later = await scope.Db.QueryAsync(
             $"""
-            SELECT before::text, after::text, (payload->'changed')::text, coalesce((payload->>'occurredAt')::timestamptz, created_at) FROM audit_log
+            SELECT before::text, after::text, coalesce(payload->'applied', payload->'changed')::text, coalesce((payload->>'occurredAt')::timestamptz, created_at) FROM audit_log
             WHERE org_id = {scope.OrgId} AND entity = 'customer' AND entity_id = {change.Id}
               AND command IN ('customer.update', 'customer.till.update') AND (payload->>'version')::int > {change.BaseVersion}
             """,

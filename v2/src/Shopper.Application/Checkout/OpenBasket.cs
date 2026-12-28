@@ -23,6 +23,9 @@ public sealed record OpenBasket(
     /// <summary>The payments that count: all but a MoMo that was declined or ran out of time.</summary>
     public List<SaleTender> Tenders => [.. Basket.Tenders.Where(Counts)];
 
+    /// <summary>Prices can fall while a wallet request is waiting. Only cash can give change.</summary>
+    public bool Overpaid => Money.Sum(Tenders.Where(t => t.Kind != TenderKinds.Cash).Select(t => t.Amount)) > Quote.Totals.Gross;
+
     /// <summary>A payer still has to approve on their phone.</summary>
     public bool Waiting => Basket.Tenders.Any(Awaits);
 
@@ -73,7 +76,7 @@ public sealed record OpenBasket(
             return [];
         var found = await db.QueryAsync(
             $"""
-            SELECT reference, amount, phone, network, status, failure_reason FROM payment
+            SELECT reference, amount, phone, network, status, failure_reason, updated_at FROM payment
             WHERE org_id = {cashier.OrgId} AND reference = ANY({references})
             """,
             Payments.MomoPayments.Read,

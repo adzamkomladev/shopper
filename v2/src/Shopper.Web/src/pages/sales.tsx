@@ -27,11 +27,13 @@ export default function Sales({ sales = [], totals }: SalesPage) {
             <p aria-live="polite">
               <Total value={totals?.takings ?? 0} className="text-4xl lg:text-5xl" />
             </p>
+            <p className="text-sm text-quiet">Includes account sales, before refunds</p>
           </div>
           <Figure name="Sales" value={String(totals?.count ?? 0)} />
           <Figure name="Before tax" value={amount(totals?.salesBeforeTax ?? 0)} />
           <Figure name="VAT and levies" value={amount(totals?.tax ?? 0)} />
           {!!totals?.rounding && <Figure name="Cash rounding" value={amount(totals.rounding)} />}
+          <Figure name="Paid with points" value={amount(-(totals?.paidWithPoints ?? 0) || 0)} />
         </header>
         {sales.length === 0 ? (
           <div className="grid justify-items-center gap-1 p-16 text-center">

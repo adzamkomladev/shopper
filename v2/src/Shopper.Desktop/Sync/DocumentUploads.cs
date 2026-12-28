@@ -11,7 +11,8 @@ using Shopper.Sync;
 namespace Shopper.Desktop.Sync;
 
 /// <summary>One document waiting for the server, with the proof of the session that made it.</summary>
-internal sealed record WaitingDocument(Guid Id, string Payload, string Proof, int Attempts, long? NotBefore);
+/// <param name="Again">The server took it once, and was then put back from an older backup.</param>
+internal sealed record WaitingDocument(Guid Id, string Payload, string Proof, int Attempts, long? NotBefore, bool Again);
 
 /// <summary>
 /// Everything but sales: customers, payments onto accounts and refunds. Each kind goes up oldest first. A refusal is
@@ -96,6 +97,12 @@ internal sealed class DocumentUploads(RegisterFile register, ShopClient client, 
             try
             {
                 var (result, refused) = await send(document, ct);
+                // It was right once, so what it names is what is missing: another till still has to send that.
+                if (document.Again && refused is { Code: "NOT_FOUND" or "INVALID_REFERENCE" })
+                {
+                    await PostponeAsync(lane, document, refused.Message);
+                    continue;
+                }
                 await SettleAsync(lane, document, result, refused);
                 settled = true;
             }
@@ -108,15 +115,17 @@ internal sealed class DocumentUploads(RegisterFile register, ShopClient client, 
         return settled;
     }
 
+    /// <summary>The oldest one. A document that waits for another till's stands aside until its next try.</summary>
     private WaitingDocument? Next(SqliteConnection db, Lane lane) =>
         db.First(
             $"""
-            SELECT d.id, d.payload, coalesce(s.proof, ''), d.attempts, d.next_attempt_at FROM {lane.Table} d
+            SELECT d.id, d.payload, coalesce(s.proof, ''), d.attempts, d.next_attempt_at, d.result IS NOT NULL FROM {lane.Table} d
             LEFT JOIN host_session s ON s.id = d.session_id
             WHERE d.org_id = {register.OrgId} AND d.device_id = {register.DeviceId} AND d.accepted_at IS NULL
-              AND d.blocked_code IS NULL AND {lane.Ready} ORDER BY d.rowid LIMIT 1
+              AND d.blocked_code IS NULL AND {lane.Ready} AND (d.result IS NULL OR coalesce(d.next_attempt_at, 0)
+                <= {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}) ORDER BY d.rowid LIMIT 1
             """,
-            r => new WaitingDocument(r.Id(0), r.GetString(1), r.GetString(2), r.GetInt32(3), r.Long(4))
+            r => new WaitingDocument(r.Id(0), r.GetString(1), r.GetString(2), r.GetInt32(3), r.Long(4), r.GetBoolean(5))
         );
 
     private Task SettleAsync(Lane lane, WaitingDocument document, string? result, Rejection? refused)
@@ -173,7 +182,7 @@ internal sealed class DocumentUploads(RegisterFile register, ShopClient client, 
     private async Task<(string?, Rejection?)> SendRefundAsync(WaitingDocument document, CancellationToken ct)
     {
         using var refund = JsonDocument.Parse(document.Payload);
-        var reply = await client.SendRefundAsync(new(document.Id, document.Proof, refund.RootElement), ct);
+        var reply = await client.SendRefundAsync(new(document.Id, document.Proof, refund.RootElement, document.Again), ct);
         return (JsonSerializer.Serialize(reply, ContractsJson.Default.RefundReply), reply.Rejected);
     }
 }

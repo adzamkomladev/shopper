@@ -163,16 +163,11 @@ internal static class RefundRoutes
     )
     {
         var id = await refunds.RefundAsync(await registers.CashierAsync(http, WebUser.Of(http), ct), form.Order, ct);
-        return Results.Redirect($"/refunds/{id}?new=true");
+        http.Inertia().Flash("saved", $"/refunds/{id}");
+        return Results.Redirect($"/refunds/{id}");
     }
 
-    private static async Task<IResult> ShowAsync(
-        Guid id,
-        bool? @new,
-        HttpContext http,
-        NpgsqlDataSource source,
-        CancellationToken ct
-    )
+    private static async Task<IResult> ShowAsync(Guid id, HttpContext http, NpgsqlDataSource source, CancellationToken ct)
     {
         await using var db = await source.OpenConnectionAsync(ct);
         var receipt = await db.FirstAsync(
@@ -180,6 +175,6 @@ internal static class RefundRoutes
             r => StoredReceipts.Read(r.GetString(0)),
             ct
         );
-        return receipt is null ? Results.NotFound() : Render(new SalePage(receipt, @new ?? false));
+        return receipt is null ? Results.NotFound() : Render(new SalePage(receipt));
     }
 }

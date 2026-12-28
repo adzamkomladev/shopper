@@ -19,7 +19,7 @@ public sealed record SaleRow(
 );
 
 /// <summary>The ledger's figures for the day; a report never adds sales up a second way.</summary>
-public sealed record DayTotals(long Takings, long SalesBeforeTax, long Tax, long Rounding, int Count);
+public sealed record DayTotals(long Takings, long SalesBeforeTax, long Tax, long Rounding, long PaidWithPoints, int Count);
 
 public static class SalesToday
 {
@@ -61,7 +61,7 @@ public static class SalesToday
             r => (Key: r.GetString(0), Sum: r.GetInt64(1)),
             ct
         );
-        long Of(params string[] keys) => accounts.Where(a => keys.Contains(a.Key)).Sum(a => a.Sum);
+        long Of(params string[] keys) => Money.Sum(accounts.Where(a => keys.Contains(a.Key)).Select(a => a.Sum));
         var count = await db.FirstAsync(
             $"SELECT count(*)::int FROM journal_entry WHERE org_id = {orgId} AND posted_on = {day} AND source = 'sale'",
             r => r.GetInt32(0),
@@ -72,6 +72,8 @@ public static class SalesToday
             -Of("sales"),
             -Of("vat", "nhil", "getfund", "covid"),
             -Of("rounding"),
+            // The loyalty posting nets redemptions against new points. Rewards offsets only the new points.
+            Of("loyalty", "rewards"),
             count
         );
     }

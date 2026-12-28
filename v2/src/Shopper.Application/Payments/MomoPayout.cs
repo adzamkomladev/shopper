@@ -9,27 +9,32 @@ namespace Shopper.Application.Payments;
 internal static class MomoPayout
 {
     /// <summary>
-    /// Wallets are paid whole pesewas. Rounding all that has gone back so far, not each refund alone, makes a sale returned
-    /// in parts come to what was paid for it.
+    /// Wallets are paid whole pesewas. All that should have gone back by now, rounded once, less what was sent before: a sale
+    /// returned in parts then comes to what was paid for it, also after v1, which rounded each refund alone.
     /// </summary>
     private static async Task<long> AmountAsync(CommandScope scope, RefundSnapshot refund, CancellationToken ct)
     {
         var before = await scope.Db.FirstAsync(
             $"""
-            SELECT coalesce(sum(total), 0)::bigint FROM refund WHERE org_id = {scope.OrgId}
-              AND original_sale_id = {refund.OriginalSaleId} AND tender_kind = 'momo' AND id <> {refund.Id}
+            SELECT coalesce(sum(r.total), 0)::bigint, coalesce(sum((SELECT sum(p.amount) FROM payment_refund p
+              WHERE p.org_id = r.org_id AND p.refund_id = r.id)), 0)::bigint
+            FROM refund r WHERE r.org_id = {scope.OrgId} AND r.original_sale_id = {refund.OriginalSaleId}
+              AND r.tender_kind = 'momo' AND r.id <> {refund.Id}
             """,
-            r => r.GetInt64(0),
+            r => (Total: r.GetInt64(0), Sent: r.GetInt64(1)),
             ct
         );
-        return Money.RoundCash(Money.Add(before, refund.Total), Money.Pesewa) - Money.RoundCash(before, Money.Pesewa);
+        return Math.Max(0, Money.RoundCash(Money.Add(before.Total, refund.Total), Money.Pesewa) - before.Sent);
     }
 
     /// <summary>
     /// Shares the refund over the sale's confirmed payments in the order they were taken, never more than each still
     /// holds. The provider is asked after the commit, by a workflow.
     /// </summary>
-    public static async Task SendAsync(CommandScope scope, RefundSnapshot refund, CancellationToken ct)
+    /// <param name="restored">
+    /// The box took this refund before, and lost it to an older backup. The wallet may have been paid, so a person looks.
+    /// </param>
+    public static async Task SendAsync(CommandScope scope, RefundSnapshot refund, bool restored, CancellationToken ct)
     {
         var paid = await scope.Db.QueryAsync(
             $"""
@@ -50,8 +55,9 @@ internal static class MomoPayout
                 continue;
             left = Money.Subtract(left, amount);
             var id = Guid.CreateVersion7();
-            var (status, reason) = payment.Manual
-                ? ("manual", "Refund this payment from the Hubtel dashboard")
+            var (status, reason) =
+                restored ? ("manual", "Sent before the box was restored. Check the payment provider before refunding again.")
+                : payment.Manual ? ("manual", "Refund this payment from the Hubtel dashboard")
                 : ("pending", null);
             await scope.Db.ExecuteAsync(
                 $"""
@@ -60,7 +66,7 @@ internal static class MomoPayout
                 """,
                 ct
             );
-            if (!payment.Manual)
+            if (status == "pending")
                 scope.Stage(new MomoRefundMoved(scope.OrgId, id));
         }
         if (left > 0)

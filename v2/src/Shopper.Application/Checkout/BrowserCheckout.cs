@@ -13,18 +13,22 @@ namespace Shopper.Application.Checkout;
 /// </summary>
 public sealed class BrowserCheckout(CommandRunner commands, string appVersion)
 {
-    public Task AddAsync(Cashier cashier, string code, CancellationToken ct) =>
-        EditAsync(
+    public async Task<Guid> AddAsync(Cashier cashier, string code, CancellationToken ct)
+    {
+        Guid touched = default;
+        await EditAsync(
             cashier,
             "basket.add",
             async (scope, lines) =>
             {
                 var line = await ResolveAsync(scope, cashier, code.Trim(), ct);
-                BasketRules.Add(lines, line);
+                touched = BasketRules.Add(lines, line);
                 return new JsonObject { ["productId"] = line.ProductId.ToString() };
             },
             ct
         );
+        return touched;
+    }
 
     public Task SetQuantityAsync(Cashier cashier, Guid lineId, long thousandths, CancellationToken ct) =>
         EditAsync(

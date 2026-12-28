@@ -64,7 +64,7 @@ public sealed class BrowserCharge(CommandRunner commands, MomoPayments momo, str
             ct
         );
 
-    /// <summary>Takes one payment off again. A MoMo that went through has the customer's money, so it stays.</summary>
+    /// <summary>Takes one payment off again. A confirmed wallet payment stays unless the basket cannot settle.</summary>
     public Task RemoveAsync(Cashier cashier, Guid tenderId, CancellationToken ct) =>
         commands.RunAsync(
             "basket.tender.remove",
@@ -74,7 +74,7 @@ public sealed class BrowserCharge(CommandRunner commands, MomoPayments momo, str
                 var open = await OpenBasket.ReadAsync(scope.Db, cashier, ct);
                 if (open.Basket.Tenders.FirstOrDefault(t => t.Id == tenderId) is not { } tender)
                     return new Outcome<bool>(false, null);
-                if (open.StatusOf(tender) == MomoStatus.Confirmed)
+                if (open.StatusOf(tender) == MomoStatus.Confirmed && !open.Overpaid)
                     throw new RuleException(
                         "TENDER_ACTIVE",
                         "The customer already paid this by MoMo. Finish the sale, then refund it."

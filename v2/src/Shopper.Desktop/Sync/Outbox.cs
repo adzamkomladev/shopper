@@ -4,6 +4,8 @@ using Shopper.Contracts;
 using Shopper.Desktop.Registers;
 using Shopper.Desktop.Selling;
 using Shopper.Desktop.Storage;
+using Shopper.Domain;
+using Shopper.Domain.Sales;
 
 namespace Shopper.Desktop.Sync;
 
@@ -117,8 +119,9 @@ internal sealed class Outbox(RegisterFile register, LocalStore store, LocalComma
             );
             foreach (var (id, payload) in sales)
             {
-                // shortcut: every kept sale is a v7 event; keep the version on local_sale when v8 arrives.
-                SaleRows.Queue(db, register, id, $$"""{"v":7,"type":"sale.recorded","sale":{{payload}}}""");
+                // Kept without its version: read as whichever it was, and sent as today's.
+                var sale = new SaleEvent(SaleEvent.Version, SaleEvent.Recorded, SaleEvents.Stored(payload));
+                SaleRows.Queue(db, register, id, JsonSerializer.Serialize(sale, DomainJson.Default.SaleEvent));
                 db.Execute(
                     $"""
                     UPDATE local_sale SET store_sequence = NULL
@@ -126,11 +129,14 @@ internal sealed class Outbox(RegisterFile register, LocalStore store, LocalComma
                     """
                 );
             }
+            db.Execute(
+                $"UPDATE refund_attempt SET restored = 1 WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId}"
+            );
             // shortcut: found by the count of sales alone; have the box count these too when a shop restores between two sales.
             foreach (var table in (LocalName[])[new("customer_upload"), new("account_payment"), new("refund")])
                 db.Execute(
                     $"""
-                    UPDATE {table} SET accepted_at = NULL, attempts = 0, next_attempt_at = NULL
+                    UPDATE {table} SET accepted_at = NULL, attempts = 0, next_attempt_at = NULL, result = coalesce(result, {"{}"})
                     WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId} AND accepted_at IS NOT NULL
                     """
                 );

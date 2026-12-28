@@ -47,4 +47,125 @@ public sealed class RestoredBoxTests
                 """
             );
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Replaying_a_wallet_refund_after_restore_does_not_send_the_money_again(bool lostAnswer)
+    {
+        using var provider = new FakePaystack();
+        provider.Say("/charge", "success");
+        provider.Say("/refund", "processed");
+        await using var database = await Database.EmptyAsync();
+        var (shop, _) = await DemoRegister.CreateAsync(database);
+        await using var box = await Box.StartAsync(database, provider.Address);
+        await using var till = await TestTill.EnrolAsync(box, database, shop);
+        var efua = await till.ReadyAsync();
+        var basket = await till.Counter.ScanAsync(efua, Milo);
+        await till.Counter.AskMomoAsync(efua, basket, 689_000, "0241234567", "mtn");
+        await Until.TrueAsync(async () => await database.OneAsync("SELECT status FROM payment") == "confirmed");
+        await till.Till.SyncOnceAsync();
+        var paid = await till.Counter.ReadAsync(efua);
+        var receipt = (await till.Counter.PayAsync(efua, paid, null)).Receipt!;
+        await till.Till.SyncOnceAsync();
+        await box.KillAsync();
+        await database.BackUpAsync();
+        await box.StartAsync();
+
+        var found = await till.Till.Returns.OpenAsync(receipt.SaleId);
+        var all = new ReturnedLine(found.Sold.Sale.Lines.Single().Id, 1_000);
+        await till.Till.Returns.RefundAsync(efua, found, new(Guid.CreateVersion7(), [all], TenderKinds.Momo, "Dented"));
+        await Until.TrueAsync(() => Task.FromResult(provider.Asked.Any(a => a.Path == "/refund")));
+        if (lostAnswer)
+            await LoseAnswerAsync(till);
+        await till.SellAsync(efua, Milo, 700_000);
+        await till.Till.SyncOnceAsync();
+
+        await box.KillAsync();
+        await database.RestoreAsync();
+        await box.StartAsync();
+        await till.RestartAsync();
+        await till.Till.SyncOnceAsync();
+        Assert.Equal((0, 0), (till.Till.Status.Pending, till.Till.Status.Blocked));
+        if (lostAnswer)
+            await till.Till.Returns.ResumeAsync(efua, await till.Till.Returns.OpenAsync(receipt.SaleId));
+        Assert.Equal("manual", await database.OneAsync("SELECT status FROM payment_refund"));
+        Assert.Single(provider.Asked, a => a.Path == "/refund");
+    }
+
+    /// <summary>One till gave back what the other sold. Its refund comes first, before the box knows the sale again.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_refund_waits_for_the_till_that_holds_its_sale(bool lostAnswer)
+    {
+        await using var database = await Database.EmptyAsync();
+        var (shop, _) = await DemoRegister.CreateAsync(database);
+        await using var box = await Box.StartAsync(database);
+        await using var first = await TestTill.EnrolAsync(box, database, shop, "Till 2");
+        await using var second = await TestTill.EnrolAsync(box, database, shop, "Till 3");
+        var efua = await first.ReadyAsync();
+        var yaw = await second.ReadyAsync("Yaw Boateng", "1357");
+        await box.KillAsync();
+        await database.BackUpAsync();
+        await box.StartAsync();
+        var receipt = (await first.SellAsync(efua, Milo, 700_000)).Receipt!;
+        await second.SellAsync(yaw, Milo, 700_000);
+        await first.Till.SyncOnceAsync();
+        await second.Till.SyncOnceAsync();
+        var found = await second.Till.Returns.FindAsync(receipt.Header.ReceiptNumber!);
+        var all = new ReturnedLine(found.Sold.Sale.Lines.Single().Id, 1_000);
+        await second.Till.Returns.RefundAsync(yaw, found, new(Guid.CreateVersion7(), [all], TenderKinds.Cash, "Dented"));
+        if (lostAnswer)
+            await LoseAnswerAsync(second);
+        // Kept as an older till kept it, from before a sale could name a customer.
+        await first.Till.Store.WriteAsync(db =>
+            TestTill.Rows(db, "UPDATE local_sale SET payload = json_remove(payload, '$.customer', '$.discountApprovalId')")
+        );
+
+        await box.KillAsync();
+        await database.RestoreAsync();
+        await box.StartAsync();
+        await second.RestartAsync();
+        await second.Till.SyncOnceAsync();
+        if (lostAnswer)
+        {
+            var waiting = await Assert.ThrowsAsync<Shopper.Domain.RuleException>(() =>
+                second.Till.Returns.ResumeAsync(yaw, found)
+            );
+            Assert.Equal("REFUND_UNANSWERED", waiting.Code);
+            Assert.Equal("1", await second.OneAsync("SELECT count(*) FROM refund_attempt WHERE restored = 1"));
+        }
+        else
+            Assert.Equal((1, 0), (second.Till.Status.Pending, second.Till.Status.Blocked));
+        await first.RestartAsync();
+        await first.Till.SyncOnceAsync();
+        Assert.Equal((0, 0), (first.Till.Status.Pending, first.Till.Status.Blocked));
+        if (lostAnswer)
+            await second.Till.Returns.ResumeAsync(yaw, await second.Till.Returns.FindAsync(receipt.Header.ReceiptNumber!));
+        await Until.TrueAsync(async () =>
+        {
+            await second.Till.SyncOnceAsync();
+            return second.Till.Status.Pending == 0;
+        });
+        Assert.Equal(
+            "2|1",
+            await database.OneAsync("SELECT (SELECT count(*) FROM sale) || '|' || (SELECT count(*) FROM refund)")
+        );
+        Assert.Equal("0", await database.OneAsync("SELECT sum(amount) FROM journal_line"));
+    }
+
+    // Recreate the local state just before the box's reply reached the till.
+    private static Task LoseAnswerAsync(TestTill till) =>
+        till.Till.Store.WriteAsync(db =>
+            TestTill.Rows(
+                db,
+                """
+                INSERT INTO refund_attempt (id, org_id, device_id, original_sale_id, payload, created_at)
+                SELECT id, org_id, device_id, original_sale_id, payload, created_at FROM refund;
+                DELETE FROM stock_movement WHERE refund_id IS NOT NULL;
+                DELETE FROM refund;
+                """
+            )
+        );
 }

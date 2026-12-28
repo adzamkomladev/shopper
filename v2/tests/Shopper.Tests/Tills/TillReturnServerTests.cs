@@ -70,6 +70,41 @@ public sealed class TillReturnServerTests
         Assert.Equal(1_000, found.Sold.Left(found.Sold.Sale.Lines.Single()));
     }
 
+    /// <summary>Another till may have taken it back. A server that is only slow still knows, so nothing is paid out yet.</summary>
+    [Fact]
+    public async Task A_till_does_not_pay_back_its_own_sale_while_the_server_is_still_thinking()
+    {
+        await using var database = await Database.EmptyAsync();
+        var (shop, _) = await DemoRegister.CreateAsync(database);
+        await using var box = await Box.StartAsync(database);
+        await using var till = await TestTill.EnrolAsync(box, database, shop);
+        var efua = await till.ReadyAsync();
+        var receipt = (await till.SellAsync(efua, Milo, 700_000)).Receipt!;
+        await till.Till.SyncOnceAsync();
+        var found = await till.Till.Returns.OpenAsync(receipt.SaleId);
+        // The whole shop's lock, held as long as a slow server would.
+        await using (var slow = await database.Source.OpenConnectionAsync())
+        {
+            await using var command = slow.CreateCommand();
+            command.CommandText = "SELECT pg_advisory_lock(hashtextextended((SELECT id::text FROM org), 0))";
+            await command.ExecuteNonQueryAsync();
+            Assert.Equal("REFUND_UNANSWERED", await RefusedAsync(() => till.Till.Returns.RefundAsync(efua, found, Whole(found))));
+            Assert.Equal("0", await till.OneAsync("SELECT count(*) FROM refund"));
+            command.CommandText = "SELECT pg_advisory_unlock_all()";
+            await command.ExecuteNonQueryAsync();
+        }
+        found = await till.Till.Returns.OpenAsync(receipt.SaleId);
+        // A failed reconnect says nothing about the previous attempt.
+        await box.KillAsync();
+        Assert.Equal("REFUND_UNANSWERED", await RefusedAsync(() => till.Till.Returns.ResumeAsync(efua, found)));
+        Assert.Equal("0", await till.OneAsync("SELECT count(*) FROM refund"));
+        await box.StartAsync();
+        // Pressed twice, it is one return.
+        await Task.WhenAll(till.Till.Returns.ResumeAsync(efua, found), till.Till.Returns.ResumeAsync(efua, found));
+        Assert.Equal("1", await till.OneAsync("SELECT count(*) FROM refund"));
+        Assert.Equal("1", await database.OneAsync("SELECT count(*) FROM refund"));
+    }
+
     [Fact]
     public async Task A_sale_that_grew_too_old_on_the_screen_needs_a_manager_after_all()
     {

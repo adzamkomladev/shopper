@@ -77,13 +77,14 @@ public sealed class MomoRefunds(CommandRunner commands, NpgsqlDataSource source)
             ct
         );
         await db.CloseAsync();
-        // The refund the provider gave this id. Failing that, the only open one it has given none yet; two alike are left
-        // for the workflow, which asks by id.
+        // The refund the provider gave this id, or the only one it has given none yet. An event without an id says nothing
+        // once a second refund of this size exists, settled or not: those are left for the workflow, which asks by id.
         var named = known.Where(k => sent.RefundId is not null && k.Provider == sent.RefundId).ToList();
-        var candidates = (named.Count > 0 ? named : known.Where(k => sent.RefundId is null || k.Provider is null))
-            .Where(k => k.Open)
-            .ToList();
-        if (candidates is not [var found])
+        var candidates =
+            named.Count > 0 ? named
+            : sent.RefundId is null ? known
+            : [.. known.Where(k => k.Provider is null)];
+        if (candidates is not [{ Open: true } found])
             return false;
         var processed = sent.Kind == "refund.processed";
         return await commands.RunAsync(

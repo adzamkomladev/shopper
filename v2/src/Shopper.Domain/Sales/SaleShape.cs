@@ -28,8 +28,9 @@ internal static partial class SaleShape
         return kinds.Distinct().Count() == kinds.Count && (kinds.Count == 0 || sale.Customer is not null);
     }
 
-    private static bool IsValid(SaleLine line) =>
-        Units.Contains(line.BaseUnit)
+    private static bool IsValid(SaleLine? line) =>
+        line is not null
+        && Units.Contains(line.BaseUnit)
         && line is { Discount: >= 0, Tax: { UnitPrice: >= 0, QuantityThousandths: > 0 } }
         && (
             line.Override is null
@@ -37,8 +38,8 @@ internal static partial class SaleShape
         )
         && line.Label is null or { Kind: LabelKinds.Weight } or { Kind: LabelKinds.Price, OriginalPriceId: not null };
 
-    public static bool IsValid(SaleTender tender) =>
-        tender.Kind switch
+    public static bool IsValid(SaleTender? tender) =>
+        tender?.Kind switch
         {
             TenderKinds.Cash => tender.Amount >= 0,
             TenderKinds.Card => tender.Amount > 0

@@ -15,7 +15,10 @@ public sealed partial class CounterPage
         if (FocusIsIn("payment"))
             Charge();
         else if (_finished is null && _basket.Quote.Sellable)
+        {
+            SetQuantity();
             Focus(MoneyBox);
+        }
     }
 
     [Command]
@@ -23,6 +26,12 @@ public sealed partial class CounterPage
     {
         if (_finished is not null || !_basket.Quote.Sellable)
             return;
+        // What is still being typed changes what is owed. It is taken first, and the new total is what the next press takes.
+        if (_editing is not null)
+        {
+            SetQuantity();
+            return;
+        }
         if (Settled)
         {
             await FinishPaidAsync();
@@ -41,7 +50,7 @@ public sealed partial class CounterPage
     /// <summary>Once every payment is in, nothing is left to press: the sale is saved and the receipt shows.</summary>
     private async Task FinishPaidAsync()
     {
-        if (_finished is null && !Busy && _basket.Covered)
+        if (_finished is null && _editing is null && !Busy && _basket.Covered)
             await TakeAsync(() => till.Counter.PayAsync(cashier, _basket, null));
     }
 
@@ -138,7 +147,7 @@ public sealed partial class CounterPage
 
     private Func<Task<PaymentTaken>>? Refuse(string why, string where)
     {
-        _paymentProblem = why;
+        _paymentProblem = (where, why);
         Focus(where);
         return null;
     }

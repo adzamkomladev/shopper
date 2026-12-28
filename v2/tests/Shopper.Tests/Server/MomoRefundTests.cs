@@ -74,7 +74,29 @@ public sealed class MomoRefundTests : IAsyncLifetime
 
         await worker.Refunds.ApplyAsync(sent, "test", default);
 
+        // Nor does an event about it that says neither the provider's id nor anything heard before.
+        Assert.False(await worker.Refunds.ApplyAsync(sent with { RefundReference = "R2" }, "test", default));
         Assert.Equal("1", await _database.OneAsync("SELECT count(*) FROM payment_refund WHERE status = 'pending'"));
+    }
+
+    /// <summary>The event comes while the provider's older answer is on its way back.</summary>
+    [Fact]
+    public async Task A_refund_settled_before_its_own_answer_leaves_no_workflow_waiting()
+    {
+        await using var worker = await MomoWorker.StartAsync(_database, _paystack, 20);
+        var sent = new ProviderEvent("refund.processed", (await ReadAsync(worker)).Reference, 40_000, null, "77");
+        _paystack.Answers["/refund"] = () =>
+        {
+            worker.Refunds.ApplyAsync(sent, "test", default).GetAwaiter().GetResult();
+            return (200, """{"status":true,"data":{"id":77,"status":"pending"}}""");
+        };
+        await worker.StageAsync(new MomoRefundMoved(Accounts.Register.OrgId, _id));
+        await Until.TrueAsync(async () =>
+            await _database.OneAsync(
+                $"SELECT coalesce((SELECT status || current_step FROM workflow_run WHERE instance_id = '{_id}'), '')"
+            ) == "completedsettled"
+        );
+        Assert.Equal("processed", (await ReadAsync(worker)).Status);
     }
 
     /// <summary>The money may have moved, so nothing asks again; a person is told to look.</summary>

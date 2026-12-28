@@ -42,7 +42,7 @@ export function Stepper({ id, item: line, least = 1000, most = Infinity, onChang
         onBlur={(event) => {
           const typed = event.target.value.trim()
           if (typed && typed !== quantity(line.quantity)) onChange(typed)
-          else event.target.value = quantity(line.quantity)
+          event.target.value = quantity(line.quantity)
         }}
         className="num h-11 w-16 rounded-lg border border-field bg-surface text-center text-lg font-semibold"
       />

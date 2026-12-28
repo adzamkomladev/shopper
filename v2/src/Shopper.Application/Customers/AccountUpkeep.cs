@@ -27,7 +27,7 @@ public sealed class AccountUpkeep(CommandRunner commands, NpgsqlDataSource sourc
     {
         public DateTimeOffset? NextInterest => InterestBps > 0 ? AccountDates.NextInterest(Credit, TermsDays) : null;
 
-        public IEnumerable<PointsLot> LiveLots => ExpiryDays > 0 ? AccountDates.Lots(Points).Where(l => l.Left > 0) : [];
+        public IEnumerable<PointsLot> LiveLots => ExpiryDays > 0 ? AccountDates.LiveLots(Points, ExpiryDays) : [];
 
         public DateTimeOffset LapsesAt(PointsLot lot) => lot.At.AddDays(ExpiryDays);
 

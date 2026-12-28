@@ -36,6 +36,26 @@ public static class AccountDates
     }
 
     /// <summary>
+    /// The lots that still hold points to lapse. Points a refund gives back after a lot's day come too late to lapse with it.
+    /// </summary>
+    public static IEnumerable<PointsLot> LiveLots(IReadOnlyCollection<PointsLine> lines, int expiryDays)
+    {
+        var givenBack = lines.Where(l => l is { Reason: "reverse", Points: > 0 }).Select(l => l.At).DefaultIfEmpty().Max();
+        return Lots(lines).Select(AsOfItsDay).Where(l => l.Left > 0);
+
+        PointsLot AsOfItsDay(PointsLot lot)
+        {
+            var day = lot.At.AddDays(expiryDays);
+            return lot.Left == 0 || givenBack <= day
+                ? lot
+                : lot with
+                {
+                    Left = Math.Min(lot.Left, Lots([.. lines.Where(l => l.At <= day)]).Single(l => l.Id == lot.Id).Left),
+                };
+        }
+    }
+
+    /// <summary>
     /// What is past its terms: each payment settles the oldest debt first, and a debt is late from the day after its terms
     /// end. Interest itself never earns interest.
     /// </summary>

@@ -107,7 +107,8 @@ internal static class PastSales
             refunds.Sum(r => r.PointsReturned),
             sale.Lines.Select(l => l.ProductId)
                 .Distinct()
-                .ToDictionary(id => id, id => products.GetValueOrDefault(id)?.FinalSale ?? false)
+                .ToDictionary(id => id, id => products.GetValueOrDefault(id)?.FinalSale ?? false),
+            Money.Sum(refunds.Where(r => r.Tender.Kind == TenderKinds.Momo).Select(r => r.Total))
         );
     }
 

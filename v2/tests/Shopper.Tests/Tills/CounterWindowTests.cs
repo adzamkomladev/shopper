@@ -57,6 +57,17 @@ public sealed class CounterWindowTests
         window.Type("6034000120024");
         window.Key(Keys.Enter);
         See(window, "Remove Milo tin 400 g");
+        // Three typed and not entered: F5 goes to the money with the new total in it.
+        window.Key(Keys.F4);
+        window.Settle();
+        window.Type("3");
+        window.Key(Keys.F5);
+        See(window, "Charge 206.70");
+        window.Key(Keys.F4);
+        window.Settle();
+        window.Type("1");
+        window.Key(Keys.Enter);
+        See(window, "Charge 68.90");
         window.Key(Keys.F6);
         window.Settle();
         window.Type("Red cap");
@@ -71,9 +82,21 @@ public sealed class CounterWindowTests
 
         window.Key(Keys.U, KeyModifiers.Alt);
         window.Settle();
+        window.Type("Nobody here");
+        See(window, "Nobody matches “Nobody here”.");
+        window.Key(Keys.Down);
+        window.Key(Keys.Enter);
+        See(window, "Add a customer");
+        window.Key(Keys.Escape);
+        window.Settle();
+        window.Key(Keys.U, KeyModifiers.Alt);
+        window.Settle();
         window.Type("esi");
         See(window, "Auntie Esi Chop Bar Esi Quaye 0244111222", Role.Option);
         NothingToTripOn(window);
+        // Two people match: the first Enter points at one, the second takes them.
+        window.Key(Keys.Enter);
+        window.Settle();
         window.Key(Keys.Enter);
         See(window, "May spend 2,000.00 on account");
         window.Key(Keys.D5, KeyModifiers.Alt);

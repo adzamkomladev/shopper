@@ -132,6 +132,7 @@ public sealed class BrowserRefunds(CommandRunner commands, NpgsqlDataSource sour
             _ => null,
         };
         var tender = new RefundTender(order.Method, reference);
+        sold.RequireWholeItems(order.Lines);
         return RefundBuilder.Build(sold, order.Lines, tender, order.Reason, approver, stamp, rounding!);
     }
 

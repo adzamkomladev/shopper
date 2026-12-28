@@ -7,7 +7,7 @@ namespace Shopper.Tests.Server;
 public sealed class PaystackWebhookTests
 {
     private static readonly PaystackSettings Settings = new(FakePaystack.Key, FakePaystack.Secret, PaystackSettings.Live);
-    private const string Data = """{"reference":"r-1","status":"success","amount":1250}""";
+    private const string Data = """{"reference":"r-1","status":"success","amount":1250,"currency":"GHS"}""";
 
     [Theory]
     [InlineData(false)]
@@ -15,7 +15,7 @@ public sealed class PaystackWebhookTests
     public void A_signed_event_is_read(bool older)
     {
         var (body, header, value) = FakePaystack.Event("charge.success", Data, older);
-        Assert.Equal(new ProviderEvent("charge.success", "r-1", 125_000, null, null), Read(body, header, value));
+        Assert.Equal(new ProviderEvent("charge.success", "r-1", 125_000, Currency: "GHS"), Read(body, header, value));
     }
 
     [Fact]

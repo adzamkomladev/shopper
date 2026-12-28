@@ -27,6 +27,17 @@ public sealed class CustomerAccountTests : IAsyncLifetime
         return (await CustomerReader.AccountAsync(db, Accounts.Register.OrgId, id, Ct)).Account;
     }
 
+    [Fact]
+    public async Task A_wallet_payment_id_cannot_be_reused_for_another_transfer()
+    {
+        var payments = new AccountPayments(_shop.Commands);
+        var id = Guid.CreateVersion7();
+        await payments.RecordAsync(Office, id, Accounts.Business, "momo", 500_000, "AB123", Ct);
+        Assert.True((await payments.RecordAsync(Office, id, Accounts.Business, "momo", 500_000, " ab123 ", Ct)).Replayed);
+        await Refused("CONFLICT", () => payments.RecordAsync(Office, id, Accounts.Business, "momo", 500_000, "OTHER", Ct));
+        await Refused("CONFLICT", () => payments.RecordAsync(Office, id, Accounts.Business, "momo", 500_001, "AB123", Ct));
+    }
+
     private Task<Guid> AddAsync() =>
         new CustomerCommands(_shop.Commands).CreateAsync(
             Office,
@@ -65,15 +76,21 @@ public sealed class CustomerAccountTests : IAsyncLifetime
         var payments = new AccountPayments(_shop.Commands);
         await OwesAsync(300_000, "2026-01-10");
         var id = Guid.CreateVersion7();
-        await payments.RecordAsync(Office, id, Accounts.Business, "card", 100_000, Ct);
-        Assert.True((await payments.RecordAsync(Office, id, Accounts.Business, "card", 100_000, Ct)).Replayed);
-        await Refused("CONFLICT", () => payments.RecordAsync(Office, id, Accounts.Business, "card", 200_000, Ct));
+        await payments.RecordAsync(Office, id, Accounts.Business, "card", 100_000, null, Ct);
+        Assert.True((await payments.RecordAsync(Office, id, Accounts.Business, "card", 100_000, null, Ct)).Replayed);
+        await Refused("CONFLICT", () => payments.RecordAsync(Office, id, Accounts.Business, "card", 200_000, null, Ct));
         await Refused("PAYMENT_INVALID", () =>
-            payments.RecordAsync(Office, Guid.CreateVersion7(), Accounts.Business, "card", 0, Ct)
+            payments.RecordAsync(Office, Guid.CreateVersion7(), Accounts.Business, "card", 0, null, Ct)
         );
         // Weighed goods can leave a debt finer than a pesewa. It can be paid to the last of it.
-        await payments.RecordAsync(Office, Guid.CreateVersion7(), Accounts.Business, "cash", 199_992, Ct);
+        await payments.RecordAsync(Office, Guid.CreateVersion7(), Accounts.Business, "cash", 199_992, null, Ct);
         Assert.Equal(8, (await AccountAsync(Accounts.Business)).Balance);
+        // 34.608 is shown as 34.61, and paying what is shown leaves nothing behind. Sent twice, it is still one payment.
+        await OwesAsync(346_072, "2026-01-11");
+        id = Guid.CreateVersion7();
+        await payments.RecordAsync(Office, id, Accounts.Business, "cash", 346_100, null, Ct);
+        Assert.Equal(0, (await AccountAsync(Accounts.Business)).Balance);
+        Assert.True((await payments.RecordAsync(Office, id, Accounts.Business, "cash", 346_100, null, Ct)).Replayed);
     }
 
     [Fact]

@@ -582,6 +582,7 @@ export interface AccountPaymentForm {
   id: string
   amount: string | null
   method: string | null
+  reference: string | null
 }
 
 export interface LoyaltyForm {

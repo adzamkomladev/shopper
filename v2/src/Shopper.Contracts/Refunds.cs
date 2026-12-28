@@ -3,7 +3,8 @@ using System.Text.Json.Serialization;
 
 namespace Shopper.Contracts;
 
-public sealed record RefundUpload(Guid RequestId, string Proof, JsonElement Refund);
+/// <param name="Restored">The server may have taken it once, before it was put back from an older backup.</param>
+public sealed record RefundUpload(Guid RequestId, string Proof, JsonElement Refund, bool Restored = false);
 
 public sealed record AcceptedRefund(Guid Id, DateTimeOffset OccurredAt, long Total);
 

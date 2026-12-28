@@ -51,6 +51,9 @@ public sealed partial class CounterPage
         : _method == TenderKinds.Loyalty ? _points
         : _amount;
 
+    /// <summary>What is wrong, when it is about this box.</summary>
+    private string? Wrong(string box) => _paymentProblem is { } problem && problem.Where == box ? problem.Why : null;
+
     private void Fields(long due)
     {
         if (_method == TenderKinds.Card)
@@ -61,14 +64,11 @@ public sealed partial class CounterPage
             PointsField();
         else
             MoneyField(due);
-        if (_method != TenderKinds.Card)
-            Keypad(decimals: _method != TenderKinds.Loyalty, height: 46);
     }
 
     private void MoneyField(long due)
     {
-        var hint = Cash ? null : $"{Money.ToDecimal(_account?.Available ?? 0)} left to spend on account";
-        using (Field(Cash ? "Cash received, GH₵" : "Put on account, GH₵", _paymentProblem, hint, id: "amount"))
+        using (Field(Cash ? "Cash received, GH₵" : "Put on account, GH₵", Wrong("amount"), id: "amount"))
             Entry(_amount, "amount", Look.Typed(due), 52).OnKey(Keys.Enter, ChargeCommand);
         if (!Cash)
             return;
@@ -85,7 +85,7 @@ public sealed partial class CounterPage
     {
         var account = _account!;
         var hint = $"{account.Points:N0} points, {Money.ToDecimal(account.PointValue)} each";
-        using (Field("Points to use", _paymentProblem, hint, id: "points"))
+        using (Field("Points to use", Wrong("points"), hint, id: "points"))
             Entry(_points, "points", UsablePoints.ToString(CultureInfo.InvariantCulture), 52).OnKey(Keys.Enter, ChargeCommand);
     }
 
@@ -96,22 +96,22 @@ public sealed partial class CounterPage
                 Outlined(Segment(name, network == _network, NetworkCommand(network), id: network), network == _network);
         using (Row().Gap(12).ItemsStart())
         {
-            using (Field("Their MoMo number", _paymentProblem, id: "phone").Share())
+            using (Field("Their MoMo number", Wrong("phone"), id: "phone").Share())
                 Entry(_phone, "phone", "024 123 4567").OnKey(Keys.Enter, ChargeCommand);
-            using (Field("Amount, GH₵", id: "amount").Width(124))
+            using (Field("Amount, GH₵", Wrong("amount"), id: "amount").Width(124))
                 Entry(_amount, "amount", Look.Typed(due)).OnKey(Keys.Enter, ChargeCommand);
         }
     }
 
     private void CardFields(long due)
     {
-        using (Field("Amount on the card, GH₵", id: "amount"))
+        using (Field("Amount on the card, GH₵", Wrong("amount"), id: "amount"))
             Entry(_amount, "amount", Look.Typed(due)).OnKey(Keys.Enter, ChargeCommand);
         using (Row().Gap(12).ItemsStart())
         {
-            using (Field("Approval code", _paymentProblem, "From the terminal’s slip", id: "approval").Share())
+            using (Field("Approval code", Wrong("approval"), "From the terminal’s slip", id: "approval").Share())
                 Entry(_approval, "approval").OnKey(Keys.Enter, ChargeCommand);
-            using (Field("Last four", id: "last4").Width(110))
+            using (Field("Last four", Wrong("last4"), id: "last4").Width(110))
                 Entry(_last4, "last4", "0000").OnKey(Keys.Enter, ChargeCommand);
         }
     }
@@ -128,6 +128,6 @@ public sealed partial class CounterPage
         foreach (var box in (TextEditor[])[_amount, _approval, _last4, _phone, _points, _code])
             box.SetText("");
         _method = TenderKinds.Cash;
-        _paymentProblem = _codeProblem = null;
+        (_paymentProblem, _codeProblem) = (null, null);
     }
 }

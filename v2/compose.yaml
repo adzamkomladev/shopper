@@ -8,6 +8,9 @@ services:
       SHOPPER_DATABASE: Host=postgres;Database=shopper;Username=shopper;Password=${POSTGRES_PASSWORD:?}
       # Caddy is the only way in, so what it says about the visitor's address and scheme is true.
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: 'true'
+      # Empty: the shop takes no MoMo through Paystack.
+      SHOPPER_PAYSTACK_KEY: ${SHOPPER_PAYSTACK_KEY:-}
+      SHOPPER_PAYSTACK_WEBHOOK_SECRET: ${SHOPPER_PAYSTACK_WEBHOOK_SECRET:-}
     volumes: [keys:/keys]
     # The worker finishes the job in hand.
     stop_grace_period: 30s

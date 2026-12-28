@@ -20,6 +20,9 @@ public sealed partial class SalesPage(Till till, Cashier cashier) : TillPage
     private ReceiptDocument? _shown;
     private ReturnPage? _returning;
 
+    /// <summary>Counts what was asked for. An answer to anything but the last is not shown.</summary>
+    private int _asked;
+
     public async void Refresh()
     {
         await ListAsync();
@@ -119,7 +122,7 @@ public sealed partial class SalesPage(Till till, Cashier cashier) : TillPage
                     Text(problem).Small().TextColor(Colors.Error).Wrap();
             }
             if (sale.Returned)
-                Badge("Returned", NoticeKind.Neutral);
+                Badge("Has returns", NoticeKind.Neutral);
             Text(Money.ToDecimal(sale.Total)).FontSize(17).Bold().KeepSize();
         }
     }
@@ -130,6 +133,7 @@ public sealed partial class SalesPage(Till till, Cashier cashier) : TillPage
     [Command]
     private async void Search()
     {
+        _asked++;
         await ListAsync();
         // What is on the right is acted on, so it never outlives its row.
         if (_sales?.Any(s => s.Id == _found?.Sold.Sale.Id) != true)
@@ -145,17 +149,24 @@ public sealed partial class SalesPage(Till till, Cashier cashier) : TillPage
         await ListAsync();
         if (_sales is [var first, ..])
             Show(first);
-        else if (await OnceAsync(async () => Take(await till.Returns.FindAsync(typed))))
+        else if (await TakeAsync(() => till.Returns.FindAsync(typed)))
             Focus("sales");
     }
 
     [Command]
-    private async void Show(PastSale sale) => await OnceAsync(async () => Take(await till.Returns.OpenAsync(sale.Id)));
+    private async void Show(PastSale sale) => await TakeAsync(() => till.Returns.OpenAsync(sale.Id));
 
-    private void Take(FoundSale found)
+    private async Task<bool> TakeAsync(Func<Task<FoundSale>> open)
     {
+        var asked = ++_asked;
+        FoundSale? found = null;
+        await TryAsync(async () => found = await open());
+        if (asked != _asked || found is null)
+            return false;
         (_found, _shown) = (found, found.Sold.Receipt);
         LookForPaper();
+        Invalidate();
+        return true;
     }
 
     [Command]

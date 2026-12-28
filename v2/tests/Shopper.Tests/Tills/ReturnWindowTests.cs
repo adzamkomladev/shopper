@@ -1,5 +1,6 @@
 using CushtyUI;
 using Shopper.Desktop.Features;
+using Shopper.Domain.Receipts;
 using Shopper.Tests.Support;
 using static Shopper.Tests.Tills.WindowTests;
 
@@ -16,13 +17,21 @@ public sealed class ReturnWindowTests
         await using var box = await Box.StartAsync(database);
         await using var first = await TestTill.EnrolAsync(box, database, shop, "Till 2");
         await using var second = await TestTill.EnrolAsync(box, database, shop, "Till 3");
-        var receipt = (await first.SellAsync(await first.ReadyAsync(), "6034000120024", 700_000)).Receipt!;
+        var receipt = await SoldAsync(first);
         await first.Till.SyncOnceAsync();
         await second.ReadyAsync("Yaw Boateng", "1357");
         var folder = await second.LeaveAsync();
         // The window lives on one thread: nothing in here may await.
         await Task.Factory.StartNew(() => Walk(folder, receipt.Header.ReceiptNumber!, box), TaskCreationOptions.LongRunning);
-        Assert.Equal("1", await database.OneAsync("SELECT count(*) FROM refund"));
+        Assert.Equal("689000", await database.OneAsync("SELECT string_agg(total::text, ',') FROM refund"));
+    }
+
+    private static async Task<ReceiptDocument> SoldAsync(TestTill till)
+    {
+        var efua = await till.ReadyAsync();
+        var basket = await till.Counter.ScanAsync(efua, "6034000120024");
+        basket = await till.Counter.SetQuantityAsync(efua, basket.Quote.Lines[0].Draft.Id, 2_000);
+        return (await till.Counter.PayAsync(efua, basket, TestTill.Cash(1_400_000))).Receipt!;
     }
 
     private static void Walk(string folder, string number, Box box)
@@ -49,8 +58,14 @@ public sealed class ReturnWindowTests
         window.Key(Keys.Enter);
         See(window, "Sold on another till");
         window.Key(Keys.E, KeyModifiers.Alt);
-        See(window, "Refund 68.90");
+        See(window, "Refund 137.80");
         window.Type("Dented");
+        // One of the two, typed and not entered: F5 takes what was typed, and refunds nothing yet.
+        window.Click("2");
+        window.Settle();
+        window.Type("1");
+        window.Key(Keys.F5);
+        See(window, "Refund 68.90");
         var stopped = Task.Run(box.KillAsync);
         window.WaitFor(() => stopped.IsCompletedSuccessfully, 20, "the server to stop");
         window.Key(Keys.F5);

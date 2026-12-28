@@ -56,7 +56,6 @@ export interface RefundsPage {
 
 export interface SalePage {
   receipt: ReceiptDocument
-  new: boolean
 }
 
 export interface SalesPage {
@@ -105,6 +104,7 @@ export interface BasketView {
   cashDue: number
   cashChoices: number[]
   sellable: boolean
+  overpaid: boolean
   rounding: number
   awaited: number
   tenders: TenderView[]
@@ -241,6 +241,7 @@ export interface DayTotals {
   salesBeforeTax: number
   tax: number
   rounding: number
+  paidWithPoints: number
   count: number
 }
 
@@ -279,6 +280,7 @@ export interface BasketCustomer {
   id: string
   name: string
   phone: string
+  twin: boolean
   available: number | null
   points: number
   usablePoints: number
@@ -292,6 +294,7 @@ export interface MomoView {
   network: string
   status: string
   failureReason: string | null
+  updatedAt: string | null
 }
 
 export interface Customer {

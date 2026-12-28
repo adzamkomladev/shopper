@@ -39,7 +39,14 @@ public static class SaleBuilder
                     ? "Enter the 4 to 12 character approval code and, if used, the card's last four digits."
                     : "Check the payment details."
             );
-        return Settlement.Of(quote.Totals.Gross, tenders, rounding);
+        var settlement = Settlement.Of(quote.Totals.Gross, tenders, rounding);
+        // A pesewa or two after a card payment rounds to no cash at all, and no payment of nothing can finish a sale.
+        return settlement.Total != 0 && tenders.Any(t => t.Amount == 0)
+            ? throw new RuleException(
+                "TENDER_INVALID",
+                "What is left is too little for cash. Take it another way, or take the last payment off and charge it all."
+            )
+            : settlement;
     }
 
     /// <param name="deviceTime">The register's own clock.</param>

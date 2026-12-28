@@ -76,9 +76,23 @@ type ReturnProps = Pick<RefundsPage, 'quote' | 'managers'> & { sale: RefundableS
 function Return({ sale, quote, managers }: ReturnProps) {
   const [taking, setTaking] = useState<Taking>({})
   const [method, setMethod] = useState(sale.paidBy.includes('momo') ? 'momo' : 'cash')
-  const price = (next: Taking, by: string) =>
-    show('/refunds', { receipt: sale.receipt, take: asked(next), method: by }, ['quote'])
+  const [error, setError] = useState('')
+  const [status, setStatus] = useState<'ready' | 'pending' | 'failed'>('ready')
+  const price = (next: Taking, by: string) => {
+    setStatus('pending')
+    show(
+      '/refunds',
+      { receipt: sale.receipt, take: asked(next), method: by },
+      ['quote'],
+      () => setStatus('ready'),
+      () => {
+        setStatus('failed')
+        return false
+      },
+    )
+  }
   const take = (next: Taking) => {
+    setError('')
     setTaking(next)
     price(next, method)
   }
@@ -95,11 +109,14 @@ function Return({ sale, quote, managers }: ReturnProps) {
             </p>
           </div>
         </header>
-        <ReturnedLines lines={sale.lines} taking={taking} onTake={take} />
+        <ReturnedLines lines={sale.lines} taking={taking} onTake={take} error={error} onInvalid={setError} />
       </section>
       {back ? (
         <RefundForm
-          {...{ sale, quote, managers, method, taking }}
+          {...{ sale, managers, method, taking }}
+          invalid={!!error}
+          quote={status === 'ready' && !error ? quote : undefined}
+          retry={!error && status === 'failed' && asked(taking) ? () => price(taking, method) : undefined}
           onMethod={(next) => {
             setMethod(next)
             if (asked(taking)) price(taking, next)

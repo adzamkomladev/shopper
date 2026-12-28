@@ -4,7 +4,7 @@ import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import { amount } from '../lib/format'
 import type { BasketCustomer as Person, CheckoutRights, CustomerRow } from '../../types/inertia'
 import { routes } from '../../types/routes'
-import { reference } from '../lib/twins'
+import { reference, shortReference } from '../lib/twins'
 import { Button, Key } from './controls'
 import { CustomerForm } from './customer-form'
 
@@ -46,7 +46,10 @@ function Attached({ customer, onRemove }: { customer: Person; onRemove: () => vo
     <div className="flex items-start gap-3 border-b border-line py-3 pr-2 pl-4 lg:pl-6">
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold">{customer.name}</p>
-        <p className="num text-sm text-quiet">{customer.phone}</p>
+        <p className="num text-sm text-quiet">
+          {customer.phone}
+          {customer.twin && ` · ${shortReference(customer.id)}`}
+        </p>
         {spend.length > 0 && <p className="num text-sm text-quiet">Can spend {spend.join(' and ')}</p>}
       </div>
       <button

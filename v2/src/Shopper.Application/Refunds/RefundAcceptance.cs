@@ -19,7 +19,13 @@ namespace Shopper.Application.Refunds;
 /// </summary>
 public sealed class RefundAcceptance(CommandRunner commands)
 {
-    public Task<AcceptedRefund> AcceptAsync(RegisterScope register, RefundEvent recorded, string proof, CancellationToken ct)
+    public Task<AcceptedRefund> AcceptAsync(
+        RegisterScope register,
+        RefundEvent recorded,
+        string proof,
+        CancellationToken ct,
+        bool restored = false
+    )
     {
         var refund = recorded.Refund;
         var context = register.Context(refund.AppVersion) with
@@ -28,7 +34,12 @@ public sealed class RefundAcceptance(CommandRunner commands)
             DeviceTime = refund.DeviceTime,
             Reason = refund.Reason,
         };
-        return commands.RunAsync("refund.accept", context, scope => AcceptAsync(scope, register, recorded, proof, ct), ct);
+        return commands.RunAsync(
+            "refund.accept",
+            context,
+            scope => AcceptAsync(scope, register, recorded, proof, ct, restored),
+            ct
+        );
     }
 
     /// <summary>For a command that already holds the shop's lock, such as a refund made in the browser.</summary>
@@ -37,7 +48,8 @@ public sealed class RefundAcceptance(CommandRunner commands)
         RegisterScope register,
         RefundEvent recorded,
         string proof,
-        CancellationToken ct
+        CancellationToken ct,
+        bool restored = false
     )
     {
         var refund = recorded.Refund;
@@ -70,7 +82,7 @@ public sealed class RefundAcceptance(CommandRunner commands)
         var share = RefundChecks.Split(refund, moves.State);
         var fiscalDocId = await RefundRecords.WriteAsync(scope, recorded, sold, share, moves, hash, at, ct);
         if (refund.Tender.Kind == TenderKinds.Momo)
-            await MomoPayout.SendAsync(scope, refund, ct);
+            await MomoPayout.SendAsync(scope, refund, restored, ct);
         scope.Announce(refund.StoreId, Topics.Sales, 0);
         return new Outcome<AcceptedRefund>(
             new AcceptedRefund(refund.Id, at, refund.Total),

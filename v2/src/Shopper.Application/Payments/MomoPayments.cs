@@ -130,7 +130,7 @@ public sealed class MomoPayments(CommandRunner commands, IMomoProvider provider)
     public static Task<List<MomoView>> UnusedAsync(NpgsqlConnection db, CommandContext context, CancellationToken ct) =>
         db.QueryAsync(
             $"""
-            SELECT p.reference, p.amount, p.phone, p.network, p.status, p.failure_reason FROM payment p
+            SELECT p.reference, p.amount, p.phone, p.network, p.status, p.failure_reason, p.updated_at FROM payment p
             WHERE p.org_id = {context.OrgId} AND p.device_id = {context.DeviceId} AND p.cashier_id = {context.ActorId}
               AND p.status IN ('pending', 'otp', 'confirmed')
               AND NOT EXISTS (SELECT 1 FROM sale_tender t WHERE t.org_id = p.org_id AND t.payment_id = p.id)
@@ -143,7 +143,7 @@ public sealed class MomoPayments(CommandRunner commands, IMomoProvider provider)
     public static Task<MomoView?> FindAsync(NpgsqlConnection db, Guid orgId, string reference, CancellationToken ct) =>
         db.FirstAsync(
             $"""
-            SELECT reference, amount, phone, network, status, failure_reason FROM payment
+            SELECT reference, amount, phone, network, status, failure_reason, updated_at FROM payment
             WHERE org_id = {orgId} AND reference = {reference}
             """,
             Read,
@@ -151,7 +151,7 @@ public sealed class MomoPayments(CommandRunner commands, IMomoProvider provider)
         );
 
     internal static MomoView Read(NpgsqlDataReader r) =>
-        new(r.GetString(0), r.GetInt64(1), r.GetString(2), r.GetString(3), r.GetString(4), r.Text(5));
+        new(r.GetString(0), r.GetInt64(1), r.GetString(2), r.GetString(3), r.GetString(4), r.Text(5), r.Time(6));
 
     private static string Masked(string phone) => $"******{phone[^4..]}";
 }

@@ -16,7 +16,9 @@ public sealed partial class CustomerFinder(
     private readonly TextEditor _who = new() { MaxLength = 80 };
     private IReadOnlyList<LocalCustomer> _found = [];
     private string _foundFor = "";
-    private int _lit;
+
+    /// <summary>The one Enter takes. Of several, none until someone points at one.</summary>
+    private int _lit = -1;
 
     private bool MayAdd => cashier.May(Permissions.WriteCustomers);
     private bool Searched => _foundFor.Length > 0;
@@ -62,12 +64,12 @@ public sealed partial class CustomerFinder(
             using (Column().Grow().MinWidth(0))
             {
                 Text(customer.Name).Bold().Ellipsis();
-                var who = customer.Fields.BusinessName is null ? "" : customer.Fields.Name;
-                // Two records can share a name and a phone. The end of their reference tells them apart.
-                if (_found.Any(c => c.Id != customer.Id && (c.Name, c.Fields.Phone) == (customer.Name, customer.Fields.Phone)))
-                    who += $"{(who == "" ? "" : ", ")}No. {customer.Id.ToString("N")[^4..].ToUpperInvariant()}";
-                if (who != "")
-                    Text(who).Small().Muted().Ellipsis();
+                var person = customer.Fields.BusinessName is null ? null : customer.Fields.Name;
+                if ((customer.Mark ?? person) is { } only)
+                    Text(person is not null && customer.Mark is { } mark ? Format($"{person}, {mark}") : only)
+                        .Small()
+                        .Muted()
+                        .Ellipsis();
             }
             Text(customer.Fields.Phone).Muted();
         }
@@ -81,19 +83,25 @@ public sealed partial class CustomerFinder(
         await TryAsync(async () => found = await till.Customers.FindAsync(cashier, typed));
         // A slower answer to an older question must not replace this one.
         if (typed == _who.Value.Trim())
-            (_found, _foundFor, _lit) = (found, typed.Length < 2 ? "" : typed, 0);
+            (_found, _foundFor, _lit) = (found, typed.Length < 2 ? "" : typed, found.Count == 1 ? 0 : -1);
     }
 
     [Command]
-    private void Step(int by) => _lit = Math.Clamp(_lit + by, 0, Math.Max(0, _found.Count - 1));
+    private void Step(int by)
+    {
+        if (_found.Count > 0)
+            _lit = Math.Clamp(_lit + by, 0, _found.Count - 1);
+    }
 
     [Command]
     private void Take()
     {
         if (_foundFor != _who.Value.Trim())
             return;
-        if (_lit < _found.Count)
+        if (_lit >= 0)
             chosen(_found[_lit]);
+        else if (_found.Count > 0)
+            _lit = 0;
         else if (MayAdd && Searched)
             add(_foundFor);
     }

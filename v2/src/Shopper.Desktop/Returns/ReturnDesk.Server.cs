@@ -17,42 +17,52 @@ namespace Shopper.Desktop.Returns;
 /// </summary>
 public sealed partial class ReturnDesk
 {
-    /// <summary>A sale made here can wait for the server until later, as every other sale does. A customer cannot.</summary>
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
+    /// <summary>Longer than connecting may take, so a server that is off is never mistaken for one that is slow.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
     /// <summary>Asks again about a return whose answer never came.</summary>
     public async Task<ReceiptDocument> ResumeAsync(Cashier cashier, FoundSale found, CancellationToken ct = default)
     {
         cashier.Require(Permissions.RequestRefund, clock.Read().Server);
         await store.ReadAsync(shifts.RequireOpen);
-        var refund = await store.ReadAsync(db => Attempt(db, found.Sold.Sale.Id))
+        var attempt = await store.ReadAsync(db => Attempt(db, found.Sold.Sale.Id))
             ?? throw new RuleException("SALE_CHANGED", "That return is finished already. Open the sale again.");
-        return await AskAsync(cashier, found, refund, ct);
+        return await AskAsync(cashier, found, attempt.Event, allowOffline: false, ct, attempt.Restored);
     }
 
-    private async Task<ReceiptDocument> AskAsync(Cashier cashier, FoundSale found, RefundEvent refund, CancellationToken ct)
+    private async Task<ReceiptDocument> AskAsync(
+        Cashier cashier,
+        FoundSale found,
+        RefundEvent refund,
+        bool allowOffline,
+        CancellationToken ct,
+        bool restored = false
+    )
     {
         using var patience = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        if (found.Here)
-            patience.CancelAfter(Patience);
+        patience.CancelAfter(Patience);
         try
         {
             var proof = await store.ReadAsync(db =>
                 db.First($"SELECT proof FROM host_session WHERE id = {refund.Refund.SessionId}", r => r.GetString(0))
             );
             using var body = JsonSerializer.SerializeToDocument(refund, DomainJson.Default.RefundEvent);
-            var reply = await client.SendRefundAsync(new(refund.Refund.Id, proof ?? "", body.RootElement), patience.Token);
+            var reply = await client.SendRefundAsync(
+                new(refund.Refund.Id, proof ?? "", body.RootElement, restored),
+                patience.Token
+            );
             if (reply.Rejected is { } no)
-                throw await RefusedAsync(refund, no.Code, no.Message);
+                throw await RefusedAsync(refund, no.Code, no.Message, restored);
         }
         catch (ServerRefused refused)
         {
-            throw await RefusedAsync(refund, refused.Code ?? "REFUSED", refused.Message);
+            throw await RefusedAsync(refund, refused.Code ?? "REFUSED", refused.Message, restored);
         }
         catch (Exception silent) when (silent is ServerUnreachable or OperationCanceledException)
         {
             ct.ThrowIfCancellationRequested();
-            if (found.Here)
+            // A sale made here can be returned offline, as it was sold. Once the server was asked, only it knows.
+            if (allowOffline && silent is ServerUnreachable { Sent: false })
                 return await RecordAsync(cashier, found, _ => refund, null);
             throw new RuleException(
                 "REFUND_UNANSWERED",
@@ -62,8 +72,13 @@ public sealed partial class ReturnDesk
         return await RecordAsync(cashier, found, _ => refund, clock.Read().Server);
     }
 
-    private async Task<RuleException> RefusedAsync(RefundEvent refund, string code, string message)
+    private async Task<RuleException> RefusedAsync(RefundEvent refund, string code, string message, bool restored)
     {
+        if (restored && code is "NOT_FOUND" or "INVALID_REFERENCE")
+            return new RuleException(
+                "REFUND_UNANSWERED",
+                "The restored server is still missing this sale. Let the original till sync, then try this return again."
+            );
         await commands.RunAsync("refund.refused", new LocalActor(), db =>
         {
             Forget(db, refund.Refund.Id);
@@ -88,12 +103,15 @@ public sealed partial class ReturnDesk
             return (made, new LocalAudit(audit, "refund", refund.Id));
         });
 
-    private RefundEvent? Attempt(SqliteConnection db, Guid saleId) =>
-        db.First($"SELECT payload FROM refund_attempt WHERE org_id = {register.OrgId} AND original_sale_id = {saleId}", r =>
-        {
-            using var stored = JsonDocument.Parse(r.GetString(0));
-            return RefundEvents.Decode(stored.RootElement);
-        });
+    private (RefundEvent Event, bool Restored)? Attempt(SqliteConnection db, Guid saleId) =>
+        db.First<(RefundEvent, bool)?>(
+            $"SELECT payload, restored FROM refund_attempt WHERE org_id = {register.OrgId} AND original_sale_id = {saleId}",
+            r =>
+            {
+                using var stored = JsonDocument.Parse(r.GetString(0));
+                return (RefundEvents.Decode(stored.RootElement), r.GetBoolean(1));
+            }
+        );
 
     private static void Forget(SqliteConnection db, Guid refundId) =>
         db.Execute($"DELETE FROM refund_attempt WHERE id = {refundId}");

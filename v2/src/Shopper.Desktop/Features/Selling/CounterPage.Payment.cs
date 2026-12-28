@@ -10,7 +10,7 @@ namespace Shopper.Desktop.Features.Selling;
 public sealed partial class CounterPage
 {
     private string _method = TenderKinds.Cash;
-    private string? _paymentProblem;
+    private (string Where, string Why)? _paymentProblem;
 
     private bool Cash => _method == TenderKinds.Cash;
     private long Left => _basket.Due(TenderKinds.Card).Balance;
@@ -26,7 +26,6 @@ public sealed partial class CounterPage
 
     private int UsablePoints => _account is { LoyaltyEnabled: true } a ? Loyalty.Usable(a.Points, a.PointValue, Left) : 0;
 
-    /// <summary>Everything is paid or being paid: only an answer is missing.</summary>
     private bool Settled => Lines.Count > 0 && _basket.Tenders.Count > 0 && Left == 0;
 
     private sealed record Way(string Kind, string Name, int Key, string Keys);
@@ -49,24 +48,29 @@ public sealed partial class CounterPage
     private void Payment()
     {
         Typing = TypedInto();
-        using (Column().Grow().MinHeight(0).ScrollY().Pad(20).PadBottom(8).Gap(12))
-        {
+        // The figure, the keypad and the button stay put. Only what comes between them scrolls.
+        using (Column().Pad(20).PadBottom(6).KeepSize())
             ToPay();
+        using (Column().Grow().MinHeight(0).ScrollY().PadX(20).PadY(6).Gap(12))
+        {
             if (_basket.Overpaid is > 0 and var over)
                 Banner(
                     NoticeKind.Warning,
                     $"{Money.ToDecimal(over)} more is paid than this now costs. Take a payment off, or add goods."
                 );
-            Taken();
             if (!Settled && Lines.Count > 0)
                 Choosing();
-            else if (_basket.Waiting)
+            Taken();
+            if (Settled && _basket.Waiting)
                 Waiting();
         }
-        // Outside what scrolls: however much is paid in parts, the button that takes the money is in sight.
         if (Lines.Count > 0 && (!_basket.Waiting || !Settled))
             using (Column().Pad(20).PadTop(8).Gap(10).KeepSize())
+            {
+                if (!Settled && _method != TenderKinds.Card)
+                    Keypad(decimals: _method != TenderKinds.Loyalty, height: 44);
                 Taking();
+            }
     }
 
     private void ToPay()
@@ -97,6 +101,8 @@ public sealed partial class CounterPage
                 46,
                 "To pay"
             );
+            if (!Settled && _basket.Waiting)
+                Text($"Awaiting MoMo approval for {Money.ToDecimal(_basket.Awaited)}").Small().Muted();
             if (_basket.Tenders.Count > 0)
                 return;
             if (_basket.Quote.Totals.Levies > 0)
@@ -106,7 +112,6 @@ public sealed partial class CounterPage
         }
     }
 
-    /// <summary>The payer has the phone in their hand. The sale finishes by itself when they approve.</summary>
     private void Waiting()
     {
         Text("The sale finishes by itself when they approve.").Muted().Wrap();
@@ -155,6 +160,7 @@ public sealed partial class CounterPage
     {
         var sum = Money.ToDecimal(Cash && given > target ? target : given);
         return _method == TenderKinds.Momo ? $"Request {sum}{Whose}"
+            : _method == TenderKinds.Credit ? $"Put {sum} on account"
             : given < target ? $"Take {sum}"
             : $"Charge {sum}";
     }

@@ -3,14 +3,14 @@ import { useRef, useState } from 'react'
 import { BasketCustomer, type Finding } from '../components/basket-customer'
 import { BasketFooter } from '../components/basket-footer'
 import { BasketLines } from '../components/basket-lines'
-import { Button } from '../components/controls'
+import { PaymentSheet } from '../components/sheet'
 import { HeldSales } from '../components/held-sales'
 import { Payment } from '../components/payment'
 import type { Method } from '../components/payment-fields'
 import { RegisterSetup } from '../components/register-setup'
 import { ScanBox } from '../components/scan-box'
 import { Shell } from '../components/shell'
-import { cedis } from '../lib/format'
+import { useWide } from '../lib/layout'
 import { useQueue } from '../lib/queue'
 import { shortcuts } from '../lib/shortcuts'
 import { routes } from '../../types/routes'
@@ -35,6 +35,7 @@ const CANNOT: Partial<Record<Method, string>> = {
 type SellingProps = Omit<CheckoutPage, 'register' | 'basket'> & { register: RegisterView; basket: BasketView }
 
 function Selling({ register, basket, matches = [], find, people = [], who, held = [], may }: SellingProps) {
+  const wide = useWide()
   const { send, busy } = useQueue()
   const [picked, setPicked] = useState<string | null>(null)
   const [problem, setProblem] = useState('')
@@ -44,22 +45,39 @@ function Selling({ register, basket, matches = [], find, people = [], who, held 
   const sheet = useRef<HTMLDialogElement>(null)
   const hold = useRef<HTMLButtonElement>(null)
   const { lines, customer } = basket
-  // The last line is the one just scanned, so it is the one the keys act on until another is chosen.
   const current = lines.find((line) => line.id === picked) ?? lines.at(-1)
   const report = { onError: setProblem, onSuccess: () => setProblem('') }
   const methods: Method[] = ['cash', ...(may.momo ? (['momo'] as const) : []), 'card']
-  if (customer?.available) methods.push('credit')
-  if (customer?.usablePoints) methods.push('loyalty')
+  const used = (kind: Method) => basket.tenders.some((tender) => tender.kind === kind)
+  if (customer?.available && !used('credit')) methods.push('credit')
+  if (customer?.usablePoints && !used('loyalty')) methods.push('loyalty')
   // A customer taken off the sale takes their account and points with them.
   const method = methods.includes(wanted) ? wanted : 'cash'
 
-  const add = (code: string) => {
-    setPicked(null)
-    send(routes.checkout.lines.add(), { code }, report)
+  const reset = {
+    ...report,
+    onSuccess: () => {
+      setFinding(null)
+      setProblem('')
+      setPicked(null)
+      setMethod('cash')
+    },
   }
-  const remove = (id: string) => send(routes.checkout.lines.remove(id), {}, report)
+  const add = (code: string) =>
+    send(
+      routes.checkout.lines.add(),
+      { code },
+      {
+        ...report,
+        onSuccess: (touched) => {
+          setProblem('')
+          setPicked(touched ?? null)
+        },
+      },
+    )
+  const remove = (id: string) => send(routes.checkout.lines.remove(id), {}, lines.length === 1 ? reset : report)
   const change = (id: string, quantity: string) => send(routes.checkout.lines.quantity(id), { quantity }, report)
-  const recall = (id: string) => send(routes.checkout.recall(id), {}, report)
+  const recall = (id: string) => send(routes.checkout.recall(id), {}, reset)
   const move = (step: number) => {
     const next = lines[lines.findIndex((line) => line.id === current?.id) + step]
     if (next) setPicked(next.id)
@@ -69,14 +87,14 @@ function Selling({ register, basket, matches = [], find, people = [], who, held 
   const pay = (act: (form: HTMLFormElement) => void) => {
     if (finding === 'add') return
     const form = document.querySelector<HTMLFormElement>('#payment')
-    if (form?.offsetParent) act(form)
-    else if (basket.sellable) sheet.current?.showModal()
+    if (wide && form) act(form)
+    else if (!wide && basket.sellable) sheet.current?.showModal()
   }
   // Saying nothing would leave the cashier charging in cash what they meant to take another way.
   const choose = (next: Method) => () => {
     if (finding === 'add') return
     if (methods.includes(next)) setMethod(next)
-    else setProblem(CANNOT[next] ?? '')
+    else setProblem(used(next) ? 'Remove the existing payment to change it.' : (CANNOT[next] ?? ''))
   }
   const openHeld = () => {
     if (lines.length > 0) setProblem('Hold this sale (F6) or finish it before opening another.')
@@ -101,13 +119,22 @@ function Selling({ register, basket, matches = [], find, people = [], who, held 
     'Alt+3': choose('card'),
     'Alt+5': choose('credit'),
     'Alt+6': choose('loyalty'),
-    'Alt+U': () => (customer ? undefined : pay(() => setFinding('find'))),
+    'Alt+U': () => {
+      if (customer || !may.findCustomers || finding === 'add') return
+      if (!wide) sheet.current?.showModal()
+      setFinding('find')
+    },
     ArrowUp: () => move(-1),
     ArrowDown: () => move(1),
     Delete: () => current && remove(current.id),
   }
   const side = (id: string) => (
     <div className="flex min-h-full flex-col">
+      {!wide && problem && (
+        <p role="alert" className="px-4 pt-3 text-danger">
+          {problem}
+        </p>
+      )}
       <BasketCustomer
         {...{ customer, people, who, may, finding }}
         onFinding={setFinding}
@@ -115,7 +142,7 @@ function Selling({ register, basket, matches = [], find, people = [], who, held 
       />
       <Payment
         // Each part payment starts the next with an empty form.
-        key={`${basket.id}-${basket.tenders.length}-${customer?.id}`}
+        key={lines.length === 0 ? 'empty' : `${basket.id}-${basket.tenders.length}-${customer?.id}`}
         {...{ id, basket, method, methods }}
         busy={busy}
         paused={finding === 'add'}
@@ -144,38 +171,21 @@ function Selling({ register, basket, matches = [], find, people = [], who, held 
               <BasketLines lines={lines} current={current?.id} onPick={setPicked} onChange={change} onRemove={remove} />
               <BasketFooter
                 hold={hold}
-                onHold={(name) => send(routes.checkout.hold(), { name }, report)}
-                onClear={() => send(routes.checkout.lines.clear(), {}, report)}
+                onHold={(name) => send(routes.checkout.hold(), { name }, reset)}
+                onClear={() => send(routes.checkout.lines.clear(), {}, reset)}
               />
             </>
           )}
         </section>
-        <aside aria-label="Payment" className="hidden min-h-0 overflow-y-auto border-l border-line bg-surface lg:block">
-          {side('payment')}
-        </aside>
-        <div className="border-t border-line bg-surface p-3 lg:hidden">
-          <Button
-            look="primary"
-            className="h-14 w-full justify-between text-lg"
-            disabled={!basket.sellable}
-            onClick={() => sheet.current?.showModal()}
-          >
-            <span>Take payment</span>
-            <span className="num font-semibold">{cedis(basket.left)}</span>
-          </Button>
-          <dialog
-            ref={sheet}
-            aria-label="Payment"
-            className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-surface text-ink sm:mx-auto sm:mb-auto sm:max-w-md sm:rounded-2xl"
-          >
+        {wide ? (
+          <aside aria-label="Payment" className="min-h-0 overflow-y-auto border-l border-line bg-surface">
+            {side('payment')}
+          </aside>
+        ) : (
+          <PaymentSheet sheet={sheet} basket={basket}>
             {side('sheet')}
-            <div className="px-4 pb-4">
-              <Button look="quiet" className="w-full" onClick={() => sheet.current?.close()}>
-                Back to the basket
-              </Button>
-            </div>
-          </dialog>
-        </div>
+          </PaymentSheet>
+        )}
       </div>
     </Shell>
   )

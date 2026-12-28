@@ -62,7 +62,7 @@ public sealed partial class SalesPage
     private static string GiveBack(ReceiptDocument note) =>
         note.Total == 0 ? "Nothing to hand over"
         : note.Tenders.Any(t => t.Kind == "cash") ? "Give back in cash"
-        : note.Tenders.Any(t => t.Kind == "momo") ? "Goes back to their MoMo"
+        : note.Tenders.Any(t => t.Kind == "momo") ? "MoMo refund recorded. Check wallet status."
         : "Refunded on the card machine";
 
     /// <summary>Whether this paper is on screen, with what became of it beside it.</summary>

@@ -7,6 +7,17 @@ namespace Shopper.Application.Customers;
 
 public static class CustomerReader
 {
+    public static Task<bool> HasTwinAsync(NpgsqlConnection db, Customer customer, CancellationToken ct) =>
+        db.FirstAsync(
+            $"""
+            SELECT EXISTS (SELECT 1 FROM customer WHERE org_id = {customer.OrgId} AND id <> {customer.Id}
+              AND archived_at IS NULL AND merged_into_id IS NULL AND phone = {customer.Phone}
+              AND coalesce(business_name, name) = {customer.BusinessName ?? customer.Name})
+            """,
+            r => r.GetBoolean(0),
+            ct
+        );
+
     /// <summary>Every customer a till may sell to. Archived and merged ones leave the till.</summary>
     public static Task<List<Customer>> ActiveAsync(NpgsqlConnection db, Guid orgId, CancellationToken ct) =>
         db.QueryAsync(

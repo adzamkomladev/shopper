@@ -17,8 +17,6 @@ public sealed partial class ReturnPage(Till till, Cashier cashier, FoundSale fou
     private readonly Dictionary<Guid, long> _taking = [];
     private readonly TextEditor _quantity = new() { MaxLength = 8 };
     private Guid? _editing;
-    private RefundSnapshot? _preview;
-    private string? _previewProblem;
     private IReadOnlyList<Manager> _managers = [];
 
     private SoldSale Sold => found.Sold;
@@ -144,7 +142,7 @@ public sealed partial class ReturnPage(Till till, Cashier cashier, FoundSale fou
     [Command]
     private async void All()
     {
-        var none = Whole;
+        (_editing, var none) = (null, Whole);
         foreach (var line in Sold.Sale.Lines.Where(Sold.Returnable))
             _taking[line.Id] = none ? 0 : Sold.Left(line);
         await PreviewAsync();
@@ -163,7 +161,7 @@ public sealed partial class ReturnPage(Till till, Cashier cashier, FoundSale fou
     [Command]
     private void Typed()
     {
-        var line = Sold.Sale.Lines.First(l => l.Id == _editing);
+        var line = Sold.Sale.Lines.Single(l => l.Id == _editing);
         _editing = null;
         if (Quantity.TryParse(_quantity.Value, out var thousandths))
             Take(line, thousandths);
@@ -178,20 +176,10 @@ public sealed partial class ReturnPage(Till till, Cashier cashier, FoundSale fou
     }
 
     [Command]
-    private void Leave() => done(null);
-
-    private async Task PreviewAsync()
+    private void Leave()
     {
-        (_preview, _previewProblem) = (null, null);
-        if (Taking is { Count: > 0 } taking)
-            try
-            {
-                _preview = await till.Returns.PreviewAsync(cashier, found, taking, _method);
-            }
-            catch (RuleException refused)
-            {
-                _previewProblem = refused.Message;
-            }
-        Invalidate();
+        // While the server decides, this page is where its answer lands.
+        if (!Busy)
+            done(null);
     }
 }

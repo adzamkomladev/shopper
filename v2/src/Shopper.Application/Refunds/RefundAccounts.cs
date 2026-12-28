@@ -9,12 +9,16 @@ using Shopper.Persistence.Commands;
 namespace Shopper.Application.Refunds;
 
 /// <summary>A sale's effect on its customer's account as the ledgers hold it now.</summary>
+/// <param name="TakenBack">The points earlier refunds took back.</param>
+/// <param name="PaidBack">The money earlier refunds gave back, which those points were earned on.</param>
 internal sealed record AccountMoves(
     RefundState State,
     Guid? ChargedTo,
     Guid? RedeemedBy,
     Guid? EarnedBy,
     int Unreversed,
+    int TakenBack,
+    long PaidBack,
     int EarnBps,
     long EarnValue
 );
@@ -50,6 +54,11 @@ internal static class RefundAccounts
         var redeem = points.Find(p => p.Reason == "redeem");
         var earn = points.Find(p => p.Reason == "earn");
         var reversed = points.Where(p => p.Reason == "reverse").Select(p => p.Points).ToList();
+        var paidBack = await scope.Db.FirstAsync(
+            $"SELECT coalesce(sum(gross - points_value), 0)::bigint FROM refund WHERE org_id = {org} AND original_sale_id = {id}",
+            r => r.GetInt64(0),
+            ct
+        );
         return new AccountMoves(
             new RefundState(
                 Money.Sum(credit.Where(c => c.Charge).Select(c => c.Amount)),
@@ -66,6 +75,8 @@ internal static class RefundAccounts
                 0,
                 earn.Points + reversed.Where(p => p < 0).Sum() + points.Where(p => p.Reason == "expire").Sum(p => p.Points)
             ),
+            -reversed.Where(p => p < 0).Sum(),
+            paidBack,
             earn.Bps,
             earn.Value
         );
@@ -95,12 +106,12 @@ internal static class RefundAccounts
         }
         if (share.Points > 0)
             await ReverseAsync(moves.RedeemedBy, share.Points);
-        // Points were earned on money, so what comes back as points takes none away.
-        var paid = Money.Subtract(refund.Totals.Gross, share.PointsValue);
-        var unearned = Math.Min(
-            moves.Unreversed,
-            moves.EarnedBy is null ? 0 : Loyalty.Earned(paid, moves.EarnBps, moves.EarnValue)
-        );
+        // Points were earned on money, so what comes back as points takes none away. Counted over everything given back so
+        // far: a sale returned in small parts loses the points that one return would.
+        var paid = Money.Add(moves.PaidBack, Money.Subtract(refund.Totals.Gross, share.PointsValue));
+        var unearned = moves.EarnedBy is null
+            ? 0
+            : Math.Clamp(Loyalty.Earned(paid, moves.EarnBps, moves.EarnValue) - moves.TakenBack, 0, moves.Unreversed);
         if (unearned > 0)
             await ReverseAsync(moves.EarnedBy, -unearned);
         foreach (var id in moved)

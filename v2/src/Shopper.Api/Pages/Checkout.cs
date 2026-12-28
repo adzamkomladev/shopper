@@ -67,8 +67,11 @@ public sealed record CheckoutPage(
                     {
                         await using var db = await source.OpenConnectionAsync(ct);
                         var open = await OpenBasket.ReadAsync(db, cashier, ct);
-                        var unused = await MomoPayments.UnusedAsync(db, cashier.Context(Build.Version), ct);
-                        return BasketView.Of(open, unused);
+                        var unused = user.Permissions.Contains(Permissions.TakeMomo)
+                            ? await MomoPayments.UnusedAsync(db, cashier.Context(Build.Version), ct)
+                            : [];
+                        var twin = open.Customer is { } customer && await CustomerReader.HasTwinAsync(db, customer, ct);
+                        return BasketView.Of(open, unused, twin);
                     })
                     .Live(LiveEvents.Of(user.OrgId, Topics.Catalogue))
                     .Live(LiveEvents.Of(user.OrgId, Topics.Payments))

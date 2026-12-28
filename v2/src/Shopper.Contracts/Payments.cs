@@ -6,7 +6,15 @@ public sealed record MomoRequest(long Amount, string Phone, string Network, Guid
 public sealed record MomoCode(string Otp);
 
 /// <summary>A mobile money payment as a register sees it. The phone shows only its last four digits.</summary>
-public sealed record MomoView(string Reference, long Amount, string Phone, string Network, string Status, string? FailureReason);
+public sealed record MomoView(
+    string Reference,
+    long Amount,
+    string Phone,
+    string Network,
+    string Status,
+    string? FailureReason,
+    DateTimeOffset? UpdatedAt = null
+);
 
 public sealed record MomoList(IReadOnlyList<MomoView> Payments);
 

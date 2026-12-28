@@ -29,7 +29,9 @@ public sealed class MomoBoxTests
         Assert.True(made.StatusCode == HttpStatusCode.Created, await made.Content.ReadAsStringAsync());
         await Until.TrueAsync(() => Task.FromResult(paystack.Asked.Count == 1), () => box.Log);
 
-        var data = $$"""{"reference":"{{request.Reference}}","status":"success","amount":1250}""";
+        var missing = $$"""{"reference":"{{request.Reference}}","status":"success","amount":1250}""";
+        Assert.Equal(HttpStatusCode.BadRequest, await SendEventAsync(FakePaystack.Event("charge.success", missing)));
+        var data = $$"""{"reference":"{{request.Reference}}","status":"success","amount":1250,"currency":"GHS"}""";
         Assert.Equal(
             HttpStatusCode.Unauthorized,
             await SendEventAsync(FakePaystack.Event("charge.success", data) with { Value = "t=1,v1=x" })

@@ -53,6 +53,26 @@ public sealed class TillBasketTests
         Assert.Equal(746_080, basket.Due(TenderKinds.Card).Balance);
     }
 
+    /// <summary>68.89 by card leaves a pesewa, which this shop's rounding makes no cash at all. The box refuses such a sale.</summary>
+    [Fact]
+    public async Task A_payment_of_nothing_never_finishes_a_sale()
+    {
+        await using var database = await Database.EmptyAsync();
+        var (shop, _) = await DemoRegister.CreateAsync(database);
+        await using var box = await Box.StartAsync(database);
+        await using var till = await TestTill.EnrolAsync(box, database, shop);
+        var efua = await till.ReadyAsync();
+        var basket = await till.Counter.ScanAsync(efua, Milo);
+        var card = new SaleTender(Guid.CreateVersion7(), TenderKinds.Card, 688_900, ApprovalCode: "A12345");
+        basket = (await till.Counter.PayAsync(efua, basket, card)).Basket;
+        Assert.Equal(0, basket.Due(TenderKinds.Cash).Balance);
+        Assert.Equal("TENDER_INVALID", await RefusedAsync(() => till.Counter.PayAsync(efua, basket, TestTill.Cash(0))));
+        var rest = new SaleTender(Guid.CreateVersion7(), TenderKinds.Card, 100, ApprovalCode: "A12346");
+        Assert.NotNull((await till.Counter.PayAsync(efua, basket, rest)).Receipt);
+        await till.Till.SyncOnceAsync();
+        Assert.Equal((0, 0), (till.Till.Status.Pending, till.Till.Status.Blocked));
+    }
+
     [Fact]
     public async Task Credit_set_aside_over_an_hour_ago_is_asked_for_again_before_it_pays()
     {

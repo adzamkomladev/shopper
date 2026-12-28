@@ -4,12 +4,18 @@ import type { Taking } from '../pages/refunds'
 import { Button } from './controls'
 import { Stepper } from './stepper'
 
-type Props = { lines: RefundableLine[]; taking: Taking; onTake: (next: Taking) => void }
+type Props = {
+  lines: RefundableLine[]
+  taking: Taking
+  onTake: (next: Taking) => void
+  error: string
+  onInvalid: (problem: string) => void
+}
 
 const free = (line: RefundableLine) => line.left > 0 && !line.finalSale
 
 /** What the receipt sold, with how much of each line is coming back. */
-export function ReturnedLines({ lines, taking, onTake }: Props) {
+export function ReturnedLines({ lines, taking, onTake, error, onInvalid }: Props) {
   const all = Object.fromEntries(lines.filter(free).map((line) => [line.id, line.left]))
   const whole = Object.entries(all).every(([id, left]) => taking[id] === left)
   return (
@@ -37,7 +43,14 @@ export function ReturnedLines({ lines, taking, onTake }: Props) {
                 item={{ name: `${line.name} coming back`, unit: line.unit, quantity: taking[line.id] ?? 0 }}
                 least={0}
                 most={line.left}
-                onChange={(text) => onTake({ ...taking, [line.id]: thousandths(text, line.left) })}
+                onChange={(text) => {
+                  const value = thousandths(text)
+                  if (value === null) return onInvalid('Enter a quantity of zero or more.')
+                  if (value > line.left) return onInvalid(`Only ${quantity(line.left)} of ${line.name} can come back.`)
+                  if (line.unit === 'each' && value % 1000 && value !== line.left)
+                    return onInvalid(`${line.name} is sold whole. Return 1, 2, 3…`)
+                  return onTake({ ...taking, [line.id]: value })
+                }}
               />
             )}
           </li>
@@ -45,6 +58,12 @@ export function ReturnedLines({ lines, taking, onTake }: Props) {
       </ul>
       {Object.keys(all).length > 0 && (
         <div className="p-3 lg:px-6">
+          {error && (
+            <div role="alert" className="mb-2">
+              <p className="mb-2 text-danger">{error}</p>
+              <Button onClick={() => onTake(taking)}>Keep previous quantities</Button>
+            </div>
+          )}
           <Button onClick={() => onTake(whole ? {} : all)}>{whole ? 'Clear selection' : 'Select all items'}</Button>
         </div>
       )}
@@ -60,8 +79,7 @@ function describe(line: RefundableLine) {
   return line.left < line.sold ? `${sold}, ${quantity(line.left)}${unit} not yet returned` : sold
 }
 
-/** Never more than there is to give back: the box then shows the most, and nothing has to be refused. */
-function thousandths(text: string, most: number) {
-  const typed = Math.round(Number(text.replace(',', '.')) * 1000)
-  return Number.isFinite(typed) ? Math.min(Math.max(typed, 0), most) : 0
+function thousandths(text: string) {
+  const match = /^(\d{1,9})(?:[.,](\d{0,3}))?$/.exec(text)
+  return match ? Number(match[1]) * 1000 + Number((match[2] ?? '').padEnd(3, '0')) : null
 }

@@ -11,11 +11,13 @@ import type { SalePage } from '../../types/inertia'
 const BACK: Record<string, string> = {
   cash: 'Give this back in cash',
   card: 'Refunded on the card machine',
-  momo: 'Going back to their MoMo wallet',
+  momo: 'MoMo refund recorded. Check wallet status before paying again.',
 }
 
-export default function Sale({ receipt, new: fresh }: SalePage) {
-  const { viewer } = usePage().props
+export default function Sale({ receipt }: SalePage) {
+  const page = usePage()
+  const fresh = page.flash['saved'] === page.url
+  const { viewer } = page.props
   const number = receipt.header.receiptNumber
   const refund = receipt.kind === 'refund'
   const home = fresh ? '/checkout' : refund ? '/refunds' : '/sales'
@@ -35,10 +37,16 @@ export default function Sale({ receipt, new: fresh }: SalePage) {
                   {refund ? 'Refund' : 'Sale'} saved as {number}
                 </p>
                 <p className="mt-6 text-2xl font-semibold">
-                  {refund ? BACK[receipt.tenders[0]?.kind ?? 'cash'] : owed > 0 ? 'Give this change' : 'Paid exactly'}
+                  {refund
+                    ? owed === 0
+                      ? 'Nothing to hand over'
+                      : BACK[receipt.tenders[0]?.kind ?? 'cash']
+                    : owed > 0
+                      ? 'Give this change'
+                      : 'Paid exactly'}
                 </p>
                 <p>
-                  <Total value={owed || receipt.paid} className="text-6xl lg:text-7xl" />
+                  <Total value={refund ? owed : owed || receipt.paid} className="text-6xl lg:text-7xl" />
                 </p>
               </div>
             ) : (

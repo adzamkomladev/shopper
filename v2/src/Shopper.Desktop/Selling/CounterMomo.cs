@@ -95,13 +95,16 @@ public sealed partial class Counter
     }
 
     public Task<List<FreePayment>> FreeMomoAsync(Cashier cashier) =>
-        store.ReadAsync(db => MomoRows.Free(db, register, cashier.UserId));
+        cashier.May(Permissions.TakeMomo)
+            ? store.ReadAsync(db => MomoRows.Free(db, register, cashier.UserId))
+            : Task.FromResult(new List<FreePayment>());
 
     /// <summary>Puts a payment that came in for no sale onto this one.</summary>
     public Task<BasketView> UseMomoAsync(Cashier cashier, BasketView shown, string reference)
     {
         var (device, server) = clock.Read();
         var at = cashier.Require(Permissions.Sell, server);
+        cashier.Require(Permissions.TakeMomo, server);
         return commands.RunAsync("till.draft.payment", cashier.Actor(device), db =>
         {
             shifts.RequireOpen(db);

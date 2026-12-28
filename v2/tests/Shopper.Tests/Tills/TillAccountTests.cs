@@ -136,10 +136,55 @@ public sealed class TillAccountTests
             "REFERENCE_USED",
             await RefusedAsync(() => first.Till.Accounts.TakeAsync(efua, esi.Id, TenderKinds.Momo, 500_000, "mp99.1A "))
         );
-        await second.Till.Accounts.TakeAsync(yaw, esi.Id, TenderKinds.Momo, 500_000, "MP99.1a");
+        var payments = new Shopper.Application.Customers.AccountPayments(shop.Commands);
+        var office = new Shopper.Persistence.Commands.CommandContext(first.Till.Register.OrgId, "test") { ActorId = yaw.UserId };
+        Assert.Equal(
+            "PAYMENT_INVALID",
+            await RefusedAsync(() => payments.RecordAsync(office, Guid.CreateVersion7(), esi.Id, "momo", 500_000, null, default))
+        );
+        Assert.Equal(
+            "REFERENCE_USED",
+            await RefusedAsync(() =>
+                payments.RecordAsync(office, Guid.CreateVersion7(), esi.Id, "momo", 500_000, " mp99.1A ", default)
+            )
+        );
+        // Refused before anyone gets a slip, and nothing is left behind.
+        Assert.Equal(
+            "REFERENCE_USED",
+            await RefusedAsync(() => second.Till.Accounts.TakeAsync(yaw, esi.Id, TenderKinds.Momo, 500_000, "MP99.1a"))
+        );
         await first.Till.SyncOnceAsync();
         await second.Till.SyncOnceAsync();
-        Assert.Equal((0, 1), (second.Till.Status.Pending, second.Till.Status.Blocked));
+        Assert.Equal((0, 0), (first.Till.Status.Pending, first.Till.Status.Blocked));
+        Assert.Equal((0, 0), (second.Till.Status.Pending, second.Till.Status.Blocked));
+        Assert.Equal("-500000", await database.OneAsync($"SELECT sum(amount) FROM credit_entry WHERE customer_id = '{esi.Id}'"));
+    }
+
+    [Fact]
+    public async Task An_unanswered_wallet_transfer_waits_for_sync_without_a_success_slip()
+    {
+        await using var database = await Database.EmptyAsync();
+        var (shop, _) = await DemoRegister.CreateAsync(database);
+        await using var box = await Box.StartAsync(database);
+        await using var till = await TestTill.EnrolAsync(box, database, shop);
+        var efua = await till.ReadyAsync();
+        var esi = Assert.Single(await till.Till.Customers.FindAsync(efua, "0244111222"));
+        await using (var slow = await database.Source.OpenConnectionAsync())
+        {
+            await using var command = slow.CreateCommand();
+            command.CommandText = "SELECT pg_advisory_lock(hashtextextended((SELECT id::text FROM org), 0))";
+            await command.ExecuteNonQueryAsync();
+            Assert.Equal(
+                "PAYMENT_UNCONFIRMED",
+                await RefusedAsync(() => till.Till.Accounts.TakeAsync(efua, esi.Id, TenderKinds.Momo, 500_000, "MP99.1a"))
+            );
+            Assert.Equal(1, await WaitingAsync(till));
+            command.CommandText = "SELECT pg_advisory_unlock_all()";
+            await command.ExecuteNonQueryAsync();
+        }
+        await till.RestartAsync();
+        await till.Till.SyncOnceAsync();
+        Assert.Equal(0, await WaitingAsync(till));
         Assert.Equal("-500000", await database.OneAsync($"SELECT sum(amount) FROM credit_entry WHERE customer_id = '{esi.Id}'"));
     }
 

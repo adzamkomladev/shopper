@@ -136,7 +136,11 @@ public sealed class MomoTests : IAsyncLifetime
         var asked = await worker.Payments.StartAsync(_cashier, Ask(), default);
         await Until.TrueAsync(() => Task.FromResult(_paystack.Asked.Count == 1));
 
-        await worker.Updates.ApplyAsync(new ProviderEvent("charge.success", asked.Reference, 125_000), "test", default);
+        await worker.Updates.ApplyAsync(
+            new ProviderEvent("charge.success", asked.Reference, 125_000, Currency: "GHS"),
+            "test",
+            default
+        );
 
         await Until.TrueAsync(async () => await _database.OneAsync("SELECT status FROM workflow_run") == "completed");
         Assert.Equal(MomoStatus.Confirmed, await _database.OneAsync("SELECT status FROM payment"));
@@ -174,11 +178,11 @@ public sealed class MomoTests : IAsyncLifetime
 
         Assert.Equal(MomoStatus.Confirmed, (await worker.Updates.ReadAsync(_cashier.OrgId, asked.Reference, default)).Status);
         Assert.Equal("2", await _database.OneAsync("SELECT count(*) FROM payment_event"));
-        var wrong = new ProviderEvent("charge.success", asked.Reference, 100, null, null);
+        var wrong = new ProviderEvent("charge.success", asked.Reference, 125_000, Currency: "USD");
         await Assert.ThrowsAsync<RuleException>(() => worker.Updates.ApplyAsync(wrong, "test", default));
 
         Task Apply(string kind) =>
-            worker.Updates.ApplyAsync(new ProviderEvent(kind, asked.Reference, 125_000, null, null), "test", default);
+            worker.Updates.ApplyAsync(new ProviderEvent(kind, asked.Reference, 125_000, Currency: "GHS"), "test", default);
     }
 
     private Task UntilAsync(string reference, string status) =>

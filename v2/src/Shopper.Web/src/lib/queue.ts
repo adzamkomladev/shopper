@@ -2,7 +2,7 @@ import { router } from '@inertiajs/react'
 import { useRef, useState } from 'react'
 
 type Change = { url: string; method: 'post' | 'put' | 'patch' | 'delete' }
-type Outcome = { onError?: (problem: string) => void; onSuccess?: () => void }
+type Outcome = { onError?: (problem: string) => void; onSuccess?: (touched?: string) => void }
 
 /**
  * Sends basket changes one after another. A scanner is faster than the network, and Inertia drops a visit when the
@@ -26,7 +26,10 @@ export function useQueue() {
             preserveState: true,
             showProgress: false,
             onError: (errors) => outcome.onError?.(errors['form'] ?? 'That did not work. Try again.'),
-            onSuccess: () => outcome.onSuccess?.(),
+            onSuccess: (page) => {
+              const touched = page.flash['touched']
+              outcome.onSuccess?.(typeof touched === 'string' ? touched : undefined)
+            },
             onNetworkError: () => outcome.onError?.('The server did not answer. Check the connection, then try again.'),
             onFinish: () => {
               setWaiting((count) => count - 1)

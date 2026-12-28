@@ -72,6 +72,8 @@ public abstract partial class TillPage
             Pair("Cash rounding", Money.ToDecimal(paper.CashRounding));
         }
         Pair(refund ? "Refunded, GH₵" : "Total, GH₵", Money.ToDecimal(paper.Total), bold: true);
+        if (refund && paper.Gross + paper.CashRounding - paper.Total is > 0 and var kept)
+            Pair("Back on account or in points", Money.ToDecimal(kept));
         using (Column(id: "tenders").Gap(8))
             foreach (var (row, tender) in paper.Tenders.Index())
                 using (Column(id: row))

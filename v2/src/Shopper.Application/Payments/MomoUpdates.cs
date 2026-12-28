@@ -52,7 +52,7 @@ public sealed class MomoUpdates(CommandRunner commands, NpgsqlDataSource source)
         await db.CloseAsync();
         if (payment.OrgId == Guid.Empty || sent.Kind is not ("charge.success" or "charge.failed"))
             return false;
-        if (sent.Amount != payment.Amount)
+        if (sent.Amount != payment.Amount || (sent.Kind == "charge.success" && sent.Currency != "GHS"))
             throw new RuleException("MALFORMED", "Payment amount mismatch");
         var status = sent.Kind == "charge.success" ? MomoStatus.Confirmed : MomoStatus.Failed;
         return await commands.RunAsync(

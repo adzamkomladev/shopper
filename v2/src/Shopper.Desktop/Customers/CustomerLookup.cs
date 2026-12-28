@@ -10,8 +10,12 @@ using Shopper.Domain.Sales;
 namespace Shopper.Desktop.Customers;
 
 /// <param name="Pending">Added or changed here, and the server has not answered yet.</param>
-public sealed record LocalCustomer(Guid Id, CustomerFields Fields, int Version, bool Pending)
+/// <param name="Twin">Another record has the same name and phone.</param>
+public sealed record LocalCustomer(Guid Id, CustomerFields Fields, int Version, bool Pending, bool Twin)
 {
+    /// <summary>What tells twins apart: the end of their reference. Everyone else needs nothing.</summary>
+    public string? Mark => Twin ? $"No. {Id.ToString("N")[^4..].ToUpperInvariant()}" : null;
+
     public string Name => Fields.BusinessName ?? Fields.Name;
 
     internal SaleCustomer OnSale() => new(Id, Fields.Name, Fields.Phone, Fields.Kind, Fields.BusinessName, Fields.Tin);
@@ -26,7 +30,9 @@ internal static class CustomerLookup
         db.First(
             $"""
             SELECT customer_id, name, phone, kind, business_name, tin, version, EXISTS (SELECT 1 FROM customer_upload u
-              WHERE u.org_id = l.org_id AND u.customer_id = l.customer_id AND u.accepted_at IS NULL AND u.blocked_code IS NULL)
+              WHERE u.org_id = l.org_id AND u.customer_id = l.customer_id AND u.accepted_at IS NULL AND u.blocked_code IS NULL),
+              EXISTS (SELECT 1 FROM customer_lookup t WHERE t.org_id = l.org_id AND t.phone = l.phone
+                AND t.customer_id <> l.customer_id AND coalesce(t.business_name, t.name) = coalesce(l.business_name, l.name))
             FROM customer_lookup l WHERE org_id = {orgId} AND customer_id = {id}
             """,
             Read
@@ -42,7 +48,9 @@ internal static class CustomerLookup
         return db.Query(
             $"""
             SELECT customer_id, name, phone, kind, business_name, tin, version, EXISTS (SELECT 1 FROM customer_upload u
-              WHERE u.org_id = l.org_id AND u.customer_id = l.customer_id AND u.accepted_at IS NULL AND u.blocked_code IS NULL)
+              WHERE u.org_id = l.org_id AND u.customer_id = l.customer_id AND u.accepted_at IS NULL AND u.blocked_code IS NULL),
+              EXISTS (SELECT 1 FROM customer_lookup t WHERE t.org_id = l.org_id AND t.phone = l.phone
+                AND t.customer_id <> l.customer_id AND coalesce(t.business_name, t.name) = coalesce(l.business_name, l.name))
             FROM customer_lookup l WHERE org_id = {orgId}
               AND (instr(phone, {phone}) > 0 OR instr(lower(name), lower({text})) > 0
                 OR instr(lower(coalesce(business_name, '')), lower({text})) > 0)
@@ -129,6 +137,7 @@ internal static class CustomerLookup
             r.Id(0),
             new CustomerFields(r.GetString(1), r.GetString(2), r.GetString(3), r.Text(4), r.Text(5)),
             r.GetInt32(6),
-            r.GetBoolean(7)
+            r.GetBoolean(7),
+            r.GetBoolean(8)
         );
 }

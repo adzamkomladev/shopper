@@ -26,7 +26,7 @@ internal static class RefundApi
     {
         var register = await RegisterAuth.RequireAsync(http, source, ct);
         var (accepted, rejected) = await Uploads.DecideAsync(() =>
-            refunds.AcceptAsync(register, RefundEvents.Decode(upload.Refund), upload.Proof, ct)
+            refunds.AcceptAsync(register, RefundEvents.Decode(upload.Refund), upload.Proof, ct, upload.Restored)
         );
         return Results.Json(new RefundReply(upload.RequestId, accepted, rejected), ContractsJson.Default.RefundReply);
     }

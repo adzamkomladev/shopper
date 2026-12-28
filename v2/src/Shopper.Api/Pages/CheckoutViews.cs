@@ -35,6 +35,7 @@ public sealed record BasketView(
     long CashDue,
     IReadOnlyList<long> CashChoices,
     bool Sellable,
+    bool Overpaid,
     long Rounding,
     long Awaited,
     IReadOnlyList<TenderView> Tenders,
@@ -42,11 +43,10 @@ public sealed record BasketView(
     IReadOnlyList<MomoView> Unused
 )
 {
-    public static BasketView Of(OpenBasket open, IReadOnlyList<MomoView> unused)
+    public static BasketView Of(OpenBasket open, IReadOnlyList<MomoView> unused, bool twin)
     {
         var (gross, tenders) = (open.Quote.Totals.Gross, open.Tenders);
-        // A price that fell after part of the money came in: nothing is left to pay, and the charge says what to do.
-        var overpaid = Money.Sum(tenders.Where(t => t.Kind != TenderKinds.Cash).Select(t => t.Amount)) > gross;
+        var overpaid = open.Overpaid;
         var settled = overpaid ? null : Settlement.Of(gross, tenders, open.Rounding);
         var left = settled?.Balance ?? 0;
         var due = overpaid ? 0 : Settlement.Of(gross, tenders, open.Rounding, payingCash: true).Balance;
@@ -61,10 +61,11 @@ public sealed record BasketView(
             due,
             LikelyCash.For(due),
             open.Quote.Sellable,
+            overpaid,
             settled?.RoundingLine ?? 0,
             Money.Sum(open.Basket.Tenders.Where(open.Awaits).Select(t => t.Amount)),
             [.. open.Basket.Tenders.Select(t => TenderView.Of(t, open))],
-            BasketCustomer.Of(open, left),
+            BasketCustomer.Of(open, left, twin),
             [.. unused.Where(p => p.Status == MomoStatus.Confirmed && !used.Contains(p.Reference))]
         );
     }
@@ -131,19 +132,21 @@ public sealed record BasketCustomer(
     Guid Id,
     string Name,
     string Phone,
+    bool Twin,
     long? Available,
     int Points,
     int UsablePoints,
     long PointValue
 )
 {
-    public static BasketCustomer? Of(OpenBasket open, long left) =>
+    public static BasketCustomer? Of(OpenBasket open, long left, bool twin) =>
         open is not { Customer: { } customer, Account: { } account }
             ? null
             : new BasketCustomer(
                 customer.Id,
                 customer.BusinessName ?? customer.Name,
                 customer.Phone,
+                twin,
                 account.Eligible ? account.Available : null,
                 account.Points,
                 account.LoyaltyEnabled ? Math.Max(0, Loyalty.Usable(account.Points, account.PointValue, left)) : 0,

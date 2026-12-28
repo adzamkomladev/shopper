@@ -48,12 +48,17 @@ public sealed class AccountPayments(CommandRunner commands)
             {
                 var claimed = (payment.OrgId, payment.SessionId);
                 await CashierSessions.RequireAsync(scope, register, claimed, proof, Permissions.Sell, at, ct);
-                return await RecordAsync(
-                    scope,
-                    new Entry(payment.Id, payment.CustomerId, payment.Method, payment.Amount, at),
-                    payment,
-                    ct
+                var reference = payment.Method == TenderKinds.Momo ? payment.Reference?.Trim() : null;
+                var entry = new Entry(
+                    payment.Id,
+                    payment.CustomerId,
+                    payment.Method,
+                    payment.Amount,
+                    at,
+                    payment.ShiftId,
+                    reference
                 );
+                return await RecordAsync(scope, entry, ct);
             },
             ct
         );
@@ -66,49 +71,78 @@ public sealed class AccountPayments(CommandRunner commands)
         Guid customerId,
         string method,
         long amount,
-        CancellationToken ct
-    ) =>
-        method is TenderKinds.Cash or TenderKinds.Card or TenderKinds.Momo
-            ? commands.RunAsync(
-                Command,
-                context,
-                scope =>
-                    RecordAsync(
-                        scope,
-                        new Entry(id, customerId, method, amount, IsoTime.Truncate(DateTimeOffset.UtcNow)),
-                        null,
-                        ct
-                    ),
-                ct
-            )
-            : throw new RuleException("PAYMENT_INVALID", "Choose how they paid.");
-
-    private sealed record Entry(Guid Id, Guid CustomerId, string Method, long Amount, DateTimeOffset At);
-
-    private static async Task<Outcome<AcceptedAccountPayment>> RecordAsync(
-        CommandScope scope,
-        Entry entry,
-        AccountPayment? till,
+        string? reference,
         CancellationToken ct
     )
     {
+        if (method is not (TenderKinds.Cash or TenderKinds.Card or TenderKinds.Momo))
+            throw new RuleException("PAYMENT_INVALID", "Choose how they paid.");
+        var trace = method == TenderKinds.Momo ? reference?.Trim() : null;
+        var entry = new Entry(id, customerId, method, amount, IsoTime.Truncate(DateTimeOffset.UtcNow), null, trace);
+        return commands.RunAsync(Command, context, scope => RecordAsync(scope, entry, ct), ct);
+    }
+
+    private sealed record Entry(
+        Guid Id,
+        Guid CustomerId,
+        string Method,
+        long Amount,
+        DateTimeOffset At,
+        Guid? ShiftId,
+        string? Reference
+    );
+
+    private static async Task<Outcome<AcceptedAccountPayment>> RecordAsync(CommandScope scope, Entry entry, CancellationToken ct)
+    {
         if (entry.Amount is <= 0 or > Money.Max)
             throw new RuleException("PAYMENT_INVALID", "Enter an amount above zero.");
+        if (entry.Method == TenderKinds.Momo && (string.IsNullOrWhiteSpace(entry.Reference) || entry.Reference.Length > 100))
+            throw new RuleException("PAYMENT_INVALID", "Enter the MoMo transaction ID.");
         var payer = await PayerAsync(scope, entry.CustomerId, ct);
         var saved = await scope.Db.FirstAsync(
-            $"SELECT customer_id, kind, amount, method FROM credit_entry WHERE org_id = {scope.OrgId} AND id = {entry.Id}",
-            r => (Customer: r.GetGuid(0), Kind: r.GetString(1), Amount: r.GetInt64(2), Method: r.Text(3)),
+            $"""
+            SELECT c.customer_id, c.kind, c.method, -c.amount, (a.payload->>'requestedAmount')::bigint, a.payload->>'reference'
+            FROM credit_entry c LEFT JOIN audit_log a ON a.org_id = c.org_id AND a.command = {Command}
+              AND a.payload->>'entryId' = c.id::text
+            WHERE c.org_id = {scope.OrgId} AND c.id = {entry.Id}
+            """,
+            r =>
+                (
+                    Customer: r.GetGuid(0),
+                    Kind: r.GetString(1),
+                    Method: r.Text(2),
+                    Amount: r.GetInt64(3),
+                    Typed: r.IsDBNull(4) ? (long?)null : r.GetInt64(4),
+                    Reference: r.Text(5)
+                ),
             ct
         );
         if (saved.Kind is not null)
-            return saved == (payer.Id, "payment", -entry.Amount, entry.Method)
-                ? new Outcome<AcceptedAccountPayment>(new AcceptedAccountPayment(entry.Id, payer.Id, true), null)
-                : throw new RuleException("CONFLICT", "A different payment was already recorded under this identity.");
-        await RefuseUsedAsync(scope, till, ct);
+        {
+            // Earlier payments only kept the amount booked. 34.608 could have been entered as 34.61 in the browser.
+            var same = saved.Typed is { } typed
+                ? entry.Amount == typed
+                : entry.Amount == saved.Amount
+                    || (entry.ShiftId is null && entry.Amount == Money.RoundCash(saved.Amount, Money.Pesewa));
+            if (
+                !same
+                || (saved.Customer, saved.Kind, saved.Method) != (payer.Id, "payment", entry.Method)
+                || !string.Equals(saved.Reference?.Trim(), entry.Reference, StringComparison.OrdinalIgnoreCase)
+            )
+                throw new RuleException("CONFLICT", "A different payment was already recorded under this identity.");
+            return new Outcome<AcceptedAccountPayment>(new AcceptedAccountPayment(entry.Id, payer.Id, true), null);
+        }
+        await RefuseUsedAsync(scope, entry.Reference, ct);
+        var amount = entry.ShiftId is null
+            ? Settlement.Meant(
+                entry.Amount,
+                (await CustomerReader.AccountAsync(scope.Db, scope.OrgId, entry.CustomerId, ct)).Account.Balance
+            )
+            : entry.Amount;
         await scope.Db.ExecuteAsync(
             $"""
             INSERT INTO credit_entry (id, org_id, customer_id, kind, amount, method, shift_id, actor_id, occurred_at)
-            VALUES ({entry.Id}, {scope.OrgId}, {payer.Id}, 'payment', {-entry.Amount}, {entry.Method}, {till?.ShiftId},
+            VALUES ({entry.Id}, {scope.OrgId}, {payer.Id}, 'payment', {-amount}, {entry.Method}, {entry.ShiftId},
               {scope.Context.ActorId}, {entry.At})
             """,
             ct
@@ -116,7 +150,7 @@ public sealed class AccountPayments(CommandRunner commands)
         await Journal.PostAsync(
             scope,
             new JournalEntry("credit", entry.Id, entry.At, null, "Payment on account"),
-            AccountPostings.Payment(entry.Method, entry.Amount),
+            AccountPostings.Payment(entry.Method, amount),
             ct
         );
         await AccountWakes.OneAsync(scope, payer.Id, ct);
@@ -125,9 +159,10 @@ public sealed class AccountPayments(CommandRunner commands)
             ["id"] = payer.Id.ToString(),
             ["entryId"] = entry.Id.ToString(),
             ["method"] = entry.Method,
-            ["amount"] = entry.Amount,
-            ["shiftId"] = till?.ShiftId.ToString(),
-            ["reference"] = till?.Reference,
+            ["amount"] = amount,
+            ["requestedAmount"] = entry.Amount,
+            ["shiftId"] = entry.ShiftId?.ToString(),
+            ["reference"] = entry.Reference,
         };
         return new Outcome<AcceptedAccountPayment>(
             new AcceptedAccountPayment(entry.Id, payer.Id, false),
@@ -136,20 +171,20 @@ public sealed class AccountPayments(CommandRunner commands)
     }
 
     /// <summary>One MoMo transfer is one payment, however often its id is typed in, and at whichever till.</summary>
-    private static async Task RefuseUsedAsync(CommandScope scope, AccountPayment? till, CancellationToken ct)
+    private static async Task RefuseUsedAsync(CommandScope scope, string? reference, CancellationToken ct)
     {
-        if (till is not { Method: TenderKinds.Momo, Reference: { } reference })
+        if (reference is null)
             return;
         var used = await scope.Db.FirstAsync(
             $"""
             SELECT EXISTS (SELECT 1 FROM audit_log WHERE org_id = {scope.OrgId} AND command = {Command}
-              AND lower(trim(payload->>'reference')) = lower({reference.Trim()}))
+              AND lower(trim(payload->>'reference')) = lower({reference}))
             """,
             r => r.GetBoolean(0),
             ct
         );
         if (used)
-            throw new RuleException("REFERENCE_USED", $"MoMo transaction {reference.Trim()} was already paid onto an account.");
+            throw new RuleException("REFERENCE_USED", $"MoMo transaction {reference} was already paid onto an account.");
     }
 
     /// <summary>

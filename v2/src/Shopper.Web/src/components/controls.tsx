@@ -1,5 +1,7 @@
 import { useId, useState, type ComponentProps, type ReactNode } from 'react'
 
+import { MONEY_PATTERN } from '../lib/format'
+
 const looks = {
   primary: 'bg-brand text-on-brand hover:opacity-90 active:opacity-80',
   plain: 'border border-line bg-surface text-ink hover:bg-sunk active:bg-sunk',
@@ -17,7 +19,7 @@ export function Button({ look = 'plain', busy, keys, className = '', children, d
       {...rest}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-medium whitespace-nowrap transition-[background-color,opacity] duration-100 disabled:cursor-not-allowed disabled:opacity-45 ${looks[look]} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-medium whitespace-nowrap transition-[background-color,opacity] duration-100 disabled:cursor-not-allowed disabled:bg-sunk disabled:text-quiet disabled:opacity-100 ${looks[look]} ${className}`}
     >
       {children}
       {keys && <Key>{keys}</Key>}
@@ -44,7 +46,8 @@ type FieldProps = ComponentProps<'input'> & {
 
 export function Field({ label, note, needs, big, className = '', id = label, onChange, ...rest }: FieldProps) {
   const [wrong, setWrong] = useState(false)
-  const problem = wrong ? needs : rest.problem
+  const decimal = rest.inputMode === 'decimal'
+  const problem = wrong ? (decimal ? 'Enter 12.50 or 1,250.00.' : needs) : rest.problem
   delete rest.problem
   // What a big field shows before anyone types is what it will send, so it looks like a value.
   const size = big
@@ -56,6 +59,7 @@ export function Field({ label, note, needs, big, className = '', id = label, onC
         {label}
       </label>
       <input
+        {...(decimal && { pattern: MONEY_PATTERN.source, onFocus: (event) => event.currentTarget.select() })}
         {...rest}
         id={id}
         onChange={(event) => {
@@ -63,7 +67,7 @@ export function Field({ label, note, needs, big, className = '', id = label, onC
           onChange?.(event)
         }}
         onInvalid={(event) => {
-          if (!needs) return
+          if (!needs && !decimal) return
           event.preventDefault()
           setWrong(true)
           if (event.currentTarget.form?.querySelector('input:invalid') === event.currentTarget)

@@ -8,6 +8,7 @@ namespace Shopper.Domain.Refunds;
 /// <param name="Refunded">Quantity already returned, by sold line.</param>
 /// <param name="CashRefunded">Paid back in cash before rounding. The next cash payout rounds on top of it.</param>
 /// <param name="FinalSale">Whether each product is sold as final.</param>
+/// <param name="MomoRefunded">Paid back by MoMo, by any register.</param>
 public sealed record SoldSale(
     SaleSnapshot Sale,
     DateTimeOffset OccurredAt,
@@ -16,10 +17,30 @@ public sealed record SoldSale(
     long CashRefunded,
     long AccountCredited,
     int PointsReturned,
-    IReadOnlyDictionary<Guid, bool> FinalSale
+    IReadOnlyDictionary<Guid, bool> FinalSale,
+    long MomoRefunded = 0
 )
 {
+    /// <summary>What the wallets that paid can still get back.</summary>
+    [JsonIgnore]
+    public long MomoLeft =>
+        Math.Max(
+            0,
+            Money.Subtract(Money.Sum(Sale.Tenders.Where(t => t.Kind == TenderKinds.Momo).Select(t => t.Amount)), MomoRefunded)
+        );
+
     public long Left(SaleLine line) => line.Tax.QuantityThousandths - Refunded.GetValueOrDefault(line.Id);
+
+    /// <summary>New returns follow the selling unit. A legacy part return can still be finished exactly.</summary>
+    public void RequireWholeItems(IReadOnlyList<ReturnedLine> taking)
+    {
+        foreach (var item in taking.Where(item => item.QuantityThousandths % Quantity.One != 0))
+        {
+            var line = Sale.Lines.FirstOrDefault(l => l.Id == item.LineId);
+            if (line is { BaseUnit: "each" } && item.QuantityThousandths != Left(line))
+                throw new RuleException("QUANTITY_INVALID", "This is sold whole. Return 1, 2, 3…");
+        }
+    }
 
     public bool Returnable(SaleLine line) => Left(line) > 0 && !FinalSale.GetValueOrDefault(line.ProductId);
 
@@ -92,6 +113,13 @@ public static class RefundBuilder
         var share = RefundShares.Allocate(totals.Gross, sold.State);
         var gross = Money.Subtract(Money.Subtract(totals.Gross, share.Account), share.PointsValue);
         var (total, cashRounding) = RefundShares.Payout(tender.Kind, sold.CashRefunded, gross, rounding);
+        if (tender.Kind == TenderKinds.Momo && total > sold.MomoLeft)
+            throw new RuleException(
+                "REFUND_EXCEEDS_TENDER",
+                sold.MomoLeft == 0
+                    ? "Nothing is left to give back by MoMo. Refund this another way."
+                    : $"Up to {Money.ToDecimal(sold.MomoLeft)} can go back by MoMo. Return less, or refund it another way."
+            );
         return new RefundEvent(
             RefundEvent.Version,
             RefundEvent.Recorded,

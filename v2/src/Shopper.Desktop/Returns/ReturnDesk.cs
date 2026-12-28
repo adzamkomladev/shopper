@@ -14,9 +14,8 @@ namespace Shopper.Desktop.Returns;
 /// <param name="Here">Made on this till, so it can be returned offline. Any other sale needs the server.</param>
 /// <param name="Seen">How many refunds this till had made of it, so one made since is noticed.</param>
 /// <param name="NeedsManager">The shop's rules want a manager's PIN for it.</param>
-/// <param name="MomoLeft">What its MoMo payments still hold, as far as this till knows.</param>
 /// <param name="Unanswered">A return of it that the server may have taken. It is finished before another is made.</param>
-public sealed record FoundSale(SoldSale Sold, bool Here, int Seen, bool NeedsManager, long MomoLeft, RefundSnapshot? Unanswered);
+public sealed record FoundSale(SoldSale Sold, bool Here, int Seen, bool NeedsManager, RefundSnapshot? Unanswered);
 
 /// <param name="Id">Chosen by the screen, so pressing twice returns once.</param>
 /// <param name="CardReference">From the card machine's refund slip.</param>
@@ -131,19 +130,13 @@ public sealed partial class ReturnDesk(
     }
 
     private Task<FoundSale> JudgeAsync(SoldSale sold, bool here, int seen) =>
-        store.ReadAsync(db =>
-        {
-            var back = PastSales.RefundsOf(db, register, sold.Sale.Id).Where(r => r.Tender.Kind == TenderKinds.Momo);
-            var paid = Money.Sum(sold.Sale.Tenders.Where(t => t.Kind == TenderKinds.Momo).Select(t => t.Amount));
-            return new FoundSale(
-                sold,
-                here,
-                seen,
-                RegisterSettings.Read(db, register).Returns.NeedsManager(sold, clock.Read().Server),
-                Money.Subtract(paid, Money.Sum(back.Select(r => r.Total))),
-                Attempt(db, sold.Sale.Id)?.Refund
-            );
-        });
+        store.ReadAsync(db => new FoundSale(
+            sold,
+            here,
+            seen,
+            RegisterSettings.Read(db, register).Returns.NeedsManager(sold, clock.Read().Server),
+            Attempt(db, sold.Sale.Id)?.Event.Refund
+        ));
 
     private RefundEvent Build(
         Cashier cashier,
@@ -178,12 +171,7 @@ public sealed partial class ReturnDesk(
             (long)(device - at).TotalMilliseconds,
             number
         );
-        var made = RefundBuilder.Build(sold, order.Lines, new(order.Method, reference), order.Reason, approver, stamp, rounding);
-        return order.Method != TenderKinds.Momo || made.Refund.Total <= found.MomoLeft
-            ? made
-            : throw new RuleException(
-                "REFUND_EXCEEDS_TENDER",
-                $"MoMo paid {Money.Format(Math.Max(0, found.MomoLeft))} of what is left. Refund this another way."
-            );
+        sold.RequireWholeItems(order.Lines);
+        return RefundBuilder.Build(sold, order.Lines, new(order.Method, reference), order.Reason, approver, stamp, rounding);
     }
 }

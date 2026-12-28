@@ -78,6 +78,9 @@ public sealed class TillMomoTests
         var free = Assert.Single(await till.Counter.FreeMomoAsync(efua));
         Assert.Equal((200_000, "confirmed"), (free.Amount, free.Status));
         basket = await till.Counter.ScanAsync(efua, Milo);
+        var restricted = new Cashier(efua.Session with { Permissions = [Shopper.Domain.Access.Permissions.Sell] });
+        Assert.Empty(await till.Counter.FreeMomoAsync(restricted));
+        Assert.Equal("FORBIDDEN", await RefusedAsync(() => till.Counter.UseMomoAsync(restricted, basket, free.Reference)));
         basket = await till.Counter.UseMomoAsync(efua, basket, free.Reference);
         Assert.Equal(489_000, basket.Due(TenderKinds.Cash).Balance);
         Assert.Empty(await till.Counter.FreeMomoAsync(efua));
@@ -85,6 +88,33 @@ public sealed class TillMomoTests
         await till.Till.SyncOnceAsync();
         Assert.Equal((0, 0), (till.Till.Status.Pending, till.Till.Status.Blocked));
         Assert.Equal("0", await database.OneAsync("SELECT sum(amount) FROM journal_line"));
+    }
+
+    /// <summary>The basket they paid for was emptied, and the till was off until long after.</summary>
+    [Fact]
+    public async Task Money_for_an_emptied_basket_is_found_days_later()
+    {
+        using var paystack = new FakePaystack();
+        paystack.Say("/charge", "pay_offline");
+        await using var database = await Database.EmptyAsync();
+        var (shop, _) = await DemoRegister.CreateAsync(database);
+        await using var box = await Box.StartAsync(database, paystack.Address);
+        await using var till = await TestTill.EnrolAsync(box, database, shop);
+        var efua = await till.ReadyAsync();
+        var reference = (await AskAsync(till, efua, 200_000)).Payments.Single().Tender.Reference!;
+        await till.Till.Store.WriteAsync(db =>
+            TestTill.Rows(
+                db,
+                """
+                UPDATE payment_intent SET status = 'expired', created_at = '2026-01-01T00:00:00.000Z';
+                UPDATE sale_draft_tender SET status = 'expired';
+                """
+            )
+        );
+        await till.Counter.EmptyAsync(efua);
+        await SucceedAsync(box, reference, 2_000);
+        await till.Till.SyncOnceAsync();
+        Assert.Equal(reference, Assert.Single(await till.Counter.FreeMomoAsync(efua)).Reference);
     }
 
     [Fact]
@@ -153,7 +183,7 @@ public sealed class TillMomoTests
     /// <summary>Paystack's signed word that the payer approved.</summary>
     private static async Task SucceedAsync(Box box, string reference, long pesewas)
     {
-        var data = $$"""{"reference":"{{reference}}","status":"success","amount":{{pesewas}}}""";
+        var data = $$"""{"reference":"{{reference}}","status":"success","amount":{{pesewas}},"currency":"GHS"}""";
         var sent = FakePaystack.Event("charge.success", data);
         using var message = new HttpRequestMessage(HttpMethod.Post, "/api/webhooks/paystack")
         {

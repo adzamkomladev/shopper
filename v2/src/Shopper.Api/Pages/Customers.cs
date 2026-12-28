@@ -65,7 +65,7 @@ public sealed record CustomerForm(Guid Id, string? Name, string? Phone, string? 
 
 public sealed record LimitForm(string? Limit, bool SawIdentity);
 
-public sealed record AccountPaymentForm(Guid Id, string? Amount, string? Method);
+public sealed record AccountPaymentForm(Guid Id, string? Amount, string? Method, string? Reference);
 
 public sealed record LoyaltyForm(bool Enabled, string? Earn, string? PointValue, int ExpiryDays);
 
@@ -143,7 +143,15 @@ internal static class CustomerRoutes
         CancellationToken ct
     )
     {
-        await payments.RecordAsync(WebUser.Of(http).Context(), form.Id, id, form.Method ?? "", Amount(form.Amount), ct);
+        await payments.RecordAsync(
+            WebUser.Of(http).Context(),
+            form.Id,
+            id,
+            form.Method ?? "",
+            Amount(form.Amount),
+            form.Reference,
+            ct
+        );
         return Open(id);
     }
 

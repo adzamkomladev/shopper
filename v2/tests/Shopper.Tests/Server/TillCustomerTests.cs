@@ -79,6 +79,18 @@ public sealed class TillCustomerTests : IAsyncLifetime
         Assert.Equal("Adwoa Last", later.Customer.Name);
     }
 
+    /// <summary>The newest edit found its value there already. It still wins over an older one that comes in after it.</summary>
+    [Fact]
+    public async Task The_newest_edit_wins_also_when_it_changed_nothing()
+    {
+        var now = DateTimeOffset.UtcNow;
+        await SendAsync(New(), CustomerEvent.Created);
+        await SendAsync(Edit(1, now.AddMinutes(-50), ("name", "Adwoa B")), CustomerEvent.Updated);
+        await SendAsync(Edit(1, now.AddMinutes(-10), ("name", "Adwoa B")), CustomerEvent.Updated);
+        var last = await SendAsync(Edit(1, now.AddMinutes(-30), ("name", "Adwoa C")), CustomerEvent.Updated);
+        Assert.Equal("Adwoa B", last.Customer.Name);
+    }
+
     /// <summary>The log keeps the last four digits alone, so both numbers read the same there.</summary>
     [Fact]
     public async Task A_newer_phone_number_is_kept_even_when_its_last_digits_are_the_same()

@@ -11,10 +11,13 @@ export const cedis = (value: number) => `GH₵ ${amount(value)}`
 /** Fills a money field: "45.50", with no grouping to trip over while editing. */
 export const typed = (value: number) => (Math.round(value / PESEWA) / 100).toFixed(2)
 
+export const MONEY_PATTERN = /([0-9]{1,9}|[0-9]{1,3}(?:,[0-9]{3}){1,2})(?:\.([0-9]{0,2}))?/
+const money = new RegExp(`^${MONEY_PATTERN.source}$`)
+
 /** Reads "45.5" as 455000 from its digits, so no float touches it. Null when it is not an amount yet. */
 export function parse(text: string): number | null {
-  const match = /^(\d{1,9})(?:\.(\d{0,2}))?$/.exec(text.trim().replaceAll(',', ''))
-  return match ? Number(match[1]) * CEDI + Number((match[2] ?? '').padEnd(2, '0')) * PESEWA : null
+  const match = money.exec(text.trim())
+  return match ? Number(match[1]?.replaceAll(',', '')) * CEDI + Number((match[2] ?? '').padEnd(2, '0')) * PESEWA : null
 }
 
 export const quantity = (thousandths: number) => String(thousandths / 1000)

@@ -55,7 +55,7 @@ public sealed partial class SettingsPage(Till till, Cashier cashier, Action<stri
         {
             if (_saved is null)
                 return;
-            using (Column().Grow().MinHeight(0).ScrollY().Pad(24))
+            using (Column().Grow().MinHeight(0).ScrollY().PadX(24).PadY(10))
             using (Row().FillWidth().MaxWidth(1100).Gap(20).ItemsStart())
             {
                 using (Column().Share())
@@ -91,8 +91,8 @@ public sealed partial class SettingsPage(Till till, Cashier cashier, Action<stri
     {
         var card = Column(role: Role.Group, label: title)
             .FillWidth()
-            .Pad(20)
-            .Gap(16)
+            .Pad(16)
+            .Gap(12)
             .Fill(Colors.Surface)
             .Border(1, Colors.Border)
             .Radius(8);
@@ -109,7 +109,14 @@ public sealed partial class SettingsPage(Till till, Cashier cashier, Action<stri
     private void Returning()
     {
         Switch("A manager approves every return", _pinForReturns, AskManagerCommand).MinHeight(44).ItemsCenter();
-        using (Field("Days without manager approval", At("SETTINGS_DAYS"), "After that a manager types their PIN", id: "days"))
+        using (
+            Field(
+                "Days without manager approval",
+                At("SETTINGS_DAYS"),
+                _pinForReturns ? null : "After that a manager types their PIN",
+                id: "days"
+            )
+        )
             Entry(_days, "days", "30").Disabled(_pinForReturns).OnKey(Keys.Enter, SaveCommand);
     }
 

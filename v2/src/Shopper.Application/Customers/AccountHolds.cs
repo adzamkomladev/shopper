@@ -32,8 +32,11 @@ public sealed class AccountHolds(CommandRunner commands)
                         && (body.Kind == TenderKinds.Credit ? saved.Amount == body.Amount : saved.Points == body.Points);
                     if (!same)
                         throw new RuleException("CONFLICT", "This hold was already used for something else.");
-                    await RenewAsync(scope, saved, ct);
-                    return new Outcome<HoldReply>(new HoldReply(request.RequestId, saved.View, true), null);
+                    var renewed = await RenewAsync(scope, saved, ct);
+                    return new Outcome<HoldReply>(
+                        new HoldReply(request.RequestId, saved.View, true),
+                        renewed ? Audit(saved.View) : null
+                    );
                 }
                 var hold = await TakeAsync(scope, body.Id, body.CustomerId, body.Kind, body.Amount, body.Points, ct);
                 return new Outcome<HoldReply>(new HoldReply(request.RequestId, hold.View), Audit(hold.View));
@@ -71,15 +74,17 @@ public sealed class AccountHolds(CommandRunner commands)
         );
 
     /// <summary>Checks a lapsed hold against the account as it stands, and sets it aside for another hour.</summary>
-    internal static async Task RenewAsync(CommandScope scope, Hold hold, CancellationToken ct)
+    /// <returns>Whether it had lapsed.</returns>
+    internal static async Task<bool> RenewAsync(CommandScope scope, Hold hold, CancellationToken ct)
     {
         if (hold is not { Status: Held, Lapsed: true })
-            return;
+            return false;
         await HoldChecks.RequireRoomAsync(scope, hold.CustomerId, hold.Kind, hold.Amount, hold.Points, ct);
         await scope.Db.ExecuteAsync(
             $"UPDATE account_hold SET created_at = now(), updated_at = now() WHERE org_id = {scope.OrgId} AND id = {hold.Id}",
             ct
         );
+        return true;
     }
 
     /// <summary>Lets go of what one payment set aside, unless a sale already spent it.</summary>

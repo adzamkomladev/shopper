@@ -39,7 +39,8 @@ public static class RefundLookup
             $"""
             SELECT s.payload::text, s.occurred_at, s.receipt::text,
               coalesce(sum(r.total - r.cash_rounding) FILTER (WHERE r.tender_kind = 'cash'), 0)::bigint,
-              coalesce(sum(r.account_credit), 0)::bigint, coalesce(sum(r.points_returned), 0)::int
+              coalesce(sum(r.account_credit), 0)::bigint, coalesce(sum(r.points_returned), 0)::int,
+              coalesce(sum(r.total) FILTER (WHERE r.tender_kind = 'momo'), 0)::bigint
             FROM sale s LEFT JOIN refund r ON r.org_id = s.org_id AND r.original_sale_id = s.id
             WHERE s.org_id = {orgId} AND s.id = {saleId} AND s.store_id = {storeId} GROUP BY s.org_id, s.id
             """,
@@ -51,6 +52,7 @@ public static class RefundLookup
                 Cash = r.GetInt64(3),
                 Account = r.GetInt64(4),
                 Points = r.GetInt32(5),
+                Momo = r.GetInt64(6),
             },
             ct
         );
@@ -70,7 +72,8 @@ public static class RefundLookup
             found.Cash,
             found.Account,
             found.Points,
-            flags.ToDictionary(f => f.Id, f => f.Final)
+            flags.ToDictionary(f => f.Id, f => f.Final),
+            found.Momo
         );
     }
 

@@ -7,6 +7,16 @@ namespace Shopper.Tests.Server;
 /// <summary>Taking goods back at a browser register, and when a manager has to be there.</summary>
 public sealed class BrowserRefundTests
 {
+    [Fact]
+    public async Task The_cashier_cannot_return_half_a_tin()
+    {
+        await using var database = await Database.EmptyAsync();
+        var counter = await WebCounter.OpenAsync(database);
+        var order = await SellAsync(database, counter, 500);
+        await WebCounter.RefusedAsync("QUANTITY_INVALID", () => counter.Refunds.RefundAsync(counter.Cashier, order, default));
+        Assert.Equal("0", await database.OneAsync("SELECT count(*) FROM refund"));
+    }
+
     private const string Kept = "SELECT concat_ws('|', count(*), sum(total)) FROM refund";
 
     [Fact]

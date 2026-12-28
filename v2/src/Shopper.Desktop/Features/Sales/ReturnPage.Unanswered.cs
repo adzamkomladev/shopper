@@ -11,9 +11,13 @@ public sealed partial class ReturnPage
     {
         using (Column().Grow().MinHeight(0).ScrollY().Pad(20).Gap(14))
         {
-            Text("Not finished").Heading().Bold();
-            Text("This return was sent to the shop’s server, and no answer came. Pay nothing back until it does.").Wrap();
-            Amount(waiting.Total, 38, "To give back");
+            Text("Do not pay yet").FontSize(26).Bold();
+            Text("This return was sent to the shop’s server, and no answer came. It may or may not have gone through.").Wrap();
+            using (Column().Gap(0))
+            {
+                Text($"Waiting to give back by {Look.PaidBy(waiting.Tender.Kind)}").Muted();
+                Amount(waiting.Total, 28, "Waiting to give back");
+            }
             foreach (var line in waiting.Lines)
                 Text($"{Amount(line.Tax.QuantityThousandths, line.BaseUnit)} × {line.Name}").Id(line.Id).Wrap();
             Text(waiting.Reason).Small().Muted().Wrap();

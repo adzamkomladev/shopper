@@ -11,27 +11,33 @@ import { Total } from './total'
 const REASONS = ['Damaged', 'Expired', 'Wrong item', 'Changed their mind']
 const NAMES: Record<string, string> = { cash: 'Cash', card: 'Card', momo: 'MoMo' }
 
-type Props = Pick<RefundsPage, 'quote' | 'managers'> & {
+type Props = Pick<RefundsPage, 'managers'> & {
+  quote: RefundsPage['quote']
   sale: RefundableSale
   taking: Taking
   method: string
+  invalid: boolean
+  retry: (() => void) | undefined
   onMethod: (method: string) => void
 }
 
 /** What goes back to the customer, why, and who allowed it. The id is made once, so pressing twice refunds once. */
-export function RefundForm({ sale, quote, managers, taking, method, onMethod }: Props) {
+export function RefundForm({ sale, quote, managers, taking, method, onMethod, retry, invalid }: Props) {
   const [id] = useState(uuidv7)
-  const form = useForm({ reason: '', cardReference: '', managerId: managers[0]?.id ?? '', pin: '' })
+  const form = useForm({ reason: '', managerId: managers[0]?.id ?? '' })
   const { data, setData } = form
-  const problem = (form.errors as Record<string, string>)['form']
+  const { form: problem, code } = form.errors as Record<string, string>
   const chosen = asked(taking)
   const fresh = chosen ? quote : undefined
   // Someone who may approve refunds is sent no managers: they are the manager.
   const ask = sale.needsManager && managers.length > 0
+  const onPin = ask && code === 'APPROVAL_REFUSED'
   const methods = ['cash', ...(sale.paidBy.includes('momo') ? ['momo'] : []), 'card']
 
-  const save = (event: FormEvent) => {
+  const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (!fresh || fresh.problem || form.processing) return
+    const fields = new FormData(event.currentTarget)
     form.transform((typed) => ({
       ...typed,
       id,
@@ -39,9 +45,21 @@ export function RefundForm({ sale, quote, managers, taking, method, onMethod }: 
       take: chosen,
       method,
       managerId: ask ? typed.managerId : null,
-      pin: ask ? typed.pin : null,
+      pin: fields.get('pin'),
+      cardReference: fields.get('reference'),
     }))
-    form.post(routes.refunds.make.url(), { preserveState: 'errors', preserveScroll: true })
+    form.post(routes.refunds.make.url(), {
+      preserveState: 'errors',
+      preserveScroll: true,
+      onError: (errors) => {
+        if ((errors as Record<string, string>)['code'] !== 'APPROVAL_REFUSED') return
+        const pin = document.querySelector<HTMLInputElement>('#pin')
+        if (pin) {
+          pin.value = ''
+          pin.focus()
+        }
+      },
+    })
   }
   return (
     <form
@@ -54,9 +72,16 @@ export function RefundForm({ sale, quote, managers, taking, method, onMethod }: 
           To give back
           {!!fresh?.rounding && ', rounded for cash'}
         </p>
-        <p aria-live="polite">
-          <Total value={fresh?.total ?? 0} />
-        </p>
+        {invalid ? (
+          <p className="text-danger">Check the return quantities.</p>
+        ) : retry ? (
+          <div role="alert">
+            <p>Couldn’t calculate the refund. Check the connection.</p>
+            <Button onClick={retry}>Retry calculation</Button>
+          </div>
+        ) : (
+          <p aria-live="polite">{chosen && !fresh ? 'Calculating refund…' : <Total value={fresh?.total ?? 0} />}</p>
+        )}
         {!!fresh?.account && <p className="num text-sm">{amount(fresh.account)} comes off what they owe</p>}
         {!!fresh?.points && (
           <p className="num text-sm">
@@ -82,9 +107,10 @@ export function RefundForm({ sale, quote, managers, taking, method, onMethod }: 
           autoComplete="off"
           required
           maxLength={100}
-          needs="Refund it on the card machine, then type the reference it prints."
-          value={data.cardReference}
-          onChange={(event) => setData('cardReference', event.target.value)}
+          needs="Enter the card machine reference for this exact refund."
+          note="If the machine already refunded this amount, reuse its slip."
+          key={invalid ? 'invalid' : chosen}
+          name="reference"
         />
       )}
       <div>
@@ -132,13 +158,14 @@ export function RefundForm({ sale, quote, managers, taking, method, onMethod }: 
             autoComplete="off"
             required
             needs="The manager types their own PIN."
-            value={data.pin}
-            onChange={(event) => setData('pin', event.target.value)}
+            problem={onPin ? problem : undefined}
+            key={`${chosen}-${method}-${data.managerId}-${invalid}`}
+            name="pin"
           />
         </fieldset>
       )}
       <div className="mt-auto grid gap-3">
-        {problem && (
+        {problem && !onPin && (
           <p role="alert" className="text-danger">
             {problem}
           </p>
@@ -150,7 +177,19 @@ export function RefundForm({ sale, quote, managers, taking, method, onMethod }: 
           disabled={!chosen || !fresh || !!fresh.problem}
           className="h-16 text-lg"
         >
-          {form.processing ? 'Saving…' : !chosen ? 'Choose what is coming back' : `Refund ${amount(fresh?.total ?? 0)}`}
+          {form.processing
+            ? 'Saving…'
+            : invalid
+              ? 'Check quantities'
+              : !chosen
+                ? 'Choose what is coming back'
+                : !fresh
+                  ? retry
+                    ? 'Calculation failed'
+                    : 'Calculating refund…'
+                  : fresh.problem
+                    ? 'Check the refund'
+                    : `Refund ${amount(fresh.total)} · ${NAMES[method]}`}
         </Button>
       </div>
     </form>

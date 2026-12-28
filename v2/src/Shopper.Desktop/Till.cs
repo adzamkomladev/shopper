@@ -33,7 +33,7 @@ public sealed class Till : IAsyncDisposable
         Shifts = new Shifts(register, store, commands, clock);
         Counter = new Counter(register, Client, store, commands, catalogue, Shifts, clock, Version);
         Customers = new LocalCustomers(register, store, commands, clock);
-        Accounts = new AccountDesk(register, store, commands, Shifts, Counter, clock);
+        Accounts = new AccountDesk(register, commands, Shifts, Client, clock);
         SignIn = new CashierSignIn(register, Client, store, commands, clock);
         Approvals = new Approvals(register, store, commands, clock);
         Returns = new ReturnDesk(register, Client, store, commands, catalogue, Shifts, Approvals, clock, Version);

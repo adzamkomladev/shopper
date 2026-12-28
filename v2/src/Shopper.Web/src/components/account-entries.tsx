@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react'
-import { amount, when } from '../lib/format'
+import { cedis, when } from '../lib/format'
 import { routes } from '../../types/routes'
 import type { AccountEntry } from '../../types/inertia'
 
@@ -11,7 +11,6 @@ const WHAT: Record<string, string> = {
   transfer: 'Moved',
   earn: 'Points earned',
   redeem: 'Points spent',
-  reverse: 'Points returned',
   expire: 'Points expired',
 }
 const BY: Record<string, string> = { cash: 'in cash', card: 'by card', momo: 'by MoMo' }
@@ -24,10 +23,15 @@ export function AccountEntries({ entries }: { entries: AccountEntry[] }) {
       {entries.length === 0 && <p className="text-quiet">Sales on account, payments and points will be listed here.</p>}
       <ol className="divide-y divide-line">
         {entries.map((entry) => (
-          <li key={entry.id} className="flex gap-4 py-2.5">
-            <div className="min-w-0 flex-1">
-              <p className="truncate">
-                {WHAT[entry.what] ?? entry.what} {entry.detail && !entry.saleId && (BY[entry.detail] ?? entry.detail)}
+          <li key={entry.id} className="relative flex min-h-11 flex-wrap gap-x-3 py-2.5">
+            <div className="min-w-48 flex-1">
+              <p className="text-balance">
+                {entry.what === 'reverse'
+                  ? (entry.points ?? 0) > 0
+                    ? 'Points restored'
+                    : 'Earned points removed'
+                  : (WHAT[entry.what] ?? entry.what)}{' '}
+                {entry.detail && !entry.saleId && (BY[entry.detail] ?? entry.detail)}
               </p>
               <p className="text-sm text-quiet first-letter:uppercase">
                 {when(entry.at)}
@@ -37,7 +41,7 @@ export function AccountEntries({ entries }: { entries: AccountEntry[] }) {
                     {', '}
                     <Link
                       href={routes.sales.show.url(entry.saleId)}
-                      className="num whitespace-nowrap text-brand underline underline-offset-2"
+                      className="num whitespace-nowrap text-brand underline underline-offset-2 after:absolute after:inset-0"
                     >
                       {entry.detail ?? 'the sale'}
                     </Link>
@@ -45,10 +49,10 @@ export function AccountEntries({ entries }: { entries: AccountEntry[] }) {
                 )}
               </p>
             </div>
-            <span className="num shrink-0 font-medium">
+            <span className="num ml-auto shrink-0 text-right font-medium">
               {entry.amount === null
                 ? `${signed(entry.points ?? 0, (n) => n.toLocaleString('en-GH'))} points`
-                : signed(entry.amount, amount)}
+                : signed(entry.amount, cedis)}
             </span>
           </li>
         ))}

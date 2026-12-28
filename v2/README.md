@@ -47,6 +47,14 @@ docker compose -f compose.test.yaml up -d --wait && dotnet run -c Release --proj
 
 `SHOPPER_BOX` and `SHOPPER_TILL` name published files to test in place of this checkout's builds.
 
+For the Chromium checkout tests, start the box on port 5180 with a disposable demo database. The tests create registers,
+record sales and refunds, and add an account payment. With the parent workspace's Playwright and Chromium installed,
+run this from `v2/`.
+
+```bash
+../node_modules/.bin/playwright test -c tests/browser --workers=1
+```
+
 ## Install a box
 
 ```bash
@@ -60,5 +68,11 @@ docker compose up -d --build
 ```
 
 Caddy signs the shop's certificate itself. Browsers must be told to trust `https://<box>/ca.crt`; a till does it during set-up.
+Mobile money needs `SHOPPER_PAYSTACK_KEY` in `.env`. The box asks Paystack for each result itself, so it works behind a shop's
+router. Where the internet can reach the box, set the webhook to `https://<box>/api/webhooks/paystack` and its secret in
+`SHOPPER_PAYSTACK_WEBHOOK_SECRET`: results then arrive at once.
+
+A till prints once **Settings** names its printer: by network address, Windows printer name or serial port.
+
 Back up three volumes: `postgres` (the record), `caddy` (lose it and every till is set up again) and `keys` (lose it and
 everyone signs in again).

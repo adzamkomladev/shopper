@@ -32,6 +32,10 @@ public sealed class TillReturnTests
         Assert.True(found is { Here: true, NeedsManager: false });
         var milo = found.Sold.Sale.Lines.Single(l => l.Tax.QuantityThousandths == 2_000);
         var order = new ReturnOrder(Guid.CreateVersion7(), [new(milo.Id, 1_000)], TenderKinds.Cash, "Tin was dented");
+        Assert.Equal(
+            "QUANTITY_INVALID",
+            await RefusedAsync(() => till.Till.Returns.PreviewAsync(efua, found, [new(milo.Id, 500)], order.Method))
+        );
         var worth = await till.Till.Returns.PreviewAsync(efua, found, order.Lines, order.Method);
         var note = await till.Till.Returns.RefundAsync(efua, found, order);
         Assert.Equal((worth.Total, "refund", receipt.Header.ReceiptNumber), (note.Total, note.Kind, note.RefundOf));

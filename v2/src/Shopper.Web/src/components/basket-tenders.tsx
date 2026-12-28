@@ -9,7 +9,7 @@ import { Button, Field } from './controls'
 type Props = { id: string; basket: BasketView; onRemove: (id: string) => void }
 
 /** How the total comes down to what is left, one payment at a time. Each payment can be taken off until a customer's MoMo has gone through. */
-export function BasketTenders({ id, basket: { tenders, total, rounding }, onRemove }: Props) {
+export function BasketTenders({ id, basket: { tenders, total, rounding, overpaid }, onRemove }: Props) {
   if (tenders.length === 0) return null
   return (
     <ul aria-label="Paid so far" className="grid gap-1 border-y border-line py-2">
@@ -27,7 +27,7 @@ export function BasketTenders({ id, basket: { tenders, total, rounding }, onRemo
             <span className={`num font-semibold ${dead(tender) ? 'text-quiet line-through' : ''}`}>
               {dead(tender) ? amount(tender.amount) : signed(-tender.amount)}
             </span>
-            {tender.status === 'confirmed' || waits(tender) ? (
+            {(tender.status === 'confirmed' && !overpaid) || waits(tender) ? (
               <span />
             ) : (
               <button
@@ -41,11 +41,16 @@ export function BasketTenders({ id, basket: { tenders, total, rounding }, onRemo
             )}
           </div>
           {waits(tender) && (
-            <Button look="quiet" className="-ml-4" onClick={() => onRemove(tender.id)}>
-              Remove from this sale
-            </Button>
+            <>
+              <p className="text-sm text-quiet">
+                They can still approve after removal. Look under Unused MoMo if it arrives.
+              </p>
+              <Button look="quiet" className="-ml-4" onClick={() => onRemove(tender.id)}>
+                Remove from this sale
+              </Button>
+            </>
           )}
-          {tender.status === 'otp' && <Code id={id} tender={tender} />}
+          {!overpaid && tender.status === 'otp' && <Code id={id} tender={tender} />}
         </li>
       ))}
     </ul>

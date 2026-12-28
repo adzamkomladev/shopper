@@ -13,7 +13,8 @@ public sealed record ProviderEvent(
     long? Amount,
     string? Message = null,
     string? RefundId = null,
-    string? RefundReference = null
+    string? RefundReference = null,
+    string? Currency = null
 )
 {
     public bool Refund => Kind.StartsWith("refund.", StringComparison.Ordinal);
@@ -51,7 +52,8 @@ public static class PaystackWebhook
             data?.Pesewas is { } pesewas and > 0 and < Money.Max / Money.Pesewa ? pesewas * Money.Pesewa : null,
             data?.GatewayResponse,
             data?.IdText,
-            data?.RefundReference
+            data?.RefundReference,
+            data?.Currency
         );
     }
 

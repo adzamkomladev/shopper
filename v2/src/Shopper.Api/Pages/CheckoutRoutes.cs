@@ -68,8 +68,8 @@ internal static class CheckoutRoutes
         var code = form.Code?.Trim() is { Length: > 0 and <= 128 } typed
             ? typed
             : throw new RuleException("MALFORMED", "Scan or type a product.");
-        await checkout.AddAsync(await registers.CashierAsync(http, WebUser.Of(http), ct), code, ct);
-        return Back("/checkout");
+        var touched = await checkout.AddAsync(await registers.CashierAsync(http, WebUser.Of(http), ct), code, ct);
+        return Back("/checkout").WithFlash("touched", touched.ToString());
     }
 
     private static async Task<IResult> QuantityAsync(
@@ -123,7 +123,10 @@ internal static class CheckoutRoutes
         var payments = string.IsNullOrEmpty(form.Method) ? [] : (Payment[])[PaymentOf(form, form.Method)];
         var cashier = await registers.CashierAsync(http, WebUser.Of(http), ct);
         var saleId = await charge.ChargeAsync(cashier, form.BasketId, form.Revision, payments, ct);
-        return saleId is null ? Back("/checkout") : Results.Redirect($"/sales/{saleId}?new=true");
+        if (saleId is null)
+            return Back("/checkout");
+        http.Inertia().Flash("saved", $"/sales/{saleId}");
+        return Results.Redirect($"/sales/{saleId}");
     }
 
     private static async Task<IResult> UndoAsync(

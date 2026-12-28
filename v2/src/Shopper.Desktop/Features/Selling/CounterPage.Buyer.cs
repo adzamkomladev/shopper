@@ -31,7 +31,7 @@ public sealed partial class CounterPage
             using (Column().Grow().MinWidth(0))
             {
                 Text(customer.Name).Bold().Ellipsis();
-                Text(Standing()).Small().Muted().Ellipsis();
+                Text(customer.Mark is { } mark ? Format($"{mark}. {Standing()}") : Standing()).Small().Muted().Ellipsis();
             }
             Button("Account payment", AccountCommand).MinHeight(44).Tooltip("Alt+A").Focusable(false);
             if (cashier.May(Permissions.WriteCustomers))

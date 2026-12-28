@@ -32,23 +32,37 @@ public sealed class RefundMoneyTests : RefundShop
         Assert.Equal((12_500, 0), (sold.CashRefunded, sold.Left(sale.Lines[0])));
     }
 
-    /// <summary>A third each time is 3.996, 3.996 and 4.008. Rounded alone they would come to a pesewa more than was paid.</summary>
+    /// <summary>The box lost this refund to an older backup. The wallet was paid before that, so nobody pays it again.</summary>
     [Fact]
-    public async Task A_wallet_gets_back_exactly_what_it_paid_however_the_goods_return()
+    public async Task A_refund_sent_again_after_a_restore_is_left_for_a_person_to_check()
     {
         var sale = Accounts.Sales.Single(s => s.Sale.Tenders.Any(t => t.Kind == TenderKinds.Momo)).Sale;
-        foreach (var quantity in (int[])[333, 333, 334])
-            await AcceptAsync(
-                Build(await SoldAsync(sale.Id), sale.Lines[0].Id, quantity, new RefundTender(TenderKinds.Momo, "0241234567"))
-            );
-        Assert.Equal("120000", await Database.OneAsync("SELECT sum(amount) FROM payment_refund"));
+        var refund = Build(await SoldAsync(sale.Id), sale.Lines[0].Id, 500, new RefundTender(TenderKinds.Momo, "0241234567"));
+        var staged = Shop.Outbox.Jobs.Count;
+        await new Application.Refunds.RefundAcceptance(Shop.Commands).AcceptAsync(
+            Accounts.Register,
+            refund,
+            Accounts.Proof,
+            default,
+            restored: true
+        );
+        Assert.Equal("manual", await Database.OneAsync("SELECT status FROM payment_refund"));
+        Assert.DoesNotContain(Shop.Outbox.Jobs.Skip(staged), j => j is Persistence.Commands.MomoRefundMoved);
     }
 
     [Fact]
     public async Task Nothing_is_sent_to_a_wallet_for_a_sale_paid_in_cash()
     {
         var sale = Accounts.Sales.Single(s => s.Sale.Totals.Gross == 12_500).Sale;
-        var refund = Build(await SoldAsync(sale.Id), sale.Lines[0].Id, 500, new RefundTender(TenderKinds.Momo, "0241234567"));
+        // A till is told so while it is typed. One that sends it anyway is refused.
+        var momo = new RefundTender(TenderKinds.Momo, "0241234567");
+        var sold = await SoldAsync(sale.Id);
+        Assert.Throws<RuleException>(() => Build(sold, sale.Lines[0].Id, 500, momo));
+        var cash = Build(sold, sale.Lines[0].Id, 500, new RefundTender(TenderKinds.Cash));
+        var refund = cash with
+        {
+            Refund = cash.Refund with { Tender = momo, CashRounding = 0, Total = cash.Refund.Totals.Gross },
+        };
         Assert.Equal("REFUND_EXCEEDS_TENDER", await RefusalAsync(refund));
         Assert.Equal("0", await Database.OneAsync("SELECT count(*) FROM refund"));
     }
@@ -107,8 +121,19 @@ public sealed class RefundMoneyTests : RefundShop
         static JsonElement Read(string json) => JsonSerializer.Deserialize<JsonElement>(json);
         var refund = Read("""{"v":1,"type":"refund.recorded"}""");
         var sale = Read("""{"v":5,"type":"sale.recorded","sale":{"lines":[null]}}""");
+        var whole = JsonSerializer.SerializeToNode(Accounts.Sales.First(), DomainJson.Default.SaleEvent)!;
         Assert.Equal("INVALID_EVENT", Assert.Throws<RuleException>(() => RefundEvents.Decode(refund)).Code);
         Assert.Equal("INVALID_EVENT", Assert.Throws<RuleException>(() => SaleEvents.Decode(sale)).Code);
+        foreach (var list in (string[])["lines", "tenders"])
+        {
+            var holed = whole.DeepClone();
+            holed["sale"]![list]![0] = null;
+            Assert.Equal("INVALID_EVENT", Assert.Throws<RuleException>(() => SaleEvents.Decode(Read(holed.ToJsonString()))).Code);
+        }
+        var returned = Accounts.Refunds.First().GetRawText();
+        var gap = System.Text.Json.Nodes.JsonNode.Parse(returned)!;
+        gap["refund"]!["lines"]![0] = null;
+        Assert.Equal("INVALID_EVENT", Assert.Throws<RuleException>(() => RefundEvents.Decode(Read(gap.ToJsonString()))).Code);
     }
 
     /// <summary>A v1 till takes an answer that names both outcomes for no answer, and sends the refund for ever.</summary>

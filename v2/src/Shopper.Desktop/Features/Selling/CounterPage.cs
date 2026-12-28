@@ -128,7 +128,11 @@ public sealed partial class CounterPage(Till till, Cashier cashier, Action<strin
         if (Selected is null)
             _selected = Lines.LastOrDefault()?.Draft.Id;
         if (next.Customer?.Id != before)
+        {
+            // The number that would ring was the last customer's.
+            _phone.SetText(_method == TenderKinds.Momo ? next.Customer?.Fields.Phone ?? "" : "");
             LearnAccount();
+        }
         KeepWay();
     }
 

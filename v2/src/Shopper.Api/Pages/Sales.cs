@@ -40,15 +40,15 @@ public sealed record SalesPage(
 }
 
 /// <summary>One saved sale and its stored receipt. <paramref name="New"/> puts the change to give back first.</summary>
-public sealed record SalePage(ReceiptDocument Receipt, bool New) : IInertiaPage
+public sealed record SalePage(ReceiptDocument Receipt) : IInertiaPage
 {
     public static string Component => "sale";
 
-    public static async Task<IResult> Handle(Guid id, bool? @new, HttpContext http, NpgsqlDataSource source, CancellationToken ct)
+    public static async Task<IResult> Handle(Guid id, HttpContext http, NpgsqlDataSource source, CancellationToken ct)
     {
         await using var db = await source.OpenConnectionAsync(ct);
         var receipt = await SalesToday.ReceiptAsync(db, WebUser.Of(http).OrgId, id, ct);
-        return receipt is null ? Results.NotFound() : Render(new SalePage(receipt, @new ?? false));
+        return receipt is null ? Results.NotFound() : Render(new SalePage(receipt));
     }
 }
 

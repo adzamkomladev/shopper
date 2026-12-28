@@ -63,7 +63,7 @@ public sealed class TillPrintingTests
 
         await till.Till.Printing.AfterAsync(yaw, receipt);
         Assert.Equal(PrintOutcome.Failed, till.Till.Printing.Last!.Outcome);
-        Assert.Contains("did not answer", till.Till.Printing.Last.Problem!, StringComparison.Ordinal);
+        Assert.Contains($"127.0.0.1:{port}", till.Till.Printing.Last.Problem!, StringComparison.Ordinal);
         Assert.Equal("1", await till.OneAsync("SELECT count(*) FROM outbox"));
         Assert.Equal(
             "1|0",

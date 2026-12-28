@@ -93,7 +93,8 @@ internal static class MomoRows
             SELECT reference, amount, phone, network, status, created_at FROM payment_intent p
             WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId} AND cashier_id = {cashierId}
               AND sale_id IS NULL AND status IN ('pending', 'otp', 'confirmed')
-              AND NOT EXISTS (SELECT 1 FROM sale_draft_tender t WHERE t.org_id = p.org_id AND t.reference = p.reference)
+              AND NOT EXISTS (SELECT 1 FROM sale_draft_tender t JOIN sale_draft d ON d.id = t.draft_id
+                WHERE t.org_id = p.org_id AND t.reference = p.reference AND d.status <> 'voided')
             ORDER BY created_at
             """,
             r => new FreePayment(r.GetString(0), r.GetInt64(1), r.GetString(2), r.GetString(3), r.GetString(4), r.Time(5))
@@ -101,7 +102,8 @@ internal static class MomoRows
 
     /// <summary>
     /// The proofs of cashiers with a payment that ended here without the money. The network can still take it afterwards,
-    /// and only the server hears of that.
+    /// and only the server hears of that. Someone signed in is asked for however long ago it was: this till may have been
+    /// off or offline since.
     /// </summary>
     public static List<string> Ended(SqliteConnection db, RegisterFile register, DateTimeOffset since) =>
         db.Query(
@@ -109,7 +111,8 @@ internal static class MomoRows
             SELECT DISTINCT (SELECT s.proof FROM host_session s WHERE s.org_id = p.org_id AND s.user_id = p.cashier_id
               ORDER BY s.issued_at DESC LIMIT 1) FROM payment_intent p
             WHERE p.org_id = {register.OrgId} AND p.device_id = {register.DeviceId} AND p.status IN ('failed', 'expired')
-              AND p.sale_id IS NULL AND p.created_at > {since}
+              AND p.sale_id IS NULL AND (p.created_at > {since} OR EXISTS (SELECT 1 FROM host_session s
+                WHERE s.org_id = p.org_id AND s.user_id = p.cashier_id AND s.expires_at > {DateTimeOffset.UtcNow}))
             """,
             r => r.Text(0) ?? ""
         );

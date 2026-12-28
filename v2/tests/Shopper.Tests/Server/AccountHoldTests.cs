@@ -125,6 +125,12 @@ public sealed class AccountHoldTests
         await LapseAsync();
         await counter.TakeAsync("credit", Limit, id);
         Assert.Equal(0, await counter.AvailableAsync());
+        // Asked for twice, set aside twice: both are in the log. Asking while it still counts changes nothing.
+        await counter.TakeAsync("credit", Limit, id);
+        Assert.Equal(
+            "2",
+            await counter.Database.OneAsync("SELECT count(*) FROM audit_log WHERE command = 'customer.hold.create'")
+        );
 
         await LapseAsync();
         await counter.TakeAsync("credit", 100_000);

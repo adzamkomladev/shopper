@@ -1,4 +1,5 @@
 using Shopper.Desktop.Features.Prices;
+using Shopper.Desktop.Features.Sales;
 using Shopper.Desktop.Features.Selling;
 using Shopper.Desktop.Features.Start;
 using Shopper.Desktop.Registers;
@@ -19,9 +20,10 @@ public sealed partial class TillApp : App
     private View? _start;
     private CounterPage? _counter;
     private PricesPage? _prices;
-    private bool _onPrices;
+    private SalesPage? _sales;
+    private Screen _at;
     private string? _stopped;
-    private string? _cursor;
+    private (string?, int) _heard;
 
     public TillApp(string folder, string olderFolder)
     {
@@ -101,7 +103,7 @@ public sealed partial class TillApp : App
 
     private void AskWho()
     {
-        (_cashier, _counter, _prices, _onPrices) = (null, null, null, false);
+        (_cashier, _counter, _prices, _sales, _at) = (null, null, null, null, Screen.Checkout);
         var page = new SignInPage(_till!, SignedIn);
         _start = page;
         page.Open();
@@ -120,21 +122,25 @@ public sealed partial class TillApp : App
     private void StartSelling()
     {
         _start = null;
-        _counter = new CounterPage(_till!, _cashier!);
-        _prices = new PricesPage(_till!, _cashier!, message => _toasts.Show(message, NoticeKind.Success));
+        Action<string> say = message => _toasts.Show(message, NoticeKind.Success);
+        _counter = new CounterPage(_till!, _cashier!, say);
+        _prices = new PricesPage(_till!, _cashier!, say);
+        _sales = new SalesPage(_till!, _cashier!);
         _counter.Refresh(arrived: true);
         Invalidate();
     }
 
-    /// <summary>Sales, prices or the connection changed. New prices also reach the basket on screen.</summary>
+    /// <summary>Sales, prices or the connection changed. New prices and MoMo answers also reach the basket on screen.</summary>
     [Command]
     private void Synced()
     {
-        if (_till?.Status.Cursor == _cursor)
+        var heard = (_till?.Status.Cursor, _till?.Status.News ?? 0);
+        if (heard == _heard)
             return;
-        _cursor = _till?.Status.Cursor;
+        _heard = heard;
         _counter?.Refresh(arrived: false);
         _prices?.Refresh();
+        _sales?.Refresh();
     }
 
     [Command]

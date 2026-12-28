@@ -10,7 +10,7 @@ namespace Shopper.Sync;
 public sealed record DeviceCredential(Guid DeviceId, string Token);
 
 /// <summary>Every request a till makes. A refusal throws <see cref="ServerRefused"/>, silence <see cref="ServerUnreachable"/>.</summary>
-public sealed class ShopClient : IDisposable
+public sealed partial class ShopClient : IDisposable
 {
     private readonly HttpClient _http;
     private readonly DeviceCredential? _device;
@@ -65,6 +65,9 @@ public sealed class ShopClient : IDisposable
     public Task<SnapshotResponse> SnapshotAsync(CancellationToken ct = default) =>
         GetAsync("/api/sync/snapshot", ContractsJson.Default.SnapshotResponse, ct);
 
+    public Task<ApproverList> ApproversAsync(CancellationToken ct = default) =>
+        GetAsync("/api/sync/approvers", ContractsJson.Default.ApproverList, ct);
+
     /// <summary>A price belongs to the whole shop, so changing one needs the server and the person signed in.</summary>
     public Task<SetPriceResponse> SetPriceAsync(
         Guid productId,
@@ -72,12 +75,11 @@ public sealed class ShopClient : IDisposable
         string proof,
         CancellationToken ct = default
     ) =>
-        SendAsync(
-            new HttpRequestMessage(HttpMethod.Post, $"/api/prices/{productId}")
-            {
-                Content = JsonContent.Create(price, ContractsJson.Default.SetPriceRequest),
-                Headers = { { Protocol.SessionHeader, proof } },
-            },
+        SignedAsync(
+            HttpMethod.Post,
+            $"/api/prices/{productId}",
+            proof,
+            JsonContent.Create(price, ContractsJson.Default.SetPriceRequest),
             ContractsJson.Default.SetPriceResponse,
             ct
         );

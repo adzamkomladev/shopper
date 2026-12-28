@@ -49,6 +49,24 @@ public abstract partial class TillPage : Page
         }
     }
 
+    /// <summary>
+    /// A box to type in, inside the field called <paramref name="id"/>. It shows clearly when it has the keyboard: at a till
+    /// people look from the goods to the screen and back.
+    /// </summary>
+    protected Element<Command> Entry(TextEditor editor, string id, string? placeholder = null, int height = 48)
+    {
+        var box = TextField(editor, placeholder)
+            .FillWidth()
+            .MinHeight(height)
+            .FontSize(height > 48 ? 22 : 18)
+            .OnFocusChange(FocusMovedCommand);
+        return FocusIsIn(id) ? box.Border(2, Colors.Accent) : box;
+    }
+
+    /// <summary>Draws again, so the box with the keyboard is the one that shows it.</summary>
+    [Command]
+    protected void FocusMoved() { }
+
     protected void Keypad(bool decimals, float height = 48)
     {
         using (Column(role: Role.Group, label: "Keypad").Gap(8))

@@ -1,5 +1,6 @@
 using Shopper.Desktop.Selling;
 using Shopper.Domain;
+using Shopper.Domain.Access;
 
 namespace Shopper.Desktop.Features.Selling;
 
@@ -38,6 +39,8 @@ public sealed partial class CounterPage
             )
                 if (Searching)
                     Results();
+            if (_basket.Customer is null && cashier.May(Permissions.ReadCustomers))
+                Button("Add customer", WhoCommand).MinHeight(48).Tooltip("Alt+U").Focusable(false);
         }
         Divider();
     }
@@ -112,8 +115,8 @@ public sealed partial class CounterPage
     private async void Add(FoundProduct product)
     {
         Forget();
-        await ChangeAsync(() => till.Counter.AddAsync(cashier, product.Id));
         Focus("scan");
+        await ChangeAsync(() => till.Counter.AddAsync(cashier, product.Id));
     }
 
     [Command]

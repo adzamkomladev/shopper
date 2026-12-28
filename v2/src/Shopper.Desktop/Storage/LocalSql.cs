@@ -6,6 +6,9 @@ using Shopper.Domain;
 
 namespace Shopper.Desktop.Storage;
 
+/// <summary>A table or condition written in this program's own source, for one statement that serves several tables.</summary>
+internal sealed record LocalName(string Sql);
+
 /// <summary>An interpolated SQLite statement whose holes become parameters. Ids, times and JSON are written as v1 wrote them.</summary>
 [InterpolatedStringHandler]
 public sealed class LocalSql(int literalLength, int formattedCount)
@@ -17,6 +20,11 @@ public sealed class LocalSql(int literalLength, int formattedCount)
 
     public void AppendFormatted<T>(T value)
     {
+        if (value is LocalName name)
+        {
+            _text.Append(name.Sql);
+            return;
+        }
         _values.Add(
             value switch
             {

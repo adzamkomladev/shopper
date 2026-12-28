@@ -1,4 +1,6 @@
+using Shopper.Desktop.Selling;
 using Shopper.Domain;
+using Shopper.Domain.Customers;
 using Shopper.Domain.Sales;
 
 namespace Shopper.Desktop.Features.Selling;
@@ -13,7 +15,7 @@ public sealed partial class CounterPage
         if (FocusIsIn("payment"))
             Charge();
         else if (_finished is null && _basket.Quote.Sellable)
-            Focus(Cash ? "amount" : "approval");
+            Focus(MoneyBox);
     }
 
     [Command]
@@ -21,18 +23,33 @@ public sealed partial class CounterPage
     {
         if (_finished is not null || !_basket.Quote.Sellable)
             return;
+        if (Settled)
+        {
+            await FinishPaidAsync();
+            return;
+        }
         if (_amount.Value is { Length: >= BarcodeLength } scanned && scanned.All(char.IsAsciiDigit))
         {
             _amount.SetText("");
             await ChangeAsync(() => till.Counter.ScanAsync(cashier, scanned));
             return;
         }
-        if (Tender() is not { } tender)
-            return;
-        var revision = _basket.Revision;
+        if (Payment(Due) is { } take)
+            await TakeAsync(take);
+    }
+
+    /// <summary>Once every payment is in, nothing is left to press: the sale is saved and the receipt shows.</summary>
+    private async Task FinishPaidAsync()
+    {
+        if (_finished is null && !Busy && _basket.Covered)
+            await TakeAsync(() => till.Counter.PayAsync(cashier, _basket.Revision, null));
+    }
+
+    private async Task TakeAsync(Func<Task<PaymentTaken>> take)
+    {
         var taken = await OnceAsync(async () =>
         {
-            var paid = await till.Counter.PayAsync(cashier, revision, tender);
+            var paid = await take();
             Show(paid.Basket);
             _finished = paid.Receipt;
             _last = paid.Receipt ?? _last;
@@ -44,36 +61,79 @@ public sealed partial class CounterPage
         }
         ClearPayment();
         till.Nudge();
-        Focus(_finished is null ? "amount" : "next");
+        // Part of their credit or points may now be spoken for.
+        if (_basket.Customer is not null)
+            LearnAccount();
+        GoOn(_finished is null ? MoneyBox : "next");
+        await FinishPaidAsync();
     }
 
     /// <summary>What the boxes say, or null with the reason shown beside the box that is wrong.</summary>
-    private SaleTender? Tender()
+    private Func<Task<PaymentTaken>>? Payment(long due)
     {
-        var due = Due;
         _paymentProblem = null;
-        var typed = due;
-        if (_amount.Length > 0 && (!Money.TryParse(_amount.Value, out typed) || typed <= 0 || typed % Money.Pesewa != 0))
+        var (basket, revision) = (_basket, _basket.Revision);
+        if (_method == TenderKinds.Loyalty)
+            return Points() is { } points
+                ? () => till.Counter.PayOnAccountAsync(cashier, basket, TenderKinds.Loyalty, points: points)
+                : null;
+        // Money goes down to the pesewa; what weighing leaves beyond that is settled with it.
+        if (
+            !Money.TryParse(_amount.Length > 0 ? _amount.Value : Look.Typed(due), out var typed)
+            || typed <= 0
+            || typed % Money.Pesewa != 0
+        )
             return Refuse("Type the amount, for example 50 or 45.50.", "amount");
-        var amount = Settlement.Meant(typed, due);
-        if (Cash)
-            return new SaleTender(Guid.CreateVersion7(), TenderKinds.Cash, amount);
-        if (amount > due)
-            return Refuse("A card cannot take more than what is left to pay.", "amount");
-        if (_approval.Length < 4 || !_approval.Value.All(char.IsAsciiLetterOrDigit))
-            return Refuse("Type the code on the terminal’s slip.", "approval");
-        if (_last4.Length is not (0 or 4))
-            return Refuse("Type all four digits of the card, or none.", "last4");
-        return new SaleTender(
-            Guid.CreateVersion7(),
-            TenderKinds.Card,
-            amount,
-            ApprovalCode: _approval.Value.ToUpperInvariant(),
-            Last4: _last4.Length == 0 ? null : _last4.Value
-        );
+        var meant = Settlement.Meant(typed, due);
+        if (!Cash && meant > due)
+            return Refuse($"No more than {Money.ToDecimal(due)} can be paid this way.", "amount");
+        if (_method == TenderKinds.Credit)
+            return () => till.Counter.PayOnAccountAsync(cashier, basket, TenderKinds.Credit, meant);
+        if (_method == TenderKinds.Momo)
+            return Momo(revision, typed);
+        return Tender(meant) is { } tender ? () => till.Counter.PayAsync(cashier, revision, tender) : null;
     }
 
-    private SaleTender? Refuse(string why, string where)
+    private Func<Task<PaymentTaken>>? Momo(int revision, long amount)
+    {
+        if (CustomerFields.NormalPhone(_phone.Value) is not { } phone)
+            return Refuse("Type the number that will pay.", "phone");
+        var network = _network;
+        return async () => new PaymentTaken(await till.Counter.AskMomoAsync(cashier, revision, amount, phone, network), null);
+    }
+
+    private int? Points()
+    {
+        var typed =
+            _points.Length == 0 ? UsablePoints
+            : int.TryParse(_points.Value, out var points) ? points
+            : 0;
+        if (typed > 0 && typed <= UsablePoints)
+            return typed;
+        Refuse($"Type a number of points up to {UsablePoints:N0}.", "points");
+        return null;
+    }
+
+    private SaleTender? Tender(long amount)
+    {
+        if (Cash)
+            return new SaleTender(Guid.CreateVersion7(), TenderKinds.Cash, amount);
+        if (_approval.Length < 4 || !_approval.Value.All(char.IsAsciiLetterOrDigit))
+            Refuse("Type the code on the terminal’s slip.", "approval");
+        else if (_last4.Length is not (0 or 4))
+            Refuse("Type all four digits of the card, or none.", "last4");
+        else
+            return new SaleTender(
+                Guid.CreateVersion7(),
+                TenderKinds.Card,
+                amount,
+                ApprovalCode: _approval.Value.ToUpperInvariant(),
+                Last4: _last4.Length == 0 ? null : _last4.Value
+            );
+        return null;
+    }
+
+    private Func<Task<PaymentTaken>>? Refuse(string why, string where)
     {
         _paymentProblem = why;
         Focus(where);
@@ -86,14 +146,5 @@ public sealed partial class CounterPage
         var why = Problem;
         await ChangeAsync(() => till.Counter.ReadAsync(cashier));
         Problem = why;
-    }
-
-    private void ClearPayment()
-    {
-        _amount.SetText("");
-        _approval.SetText("");
-        _last4.SetText("");
-        _method = TenderKinds.Cash;
-        _paymentProblem = null;
     }
 }

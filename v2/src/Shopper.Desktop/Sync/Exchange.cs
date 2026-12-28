@@ -7,37 +7,53 @@ using Shopper.Sync;
 
 namespace Shopper.Desktop.Sync;
 
-/// <summary>One full pass between the till and the server: greet, send every waiting sale, then read every change.</summary>
+/// <summary>One full pass between the till and the server: greet, send everything waiting, then read every change.</summary>
 internal sealed class Exchange(
     RegisterFile register,
     ShopClient client,
     LocalStore store,
     LocalCommands commands,
     LocalCatalogue catalogue,
+    Approvals approvals,
     TillClock clock,
     string version
 )
 {
     private readonly Outbox _outbox = new(register, store, commands);
+    private readonly DocumentUploads _documents = new(register, client, store, commands);
     private readonly Downloads _downloads = new(register, store, commands, catalogue);
+    private readonly MomoAnswers _momo = new(register, client, store, commands);
+    private static readonly TimeSpan ApproversAge = TimeSpan.FromMinutes(15);
+    private DateTimeOffset _approversAt;
     private volatile bool _greeted;
+
+    /// <summary>Grows when a payment or a document moved, which none of the counts may show.</summary>
+    public int News { get; private set; }
 
     public async Task RunAsync(Func<Task> progress, CancellationToken ct)
     {
         if (!_greeted)
             await GreetAsync(ct);
         await SendAsync(progress, ct);
+        if (await _documents.RunAsync(ct) | await _momo.RefreshAsync(ct))
+            News++;
+        await progress();
         while (await ReceiveAsync(ct)) { }
+        if (DateTimeOffset.UtcNow - _approversAt < ApproversAge)
+            return;
+        await approvals.ReplaceAsync(await client.ApproversAsync(ct));
+        _approversAt = DateTimeOffset.UtcNow;
     }
 
     /// <summary>The next pass introduces the till again: the server may have been replaced or restored.</summary>
-    public void Forget() => _greeted = false;
+    public void Forget() => (_greeted, _approversAt) = (false, default);
 
     public async Task<(int Pending, int Blocked, string? Cursor)> StandingAsync()
     {
-        var (pending, blocked) = await _outbox.CountAsync();
+        var (sales, stopped) = await _outbox.CountAsync();
+        var (documents, refused) = await _documents.CountAsync();
         var at = await _downloads.PositionAsync();
-        return (pending, blocked, at.Started ? at.Cursor : null);
+        return (sales + documents, stopped + refused, at.Started ? at.Cursor : null);
     }
 
     private async Task GreetAsync(CancellationToken ct)

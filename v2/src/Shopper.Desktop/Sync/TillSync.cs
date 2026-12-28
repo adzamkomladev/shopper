@@ -16,7 +16,8 @@ public enum ServerState
 }
 
 /// <param name="Cursor">How far this till has read the shop's changes. Null until it has a catalogue to sell from.</param>
-public sealed record SyncStatus(ServerState Server, int Pending, int Blocked, string? Cursor, string? Problem)
+/// <param name="News">Moves on when something the other values do not show has changed, such as a MoMo payment.</param>
+public sealed record SyncStatus(ServerState Server, int Pending, int Blocked, string? Cursor, string? Problem, int News = 0)
 {
     public bool Ready => Cursor is not null;
 }
@@ -111,7 +112,7 @@ internal sealed class TillSync(Exchange exchange) : IAsyncDisposable
     private async Task SayAsync(ServerState server, string? problem)
     {
         var (pending, blocked, cursor) = await exchange.StandingAsync();
-        var next = new SyncStatus(server, pending, blocked, cursor, problem);
+        var next = new SyncStatus(server, pending, blocked, cursor, problem, exchange.News);
         if (next == Status)
             return;
         Status = next;

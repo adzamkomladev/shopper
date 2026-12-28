@@ -47,11 +47,11 @@ public sealed partial class PricesPage
                     id: "price"
                 )
             )
-                TextField(_price, "0.00").MinHeight(52).FontSize(22).OnKey(Keys.Enter, SaveCommand);
+                Entry(_price, "price", "0.00", 52).OnKey(Keys.Enter, SaveCommand);
             if (Unlikely(product.Price) is { } unlikely)
                 Text(unlikely).TextColor(Colors.Warning).Bold().Wrap();
             using (Field("Reason", _reasonProblem, "Kept with the change", id: "reason"))
-                TextField(_reason, "New delivery cost").MinHeight(48).OnKey(Keys.Enter, SaveCommand);
+                Entry(_reason, "reason", "New delivery cost").OnKey(Keys.Enter, SaveCommand);
             using (Row().Gap(8).WrapItems())
                 foreach (var reason in Reasons)
                     Button(reason, BecauseCommand(reason), id: reason).PadX(12).MinHeight(44).Focusable(false);

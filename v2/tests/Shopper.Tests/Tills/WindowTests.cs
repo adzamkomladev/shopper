@@ -90,12 +90,23 @@ public sealed class WindowTests
     }
 
     /// <summary>Unnamed controls, cut-off text and the rest of what the framework can see for itself.</summary>
-    private static void NothingToTripOn(HeadlessHost window)
+    internal static void NothingToTripOn(HeadlessHost window)
     {
+        // A dialog growing to fit its list covers it for a moment. What a person is left looking at is what counts.
+        window.Settle();
         var problems = window.Check();
         Assert.True(problems.Count == 0, string.Join('\n', problems));
     }
 
-    private static void See(HeadlessHost window, string name, Role role = default) =>
-        window.WaitFor(() => window.FindAll(name, role).Count > 0, 20, name);
+    internal static void See(HeadlessHost window, string name, Role role = default)
+    {
+        try
+        {
+            window.WaitFor(() => window.FindAll(name, role).Count > 0, 20, name);
+        }
+        catch (TimeoutException late)
+        {
+            throw new TimeoutException($"{late.Message}. On the screen instead:\n{window.Dump(400)}", late);
+        }
+    }
 }

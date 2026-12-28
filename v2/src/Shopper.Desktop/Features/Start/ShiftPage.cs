@@ -30,7 +30,7 @@ public sealed partial class ShiftPage(Till till, Cashier cashier, Action opened,
             if (may)
             {
                 using (Field("Cash in the drawer, GH₵", Problem, id: "float"))
-                    TextField(_float, "0.00").MinHeight(56).FontSize(24).OnKey(Keys.Enter, OpenCommand);
+                    Entry(_float, "float", "0.00", 56).OnKey(Keys.Enter, OpenCommand);
                 Keypad(decimals: true, height: 52);
                 Button("Open the shift", OpenCommand, ButtonKind.Primary).FillWidth().MinHeight(56).Disabled(Busy);
             }

@@ -40,6 +40,8 @@ public sealed partial class PricesPage(Till till, Cashier cashier, Action<string
                         .Grow()
                         .MinHeight(48)
                         .FontSize(18)
+                        .Border(FocusIsIn("search") ? 2 : 1, FocusIsIn("search") ? Colors.Accent : Colors.FieldBorder)
+                        .OnFocusChange(FocusMovedCommand)
                         .OnChange(SearchCommand)
                         .OnKey(Keys.Enter, FirstCommand);
                 Divider();

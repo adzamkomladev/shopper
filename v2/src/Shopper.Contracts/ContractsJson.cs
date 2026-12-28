@@ -19,6 +19,7 @@ namespace Shopper.Contracts;
 [JsonSerializable(typeof(MomoCode))]
 [JsonSerializable(typeof(MomoView))]
 [JsonSerializable(typeof(MomoList))]
+[JsonSerializable(typeof(ApproverList))]
 [JsonSerializable(typeof(EnrollRequest))]
 [JsonSerializable(typeof(EnrollResponse))]
 [JsonSerializable(typeof(LoginRequest))]

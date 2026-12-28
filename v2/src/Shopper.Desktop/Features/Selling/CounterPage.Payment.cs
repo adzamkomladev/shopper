@@ -1,4 +1,7 @@
+using System.Globalization;
 using Shopper.Domain;
+using Shopper.Domain.Access;
+using Shopper.Domain.Customers;
 using Shopper.Domain.Sales;
 
 namespace Shopper.Desktop.Features.Selling;
@@ -6,125 +9,167 @@ namespace Shopper.Desktop.Features.Selling;
 /// <summary>The total, how it is paid, and one button. An empty amount means the customer gave exactly what was asked.</summary>
 public sealed partial class CounterPage
 {
-    /// <summary>No customer hands over ten million cedis: this many digits in the cash box is a barcode.</summary>
-    private const int BarcodeLength = 8;
-
-    private readonly TextEditor _amount = new() { MaxLength = 20 };
-    private readonly TextEditor _approval = new() { MaxLength = 12 };
-    private readonly TextEditor _last4 = new() { MaxLength = 4, Filter = TextFilter.Number };
     private string _method = TenderKinds.Cash;
     private string? _paymentProblem;
 
     private bool Cash => _method == TenderKinds.Cash;
-    private long Due => _basket.Due(_method).Balance;
+    private long Left => _basket.Due(TenderKinds.Card).Balance;
+
+    /// <summary>The most the chosen way of paying can take now.</summary>
+    private long Due =>
+        _method switch
+        {
+            TenderKinds.Credit => Math.Min(Left, _account?.Available ?? 0),
+            TenderKinds.Loyalty => Loyalty.Worth(UsablePoints, _account?.PointValue ?? 0),
+            _ => _basket.Due(_method).Balance,
+        };
+
+    private int UsablePoints => _account is { LoyaltyEnabled: true } a ? Loyalty.Usable(a.Points, a.PointValue, Left) : 0;
+
+    /// <summary>Everything is paid or being paid: only an answer is missing.</summary>
+    private bool Settled => Lines.Count > 0 && _basket.Tenders.Count > 0 && Left == 0;
+
+    private sealed record Way(string Kind, string Name, int Key, string Keys);
+
+    /// <summary>The ways this sale can be paid. Account and points show only when the customer has some.</summary>
+    private IEnumerable<Way> Ways()
+    {
+        yield return new Way(TenderKinds.Cash, "Cash", Keys.D1, "Alt+1");
+        if (cashier.May(Permissions.TakeMomo))
+            yield return new Way(TenderKinds.Momo, "MoMo", Keys.D2, "Alt+2");
+        yield return new Way(TenderKinds.Card, "Card", Keys.D3, "Alt+3");
+        if (_account is { Available: > 0 } && !Used(TenderKinds.Credit))
+            yield return new Way(TenderKinds.Credit, "Account", Keys.D5, "Alt+5");
+        if (UsablePoints > 0 && !Used(TenderKinds.Loyalty))
+            yield return new Way(TenderKinds.Loyalty, "Points", Keys.D6, "Alt+6");
+    }
+
+    private bool Used(string kind) => _basket.Payments.Any(p => p.Tender.Kind == kind);
 
     private void Payment()
     {
-        Typing = _amount;
-        var due = Due;
-        var given = Money.TryParse(_amount.Value, out var typed) ? typed : due;
-        using (Column().Grow().Pad(20).Gap(14))
+        Typing = TypedInto();
+        using (Column().Grow().MinHeight(0).ScrollY().Pad(20).PadBottom(8).Gap(12))
         {
-            using (Column().Gap(0))
-            {
-                var rounded = Cash && due != _basket.Due(TenderKinds.Card).Balance;
-                Text(
-                        _basket.Tenders.Count > 0 ? "Still to pay"
-                        : rounded ? "To pay in cash, rounded"
-                        : "To pay"
-                    )
-                    .Muted();
-                Amount(due, 46, "To pay");
-                if (_basket.Quote.Totals.Levies > 0)
-                    Text($"Includes {Money.ToDecimal(_basket.Quote.Totals.Levies)} VAT and levies").Small().Muted();
-                else if (due > 0)
-                    Text("No VAT or levies").Small().Muted();
-            }
+            ToPay();
             Taken();
-            using (Segmented(label: "Payment method").FillWidth().Fill(Colors.Background).Border(1, Colors.Border))
-            {
-                Segment("Cash", Cash, MethodCommand(TenderKinds.Cash)).Share().MinHeight(44).Center().Tooltip("Alt+1");
-                Segment("Card", !Cash, MethodCommand(TenderKinds.Card)).Share().MinHeight(44).Center().Tooltip("Alt+3");
-            }
-            if (Cash)
-                CashFields(due);
-            else
-                CardFields(due);
-            Spacer();
-            var change = given - due;
-            if (Cash && _amount.Length > 0 && Lines.Count > 0)
-                using (Row().ItemsBaseline())
-                {
-                    Text(change < 0 ? "Left to pay" : "Change").Muted().Grow();
-                    Text(Money.ToDecimal(Math.Abs(change))).FontSize(22).Bold();
-                }
-            Button(
-                    Busy ? "Saving the sale…"
-                        : given < due ? Format($"Take {Money.ToDecimal(given)}")
-                        : Format($"Charge {Money.ToDecimal(due)}"),
-                    ChargeCommand,
-                    ButtonKind.Primary
-                )
-                .FillWidth()
-                .MinHeight(60)
-                .FontSize(18)
-                .Tooltip("F5")
-                .Disabled(Busy || !_basket.Quote.Sellable);
+            if (!Settled)
+                Choosing();
+            else if (_basket.Waiting)
+                Waiting();
         }
+        // Outside what scrolls: however much is paid in parts, the button that takes the money is in sight.
+        if (!_basket.Waiting || !Settled)
+            using (Column().Pad(20).PadTop(8).Gap(10).KeepSize())
+                Taking();
     }
 
-    /// <summary>What has been paid already, each with a way to give it back.</summary>
-    private void Taken()
+    private void ToPay()
     {
-        foreach (var tender in _basket.Tenders)
-            using (Row(id: tender.Id).MinHeight(44).PadStart(12).ItemsCenter().Fill(Colors.Well).Radius(8))
-            {
-                Text(tender.Kind == TenderKinds.Cash ? "Cash taken" : "Card taken").Grow();
-                Text(Money.ToDecimal(tender.Amount)).Bold();
-                Button(
-                        Icons.Close,
-                        GiveBackCommand(tender),
-                        ButtonKind.Ghost,
-                        label: $"Give back {Money.ToDecimal(tender.Amount)}"
-                    )
-                    .Size(44)
-                    .Tooltip("Give back");
-            }
-    }
-
-    private void CashFields(long due)
-    {
-        using (Field("Cash received, GH₵", _paymentProblem, id: "amount"))
-            TextField(_amount, Look.Typed(due)).MinHeight(52).FontSize(22).OnKey(Keys.Enter, ChargeCommand);
-        using (Row().Gap(8).WrapItems())
-            foreach (var choice in LikelyCash.For(due))
-                Button(choice == due ? "Exact" : Money.ToDecimal(choice), GiveCommand(choice), id: choice)
-                    .Grow()
-                    .PadX(8)
-                    .MinHeight(44)
-                    .Focusable(false);
-        Keypad(decimals: true, height: 46);
-    }
-
-    private void CardFields(long due)
-    {
-        using (Field("Amount on the card, GH₵", id: "amount"))
-            TextField(_amount, Look.Typed(due)).MinHeight(48).FontSize(18).OnKey(Keys.Enter, ChargeCommand);
-        using (Row().Gap(12).ItemsStart())
+        var rounded = Cash && Due != Left;
+        using (Column().Gap(0))
         {
-            using (Field("Approval code", _paymentProblem, "From the terminal’s slip", id: "approval").Share())
-                TextField(_approval).MinHeight(48).FontSize(18).OnKey(Keys.Enter, ChargeCommand);
-            using (Field("Last four", id: "last4").Width(110))
-                TextField(_last4, "0000").MinHeight(48).FontSize(18).OnKey(Keys.Enter, ChargeCommand);
+            Text(
+                    Settled ? (_basket.Waiting ? "Being paid" : "Paid in full")
+                    : _basket.Tenders.Count > 0 ? (rounded ? "Still to pay in cash, rounded" : "Still to pay")
+                    : rounded ? "To pay in cash, rounded"
+                    : "To pay"
+                )
+                .Muted();
+            Amount(
+                Settled ? _basket.Quote.Totals.Gross
+                    : Cash ? Due
+                    : Left,
+                46,
+                "To pay"
+            );
+            if (_basket.Quote.Totals.Levies > 0)
+                Text($"Includes {Money.ToDecimal(_basket.Quote.Totals.Levies)} VAT and levies").Small().Muted();
+            else if (Lines.Count > 0)
+                Text("No VAT or levies").Small().Muted();
         }
+    }
+
+    /// <summary>The payer has the phone in their hand. The sale finishes by itself when they approve.</summary>
+    private void Waiting()
+    {
+        Text("The sale finishes by itself when they approve.").Muted().Wrap();
+        Button("Check now", CheckCommand, id: "check").FillWidth().MinHeight(48).Disabled(Busy);
+    }
+
+    private void Choosing()
+    {
+        using (Segmented(label: "Payment method").FillWidth().Fill(Colors.Background).Border(1, Colors.Border))
+            foreach (var way in Ways())
+                Segment(way.Name, way.Kind == _method, MethodCommand(way.Kind), id: way.Kind)
+                    .Share()
+                    .PadX(0)
+                    .MinHeight(44)
+                    .Center()
+                    .Tooltip(way.Keys);
+        Fields(Due);
+    }
+
+    private void Taking()
+    {
+        var due = Due;
+        var given = Settled ? Left : Given(due);
+        var target = Cash ? due : Left;
+        if (Lines.Count > 0 && given is { } offered && (offered < target || (Cash && _amount.Length > 0)))
+            using (Row().ItemsBaseline())
+            {
+                Text(offered < target ? "Left to pay after this" : "Change").Muted().Grow();
+                Text(Money.ToDecimal(Math.Abs(offered - target))).FontSize(22).Bold();
+            }
+        Button(
+                Busy ? Doing
+                    : Settled ? "Finish the sale"
+                    : Verb(given ?? due, target),
+                ChargeCommand,
+                ButtonKind.Primary,
+                id: "charge"
+            )
+            .FillWidth()
+            .MinHeight(60)
+            .FontSize(18)
+            .Tooltip("F5")
+            .Disabled(Busy || !_basket.Quote.Sellable);
+    }
+
+    private string Doing => _method == TenderKinds.Momo ? "Asking…" : "Saving the sale…";
+
+    private string Verb(long given, long target)
+    {
+        var sum = Money.ToDecimal(Cash && given > target ? target : given);
+        return _method == TenderKinds.Momo ? $"Ask for {sum}"
+            : given < target ? $"Take {sum}"
+            : $"Charge {sum}";
+    }
+
+    /// <summary>What the boxes come to, or null while that is not an amount.</summary>
+    private long? Given(long due)
+    {
+        if (_method == TenderKinds.Loyalty)
+            return _points.Length == 0 ? due
+                : int.TryParse(_points.Value, out var points) ? Loyalty.Worth(points, _account!.PointValue)
+                : null;
+        return _amount.Length == 0 ? due
+            : Money.TryParse(_amount.Value, out var typed) ? typed
+            : null;
     }
 
     [Command]
     private void Method(string kind)
     {
+        if (_finished is not null || Settled)
+            return;
         _method = kind;
         _paymentProblem = null;
-        Focus(Cash ? "amount" : "approval");
+        if (kind == TenderKinds.Momo && _phone.Length == 0)
+            _phone.SetText(_basket.Customer?.Fields.Phone ?? "");
+        if (kind == TenderKinds.Loyalty)
+            _points.SetText(UsablePoints.ToString(CultureInfo.InvariantCulture));
+        Focus(MoneyBox);
     }
 
     [Command]
@@ -133,7 +178,4 @@ public sealed partial class CounterPage
         _amount.SetText(Look.Typed(amount));
         Focus("amount");
     }
-
-    [Command]
-    private async void GiveBack(SaleTender tender) => await ChangeAsync(() => till.Counter.RemoveTenderAsync(cashier, tender.Id));
 }

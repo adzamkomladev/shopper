@@ -33,8 +33,17 @@ public sealed class OlderTillTests
         Assert.Equal("Front till", till.Till.Register.RegisterName);
         var after = await till.Till.Store.ReadAsync(OlderProfile.Everything);
         Assert.Equal(before.Keys, after.Keys);
+        // A later step may add a column at the end. Whatever v1 wrote is still there, unchanged.
         foreach (var (table, rows) in before)
-            Assert.Equal(rows, after[table]);
+        {
+            Assert.Equal(rows.Count, after[table].Count);
+            Assert.All(rows.Zip(after[table]), row => Assert.StartsWith(row.First, row.Second, StringComparison.Ordinal));
+        }
+        // A MoMo payment v1 already used for a sale cannot pay for another.
+        Assert.Equal(
+            await till.OneAsync("SELECT count(*) FROM payment_intent WHERE status = 'confirmed'"),
+            await till.OneAsync("SELECT count(*) FROM payment_intent p JOIN local_sale l ON l.id = p.sale_id")
+        );
 
         // Spelled out, because these are what a shop would lose.
         Assert.Equal(
@@ -99,7 +108,7 @@ public sealed class OlderTillTests
     }
 
     [Fact]
-    public void A_new_till_has_exactly_the_schema_v1_left()
+    public void A_new_till_and_an_upgraded_one_have_the_same_schema()
     {
         const string schema = "SELECT type, name, coalesce(sql, '') FROM sqlite_master ORDER BY type, name";
         var folder = TestTill.NewFolder();
@@ -107,6 +116,8 @@ public sealed class OlderTillTests
         using var made = LocalStore.Connect(Path.Combine(folder, "new.sqlite"), OlderProfile.Key);
         using var older = new OlderProfile(Nowhere);
         using var left = LocalStore.Connect(older.Database, OlderProfile.Key);
+        Assert.Equal(["15"], TestTill.Rows(left, "PRAGMA user_version"));
+        LocalSchema.Apply(left);
 
         Assert.Equal(TestTill.Rows(left, schema), TestTill.Rows(made, schema));
         Assert.Equal(TestTill.Rows(left, "PRAGMA user_version"), TestTill.Rows(made, "PRAGMA user_version"));

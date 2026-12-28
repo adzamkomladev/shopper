@@ -106,4 +106,5 @@ internal static class Entities
     public const string TaxRule = "tax-rule";
     public const string Label = "barcode-mapping";
     public const string Settings = "org-setting";
+    public const string Customer = "customer";
 }

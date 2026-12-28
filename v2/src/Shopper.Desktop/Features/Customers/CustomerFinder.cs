@@ -1,0 +1,101 @@
+using Shopper.Desktop.Customers;
+
+namespace Shopper.Desktop.Features.Customers;
+
+/// <summary>Finds a customer by phone or name, over the sale that is waiting for them.</summary>
+public sealed partial class CustomerFinder(
+    Till till,
+    bool mayAdd,
+    Action<LocalCustomer> chosen,
+    Action<string> add,
+    Action closed
+) : TillPage
+{
+    private readonly TextEditor _who = new() { MaxLength = 80 };
+    private IReadOnlyList<LocalCustomer> _found = [];
+    private string _foundFor = "";
+    private int _lit;
+
+    private bool Searched => _foundFor.Length > 0;
+
+    protected override void Render()
+    {
+        using (Dialog().Width(520).Pad(24).Gap(16).OnDismiss(CloseCommand).DismissOnScrim())
+        {
+            DialogTitle("Who is buying?");
+            TextField(_who, "024 111 2222 or Auntie Esi", id: "who", label: "Customer’s phone or name")
+                .FillWidth()
+                .MinHeight(52)
+                .FontSize(18)
+                .OnChange(SearchCommand)
+                .OnKey(Keys.Enter, TakeCommand)
+                .OnKey(Keys.Up, StepCommand(-1))
+                .OnKey(Keys.Down, StepCommand(1));
+            if (_found.Count > 0)
+                using (ListBox(label: "Customers"))
+                    foreach (var (row, customer) in _found.Index())
+                        Found(customer, row == _lit);
+            else
+                Text(Searched ? Format($"Nobody matches “{_foundFor}”.") : "Type at least two characters.").Muted();
+            using (Row().Gap(8))
+            {
+                Button("Cancel", CloseCommand).MinHeight(48);
+                Spacer();
+                if (mayAdd)
+                    Button(
+                            "Add a new customer",
+                            AddCommand,
+                            _found.Count == 0 && Searched ? ButtonKind.Primary : ButtonKind.Standard
+                        )
+                        .MinHeight(48);
+            }
+        }
+    }
+
+    private void Found(LocalCustomer customer, bool lit)
+    {
+        using (ListItem(lit, ChooseCommand(customer), id: customer.Id).MinHeight(52).PadX(12).Gap(12).ItemsCenter().Radius(6))
+        {
+            using (Column().Grow().MinWidth(0))
+            {
+                Text(customer.Name).Bold().Ellipsis();
+                if (customer.Fields.BusinessName is not null)
+                    Text(customer.Fields.Name).Small().Muted().Ellipsis();
+            }
+            Text(customer.Fields.Phone).Muted();
+        }
+    }
+
+    [Command]
+    private async void Search()
+    {
+        var typed = _who.Value.Trim();
+        var found = await till.Customers.FindAsync(typed);
+        // A slower answer to an older question must not replace this one.
+        if (typed == _who.Value.Trim())
+            (_found, _foundFor, _lit) = (found, typed.Length < 2 ? "" : typed, 0);
+    }
+
+    [Command]
+    private void Step(int by) => _lit = Math.Clamp(_lit + by, 0, Math.Max(0, _found.Count - 1));
+
+    [Command]
+    private void Take()
+    {
+        if (_foundFor != _who.Value.Trim())
+            return;
+        if (_lit < _found.Count)
+            chosen(_found[_lit]);
+        else if (mayAdd && Searched)
+            add(_foundFor);
+    }
+
+    [Command]
+    private void Choose(LocalCustomer customer) => chosen(customer);
+
+    [Command]
+    private void Add() => add(_who.Value.Trim());
+
+    [Command]
+    private void Close() => closed();
+}

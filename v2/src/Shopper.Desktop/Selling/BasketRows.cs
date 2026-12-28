@@ -2,13 +2,23 @@ using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Shopper.Desktop.Registers;
 using Shopper.Desktop.Storage;
-using Shopper.Domain;
 using Shopper.Domain.Sales;
 
 namespace Shopper.Desktop.Selling;
 
 /// <summary>A basket as it is stored. Prices are not: they are worked out again each time it is shown.</summary>
-internal sealed record StoredBasket(Guid Id, int Revision, IReadOnlyList<DraftLine> Lines, IReadOnlyList<SaleTender> Tenders);
+internal sealed record StoredBasket(
+    Guid Id,
+    int Revision,
+    Guid? CustomerId,
+    IReadOnlyList<DraftLine> Lines,
+    IReadOnlyList<BasketPayment> Payments
+)
+{
+    public List<SaleTender> Tenders => [.. Payments.Where(p => p.Counts).Select(p => p.Tender)];
+
+    public bool Waiting => Payments.Any(p => p.Waiting);
+}
 
 /// <summary>Reads and writes v1's basket tables, one open basket for each cashier.</summary>
 internal static class BasketRows
@@ -22,14 +32,9 @@ internal static class BasketRows
             """,
             r => (Id: r.Id(0), Revision: r.GetInt32(1), Customer: r.MaybeId(2))
         );
-        if (found.Id == Guid.Empty)
-            return null;
-        if (found.Customer is not null)
-            throw new RuleException(
-                "NOT_SUPPORTED_YET",
-                "This basket has a customer on it, which this version cannot charge yet. Empty it and scan the goods again."
-            );
-        return new StoredBasket(found.Id, found.Revision, Lines(db, found.Id), Tenders(db, found.Id));
+        return found.Id == Guid.Empty
+            ? null
+            : new StoredBasket(found.Id, found.Revision, found.Customer, Lines(db, found.Id), Payments(db, found.Id));
     }
 
     public static Guid Start(SqliteConnection db, RegisterFile register, Guid cashierId, DateTimeOffset at)
@@ -64,15 +69,20 @@ internal static class BasketRows
             );
     }
 
-    public static void Insert(SqliteConnection db, RegisterFile register, Guid basketId, SaleTender tender, DateTimeOffset at) =>
+    public static void Insert(SqliteConnection db, RegisterFile register, Guid basketId, BasketPayment payment, DateTimeOffset at)
+    {
+        var tender = payment.Tender;
         db.Execute(
             $"""
-            INSERT INTO sale_draft_tender (id, org_id, draft_id, position, kind, amount, approval_code, last4, status, created_at)
+            INSERT INTO sale_draft_tender (id, org_id, draft_id, position, kind, amount, reference, approval_code, last4, phone,
+              network, points, status, created_at)
             VALUES ({tender.Id}, {register.OrgId}, {basketId},
               (SELECT coalesce(max(position), -1) + 1 FROM sale_draft_tender WHERE draft_id = {basketId}),
-              {tender.Kind}, {tender.Amount}, {tender.ApprovalCode}, {tender.Last4}, 'applied', {at})
+              {tender.Kind}, {tender.Amount}, {tender.Reference}, {tender.ApprovalCode}, {tender.Last4}, {payment.Phone},
+              {tender.Network}, {tender.Points}, {payment.Status}, {at})
             """
         );
+    }
 
     public static void Delete(SqliteConnection db, Guid basketId)
     {
@@ -97,34 +107,19 @@ internal static class BasketRows
             )
         );
 
-    /// <summary>Only payments that were taken. MoMo still waiting for its answer blocks the sale instead.</summary>
-    private static List<SaleTender> Tenders(SqliteConnection db, Guid basketId)
-    {
-        var rows = db.Query(
+    private static List<BasketPayment> Payments(SqliteConnection db, Guid basketId) =>
+        db.Query(
             $"""
-            SELECT id, kind, amount, reference, approval_code, last4, network, points, status FROM sale_draft_tender
-            WHERE draft_id = {basketId} ORDER BY position
+            SELECT t.id, t.kind, t.amount, t.reference, t.approval_code, t.last4, t.network, t.points, t.status, t.phone,
+              p.failure_reason
+            FROM sale_draft_tender t LEFT JOIN payment_intent p ON p.org_id = t.org_id AND p.reference = t.reference
+            WHERE t.draft_id = {basketId} ORDER BY t.position
             """,
-            r =>
-                (
-                    Tender: new SaleTender(
-                        r.Id(0),
-                        r.GetString(1),
-                        r.GetInt64(2),
-                        r.Text(3),
-                        r.Text(4),
-                        r.Text(5),
-                        r.Text(6),
-                        r.Long(7)
-                    ),
-                    Status: r.GetString(8)
-                )
+            r => new BasketPayment(
+                new SaleTender(r.Id(0), r.GetString(1), r.GetInt64(2), r.Text(3), r.Text(4), r.Text(5), r.Text(6), r.Long(7)),
+                r.GetString(8),
+                r.Text(9),
+                r.Text(10)
+            )
         );
-        if (rows.Any(r => r.Status is "pending" or "otp"))
-            throw new RuleException(
-                "PAYMENT_UNCONFIRMED",
-                "A MoMo payment on this basket never got its answer. Call support before you use this till."
-            );
-        return [.. rows.Where(r => r.Status is "applied" or "confirmed").Select(r => r.Tender)];
-    }
 }

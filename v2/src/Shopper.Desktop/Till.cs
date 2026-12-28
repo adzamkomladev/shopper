@@ -1,5 +1,7 @@
 using System.Reflection;
+using Shopper.Desktop.Customers;
 using Shopper.Desktop.Registers;
+using Shopper.Desktop.Returns;
 using Shopper.Desktop.Selling;
 using Shopper.Desktop.Storage;
 using Shopper.Desktop.Sync;
@@ -28,9 +30,13 @@ public sealed class Till : IAsyncDisposable
         var commands = new LocalCommands(store, register.OrgId, register.DeviceId, register.BranchId, Version);
         var catalogue = new LocalCatalogue(register.OrgId, register.BranchId);
         Shifts = new Shifts(register, store, commands, clock);
-        Counter = new Counter(register, store, commands, catalogue, Shifts, clock, Version);
+        Counter = new Counter(register, Client, store, commands, catalogue, Shifts, clock, Version);
+        Customers = new LocalCustomers(register, store, commands, clock);
+        Accounts = new AccountDesk(register, store, commands, Shifts, Counter, clock);
         SignIn = new CashierSignIn(register, Client, store, commands, clock);
-        _sync = new TillSync(new Exchange(register, Client, store, commands, catalogue, clock, Version));
+        Approvals = new Approvals(register, store, commands, clock);
+        Returns = new ReturnDesk(register, Client, store, commands, catalogue, Shifts, Approvals, clock, Version);
+        _sync = new TillSync(new Exchange(register, Client, store, commands, catalogue, Approvals, clock, Version));
         _live = new LiveConnection(register.Server, trust, device, _sync.Nudge, _sync.Reconnected);
     }
 
@@ -39,6 +45,10 @@ public sealed class Till : IAsyncDisposable
     public ShopClient Client { get; }
     public Shifts Shifts { get; }
     public Counter Counter { get; }
+    public LocalCustomers Customers { get; }
+    public AccountDesk Accounts { get; }
+    public ReturnDesk Returns { get; }
+    public Approvals Approvals { get; }
     public CashierSignIn SignIn { get; }
     public SyncStatus Status => _sync.Status;
 

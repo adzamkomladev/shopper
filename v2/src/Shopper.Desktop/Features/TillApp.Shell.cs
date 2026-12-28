@@ -5,11 +5,19 @@ namespace Shopper.Desktop.Features;
 /// <summary>The bar over every working screen: where you are, who you are, and whether the shop's server can hear you.</summary>
 public sealed partial class TillApp
 {
+    private enum Screen
+    {
+        Checkout,
+        Prices,
+        Sales,
+    }
+
     private void Working()
     {
         // v1's numbers. Its Ctrl+1 is the dashboard, which v2 does not have yet.
-        Shortcut(Keys.D2, KeyModifiers.Ctrl, GoCommand(false));
-        Shortcut(Keys.D3, KeyModifiers.Ctrl, GoCommand(true));
+        Shortcut(Keys.D2, KeyModifiers.Ctrl, GoCommand(Screen.Checkout));
+        Shortcut(Keys.D3, KeyModifiers.Ctrl, GoCommand(Screen.Prices));
+        Shortcut(Keys.P, KeyModifiers.Alt, GoCommand(Screen.Sales));
         Shortcut(Keys.F8, SyncCommand);
         Shortcut(Keys.L, KeyModifiers.Ctrl | KeyModifiers.Shift, SignOutCommand);
         using (Column().Grow())
@@ -19,8 +27,9 @@ public sealed partial class TillApp
                 Icon(Look.Receipt, role: Role.Decoration).Size(24).TextColor(Colors.AccentText);
                 using (Tabs(label: "Screens"))
                 {
-                    Tab("Checkout", !_onPrices, GoCommand(false)).MinHeight(48).Center().Tooltip("Ctrl+2");
-                    Tab("Prices", _onPrices, GoCommand(true)).MinHeight(48).Center().Tooltip("Ctrl+3");
+                    To("Checkout", Screen.Checkout, "Ctrl+2");
+                    To("Prices", Screen.Prices, "Ctrl+3");
+                    To("Sales", Screen.Sales, "Alt+P");
                 }
                 Spacer();
                 Connection(_till!.Status);
@@ -30,9 +39,19 @@ public sealed partial class TillApp
             }
             Divider();
             using (TabPanel().Grow().MinHeight(0))
-                Place(_onPrices ? _prices! : _counter!);
+                Place(
+                    _at switch
+                    {
+                        Screen.Prices => _prices!,
+                        Screen.Sales => _sales!,
+                        _ => (View)_counter!,
+                    }
+                );
         }
     }
+
+    private void To(string name, Screen screen, string keys) =>
+        Tab(name, _at == screen, GoCommand(screen), id: name).MinHeight(48).Center().Tooltip(keys);
 
     /// <summary>
     /// Being offline is ordinary, so it is said calmly and in words. Only a sale the server refused needs somebody.
@@ -65,16 +84,21 @@ public sealed partial class TillApp
         };
 
     [Command]
-    private void Go(bool prices)
+    private void Go(Screen screen)
     {
-        _onPrices = prices;
-        if (prices)
+        _at = screen;
+        if (screen == Screen.Checkout)
+            _counter!.Refresh(arrived: true);
+        else if (screen == Screen.Prices)
         {
             _prices!.Refresh();
             Focus("search");
         }
         else
-            _counter!.Refresh(arrived: true);
+        {
+            _sales!.Refresh();
+            Focus("sales");
+        }
     }
 
     [Command]

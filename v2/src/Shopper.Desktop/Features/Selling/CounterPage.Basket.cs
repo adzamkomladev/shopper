@@ -15,7 +15,8 @@ public sealed partial class CounterPage
                 ProblemBanner();
         if (Lines.Count == 0)
         {
-            Waiting();
+            Between();
+            OnHold();
             return;
         }
         using (ListBox(id: "basket", label: "Basket").Grow().MinHeight(0).ScrollY())
@@ -23,7 +24,7 @@ public sealed partial class CounterPage
                 Line(row, line);
     }
 
-    private void Waiting()
+    private void Between()
     {
         using (Column().Grow().ItemsCenter().Justify(Justify.Center).Gap(10))
         {
@@ -124,22 +125,24 @@ public sealed partial class CounterPage
         Divider();
         using (Row().MinHeight(56).PadX(24).PadY(6).Gap(ByWidth(1200, 14, 20)).ItemsCenter().WrapItems().KeepSize())
         {
-            // With nothing scanned, only one of the keys does anything.
-            foreach (
-                var (key, does) in Lines.Count == 0
-                    ? [("F2", "scan")]
-                    : ((string, string)[])
-                        [("F2", "scan"), ("↑↓", "choose line"), ("F4", "quantity"), ("Del", "remove"), ("F5", "charge")]
-            )
+            foreach (var (key, does) in Useful())
                 using (Row(id: key).Gap(6).ItemsCenter())
                 {
                     Text(key).Small().Bold();
                     Text(does).Small().Muted();
                 }
             Spacer();
+            Button("Hold", HoldCommand, ButtonKind.Ghost).MinHeight(44).Disabled(Lines.Count == 0).Tooltip("F6");
             Button("Empty basket", AskToEmptyCommand, ButtonKind.Ghost).MinHeight(44).Disabled(Lines.Count == 0).Tooltip("F11");
         }
     }
+
+    /// <summary>Only the keys that do something now.</summary>
+    private (string, string)[] Useful() =>
+        Lines.Count > 0 && Below(1200) ? [("F2", "scan"), ("F4", "quantity"), ("F5", "charge")]
+        : Lines.Count > 0 ? [("F2", "scan"), ("↑↓", "choose line"), ("F4", "quantity"), ("Del", "remove"), ("F5", "charge")]
+        : _held.Count > 0 ? [("F2", "scan"), ("F7", "sales on hold")]
+        : [("F2", "scan")];
 
     [Command]
     private void Pick(QuotedLine line)
@@ -151,8 +154,8 @@ public sealed partial class CounterPage
     [Command]
     private async void Remove(QuotedLine line)
     {
-        await ChangeAsync(() => till.Counter.RemoveAsync(cashier, line.Draft.Id));
         Focus("scan");
+        await ChangeAsync(() => till.Counter.RemoveAsync(cashier, line.Draft.Id));
     }
 
     [Command]
@@ -165,7 +168,9 @@ public sealed partial class CounterPage
     private async void Empty()
     {
         _emptying = false;
-        await ChangeAsync(() => till.Counter.EmptyAsync(cashier));
         Focus("scan");
+        await ChangeAsync(() => till.Counter.EmptyAsync(cashier));
+        if (Problem is null)
+            ClearPayment();
     }
 }

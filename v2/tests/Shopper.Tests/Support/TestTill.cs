@@ -53,6 +53,18 @@ public sealed class TestTill : IAsyncDisposable
         Till = await Till.OpenAsync(_home, _home.Read()!);
     }
 
+    private bool _left;
+
+    /// <summary>Closes Shopper and leaves its folder, for a window to open.</summary>
+    public async Task<string> LeaveAsync()
+    {
+        if (!_left)
+            await Till.DisposeAsync();
+        _left = true;
+        _home.Dispose();
+        return Folder;
+    }
+
     public async Task<Cashier> SignInAsync(string name, string pin)
     {
         var staff = await Till.SignIn.StaffAsync();
@@ -98,8 +110,7 @@ public sealed class TestTill : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        await Till.DisposeAsync();
-        _home.Dispose();
+        await LeaveAsync();
         Directory.Delete(Folder, recursive: true);
     }
 }

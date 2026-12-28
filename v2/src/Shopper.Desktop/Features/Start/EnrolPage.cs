@@ -27,11 +27,11 @@ public sealed partial class EnrolPage(RegisterHome home, Action<RegisterFile> jo
             }
             ProblemBanner();
             using (Field("Shop’s address", _serverProblem, "As shown beside the code", id: "server"))
-                TextField(_server, "https://shop.local").MinHeight(48).OnKey(Keys.Enter, JoinCommand);
+                Entry(_server, "server", "https://shop.local").OnKey(Keys.Enter, JoinCommand);
             using (Field("Code", _codeProblem, id: "code"))
-                TextField(_code, "000000").MinHeight(48).FontSize(20).OnKey(Keys.Enter, JoinCommand);
+                Entry(_code, "code", "000000").OnKey(Keys.Enter, JoinCommand);
             using (Field("Name of this till", _nameProblem, "Printed on its receipts", id: "name"))
-                TextField(_name, "Front counter").MinHeight(48).OnKey(Keys.Enter, JoinCommand);
+                Entry(_name, "name", "Front counter").OnKey(Keys.Enter, JoinCommand);
             Button(Busy ? "Setting up…" : "Set up this till", JoinCommand, ButtonKind.Primary)
                 .FillWidth()
                 .MinHeight(52)

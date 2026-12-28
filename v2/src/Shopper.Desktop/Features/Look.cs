@@ -1,4 +1,5 @@
 using Shopper.Domain;
+using Shopper.Domain.Sales;
 
 namespace Shopper.Desktop.Features;
 
@@ -65,6 +66,17 @@ internal static class Look
     public static string Typed(long amount) => Money.ToDecimal(amount).Replace(",", "", StringComparison.Ordinal);
 
     public static string Each(string unit) => unit == "each" ? "each" : $"per {unit}";
+
+    /// <summary>How a payment is named on screens and receipts.</summary>
+    public static string PaidBy(string kind) =>
+        kind switch
+        {
+            TenderKinds.Cash => "Cash",
+            TenderKinds.Card => "Card",
+            TenderKinds.Momo => "MoMo",
+            TenderKinds.Credit => "On account",
+            _ => "Points",
+        };
 
     private static ColorF Rgb(uint colour) => ColorF.FromRgb(colour);
 }

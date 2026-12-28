@@ -19,4 +19,7 @@ public static class Permissions
     public const string TakeMomo = "payment.momo";
     public const string RequestRefund = "refund.request";
     public const string ApproveRefund = "refund.approve";
+
+    /// <summary>What somebody else may allow on a till by typing their PIN there.</summary>
+    public static readonly string[] Approvals = [ApproveRefund, "sale.void", OverridePrice, "shift.approve", "staff.unlock"];
 }

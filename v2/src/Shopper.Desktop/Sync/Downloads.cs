@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
 using Shopper.Contracts;
+using Shopper.Desktop.Customers;
 using Shopper.Desktop.Registers;
 using Shopper.Desktop.Selling;
 using Shopper.Desktop.Storage;
@@ -76,6 +77,7 @@ internal sealed class Downloads(RegisterFile register, LocalStore store, LocalCo
                 Put(db, Entities.TaxRule, rule.Id, JsonSerializer.Serialize(rule, DomainJson.Default.TaxRule));
             foreach (var label in from.BarcodeMappings)
                 Put(db, Entities.Label, label.Id, JsonSerializer.Serialize(label, DomainJson.Default.LabelMapping));
+            CustomerLookup.Replace(db, register.OrgId, from.Customers);
             var settings = JsonSerializer.Serialize(from.Settings, DomainJson.Default.OrgSettings);
             Put(db, Entities.Settings, register.OrgId, settings);
             MoveTo(db, snapshot.Cursor);
@@ -93,6 +95,14 @@ internal sealed class Downloads(RegisterFile register, LocalStore store, LocalCo
     /// <summary>A kind of row this build has no use for yet is kept as it came, ready for the build that does.</summary>
     private void Apply(SqliteConnection db, Change change)
     {
+        if (change.Entity == Entities.Customer)
+        {
+            if (change.Op == "delete")
+                CustomerLookup.Remove(db, register.OrgId, change.EntityId);
+            else
+                CustomerLookup.Project(db, register.OrgId, change.Payload.Deserialize(DomainJson.Default.Customer)!);
+            return;
+        }
         var product = change is { Entity: Entities.Product, Op: not "delete" }
             ? change.Payload.Deserialize(DomainJson.Default.Product)
             : null;

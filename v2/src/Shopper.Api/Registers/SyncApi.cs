@@ -18,6 +18,7 @@ internal static class SyncApi
         api.MapPost("/sync/push", PushAsync);
         api.MapGet("/sync/changes", ChangesAsync);
         api.MapGet("/sync/snapshot", SnapshotAsync);
+        api.MapGet("/sync/approvers", ApproversAsync);
     }
 
     private static async Task<IResult> HandshakeAsync(
@@ -70,6 +71,14 @@ internal static class SyncApi
         var size = Math.Clamp(limit ?? ChangeFeed.LargestPage, 1, ChangeFeed.LargestPage);
         var page = await ChangeFeed.PullAsync(source, register.OrgId, register.StoreId, cursor, size, bootstrapped ?? false, ct);
         return Results.Json(page, ContractsJson.Default.PullResponse);
+    }
+
+    /// <summary>PIN hashes, so only a register with its own credential may ask, and it keeps them encrypted.</summary>
+    private static async Task<IResult> ApproversAsync(HttpContext http, NpgsqlDataSource source, CancellationToken ct)
+    {
+        var register = await RegisterAuth.RequireAsync(http, source, ct);
+        await using var db = await source.OpenConnectionAsync(ct);
+        return Results.Json(await Approvers.AtAsync(db, register, ct), ContractsJson.Default.ApproverList);
     }
 
     private static async Task<IResult> SnapshotAsync(HttpContext http, NpgsqlDataSource source, CancellationToken ct)

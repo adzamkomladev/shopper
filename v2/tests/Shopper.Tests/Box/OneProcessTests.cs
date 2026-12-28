@@ -47,7 +47,6 @@ public sealed class OneProcessTests
         await box.KillAsync();
         Assert.Equal("schedule|waiting", await StepAsync(database));
         await box.StartAsync();
-        heard.Clear();
 
         await Until.TrueAsync(async () => await StepAsync(database) == "start|completed", () => box.Log, seconds: 45);
         Assert.True(DateTimeOffset.UtcNow >= startsAt);
@@ -57,7 +56,14 @@ public sealed class OneProcessTests
                 "SELECT count(*) FROM audit_log WHERE command = 'price.publish' AND payload->>'phase' = 'start'"
             )
         );
-        // The till's own connection came back by itself and heard the new price begin.
+        // The till's own connection comes back by itself (it retries after 0, 2, 10 and 30 seconds) and hears the next change.
+        // What it missed while away it reads again on reconnecting, which ConnectedTillTests covers.
+        await Until.TrueAsync(() => Task.FromResult(hub.State == HubConnectionState.Connected), () => box.Log, seconds: 60);
+        heard.Clear();
+        var next = new SetPriceRequest(720_000, "New delivery");
+        Assert.True(
+            (await box.SendAsync(HttpMethod.Post, $"/api/prices/{product}", next, register, yaw.Token)).IsSuccessStatusCode
+        );
         await Until.TrueAsync(() => Task.FromResult(heard.Any(s => s.Topic == "catalogue")), () => box.Log);
 
         // Tills count one server: every one of these jobs ran in the process that serves the pages.

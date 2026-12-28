@@ -5,7 +5,8 @@ using Shopper.Application.Setup;
 
 var builder = WebApplication.CreateSlimBuilder(
     // Published files sit beside the binary, wherever it is started from.
-    new WebApplicationOptions { Args = args, ContentRootPath = Paths.Content }
+    // Settings are read once, at the start: a box needs no file watchers for them.
+    new WebApplicationOptions { Args = ["--hostBuilder:reloadConfigOnChange=false", .. args], ContentRootPath = Paths.Content }
 );
 var database = builder.Configuration["SHOPPER_DATABASE"]
     ?? "Host=127.0.0.1;Port=55431;Database=shopper;Username=postgres;Password=dev";

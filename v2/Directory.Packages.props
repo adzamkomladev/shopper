@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <!-- 0.4.1 brings the NativeAOT worker and workflows. -->
-    <RunwickVersion>0.4.0</RunwickVersion>
+    <RunwickVersion>0.4.1</RunwickVersion>
     <InertiaNetVersion>1.15.4</InertiaNetVersion>
   </PropertyGroup>
   <ItemGroup>

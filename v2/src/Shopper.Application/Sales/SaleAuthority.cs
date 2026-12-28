@@ -64,7 +64,7 @@ internal static class SaleAuthority
 
     /// <summary>Which approver, or null for the cashier, changed each overridden price.</summary>
     public static JsonArray OverrideAudit(SaleSnapshot sale) =>
-        [
+        new([
             .. sale
                 .Lines.Where(l => l.Override is not null)
                 .Select(l => new JsonObject
@@ -72,7 +72,7 @@ internal static class SaleAuthority
                     ["lineId"] = l.Id.ToString(),
                     ["approverId"] = l.Override!.ApproverId?.ToString(),
                 }),
-        ];
+        ]);
 
     /// <summary>The session comes back only while the register's credential, its place and the membership also hold.</summary>
     private static Task<Session?> SessionAsync(

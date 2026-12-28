@@ -61,6 +61,8 @@ public sealed partial class CounterPage
         }
         ClearPayment();
         till.Nudge();
+        if (_finished is { } receipt)
+            _ = till.Printing.AfterAsync(cashier, receipt);
         // Part of their credit or points may now be spoken for.
         if (_basket.Customer is not null)
             LearnAccount();

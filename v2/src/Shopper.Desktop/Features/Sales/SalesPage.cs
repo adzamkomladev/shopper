@@ -23,6 +23,7 @@ public sealed partial class SalesPage(Till till, Cashier cashier) : TillPage
     public async void Refresh()
     {
         await ListAsync();
+        await LookForPrinterAsync(till);
         Invalidate();
     }
 
@@ -37,6 +38,7 @@ public sealed partial class SalesPage(Till till, Cashier cashier) : TillPage
         }
         Shortcut(Keys.F2, FindCommand);
         Shortcut(Keys.E, KeyModifiers.Alt, ReturnCommand);
+        Shortcut(Keys.R, KeyModifiers.Alt, PrintCommand);
         using (Content("Sales").Direction(Axis.Row))
         {
             using (Column().Share())
@@ -114,50 +116,6 @@ public sealed partial class SalesPage(Till till, Cashier cashier) : TillPage
         }
     }
 
-    private void Chosen()
-    {
-        if (_shown is not { } paper || _found is not { } found)
-        {
-            using (Column().Pad(24).Gap(6))
-            {
-                Text("Choose a sale").Heading().Bold();
-                Text("Its receipt shows here.").Muted();
-            }
-            return;
-        }
-        var note = paper.Kind == "refund";
-        if (note)
-            using (Column().Pad(20).PadBottom(0).Gap(2).KeepSize())
-            {
-                Text(GiveBack(paper)).Muted();
-                Amount(paper.Total, 38, "Give back");
-            }
-        using (Column().Grow().MinHeight(0).ScrollY().Pad(16).ItemsCenter().Fill(Colors.Background))
-            Paper(paper);
-        if (note || !cashier.May(Permissions.RequestRefund))
-            return;
-        var any = Returnable(found);
-        using (Column().Pad(16).Gap(8).KeepSize())
-        {
-            if (!any)
-                Text("Everything that may come back has come back.").Small().Muted();
-            Button("Return goods", ReturnCommand, ButtonKind.Primary)
-                .FillWidth()
-                .MinHeight(52)
-                .Tooltip("Alt+E")
-                .Disabled(!any || Busy);
-        }
-    }
-
-    private bool Returnable(FoundSale found) =>
-        cashier.May(Permissions.RequestRefund) && found.Sold.Sale.Lines.Any(found.Sold.Returnable);
-
-    private static string GiveBack(ReceiptDocument note) =>
-        note.Total == 0 ? "Nothing to hand over"
-        : note.Tenders.Any(t => t.Kind == "cash") ? "Give back in cash"
-        : note.Tenders.Any(t => t.Kind == "momo") ? "Goes back to their MoMo"
-        : "Refunded on the card machine";
-
     [Command]
     private void Find() => Focus("sales");
 
@@ -179,7 +137,11 @@ public sealed partial class SalesPage(Till till, Cashier cashier) : TillPage
     [Command]
     private async void Show(PastSale sale) => await OnceAsync(async () => Take(await till.Returns.OpenAsync(sale.Id)));
 
-    private void Take(FoundSale found) => (_found, _shown) = (found, found.Sold.Receipt);
+    private void Take(FoundSale found)
+    {
+        (_found, _shown) = (found, found.Sold.Receipt);
+        LookForPaper();
+    }
 
     [Command]
     private void Return()
@@ -194,6 +156,8 @@ public sealed partial class SalesPage(Till till, Cashier cashier) : TillPage
     {
         _returning = null;
         _shown = note ?? _shown;
+        if (note is not null)
+            _ = till.Printing.AfterAsync(cashier, note);
         Refresh();
         Focus("sales");
     }

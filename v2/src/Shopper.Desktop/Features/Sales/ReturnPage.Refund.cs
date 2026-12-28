@@ -43,9 +43,11 @@ public sealed partial class ReturnPage
                     Button(reason, BecauseCommand(reason), id: reason).PadX(12).MinHeight(44).Focusable(false);
             if (found.NeedsManager)
                 Approval();
-            ProblemBanner();
         }
-        using (Column().Pad(20).PadTop(8).KeepSize())
+        using (Column().Pad(20).PadTop(8).Gap(12).KeepSize())
+        {
+            // Here and not above, where a refused PIN's reason could be scrolled out of sight.
+            ProblemBanner();
             Button(
                     Busy ? "Saving…"
                         : _preview is { } preview ? Format($"Refund {Money.ToDecimal(preview.Total)}")
@@ -58,6 +60,7 @@ public sealed partial class ReturnPage
                 .FontSize(18)
                 .Tooltip("F5")
                 .Disabled(Busy || _preview is null);
+        }
     }
 
     private void Way(string name, string kind) =>
@@ -92,7 +95,7 @@ public sealed partial class ReturnPage
             }
             using (RadioGroup(label: "Manager").Gap(4))
                 foreach (var manager in _managers)
-                    Radio(manager.Name, manager.Id == _manager, WhoCommand(manager), id: manager.Id).MinHeight(44);
+                    Radio(manager.Name, manager.Id == _manager, WhoCommand(manager), id: manager.Id).MinHeight(44).ItemsCenter();
             using (Field("Their PIN", _pinProblem, id: "pin"))
                 PasswordField(_pin, "").FillWidth().MinHeight(48).FontSize(20).OnKey(Keys.Enter, RefundCommand);
             Keypad(decimals: false, height: 44);
@@ -155,6 +158,9 @@ public sealed partial class ReturnPage
         _pin.SetText("");
         if (note is null)
         {
+            // Said at the box it is about, which then comes into view.
+            if (ProblemCode?.StartsWith("APPROVAL_", StringComparison.Ordinal) == true)
+                (_pinProblem, Problem) = (Problem, null);
             Focus(found.NeedsManager ? "pin" : "reason");
             return;
         }

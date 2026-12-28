@@ -15,7 +15,12 @@ public sealed record LocalAudit(
     Guid? EntityId = null,
     Guid? ApproverId = null,
     string? Reason = null
-);
+)
+{
+    /// <summary>For a document that is replaced whole, what it was and what it became.</summary>
+    public JsonNode? Before { get; init; }
+    public JsonNode? After { get; init; }
+}
 
 /// <summary>Runs every change to the till's data in one transaction with its row in the till's own audit chain.</summary>
 public sealed class LocalCommands(LocalStore store, Guid orgId, Guid deviceId, Guid branchId, string appVersion)
@@ -53,6 +58,8 @@ public sealed class LocalCommands(LocalStore store, Guid orgId, Guid deviceId, G
             EntityId = audit.EntityId,
             ApproverId = audit.ApproverId,
             Reason = audit.Reason,
+            Before = Redaction.Redact(audit.Before),
+            After = Redaction.Redact(audit.After),
             AppVersion = appVersion,
             Command = command,
             Payload = Redaction.Redact(audit.Payload)!,
@@ -65,9 +72,10 @@ public sealed class LocalCommands(LocalStore store, Guid orgId, Guid deviceId, G
         db.Execute(
             $"""
             INSERT INTO till_audit (id, org_id, actor_id, role, device_id, branch_id, device_time, approver_id, reason,
-              entity, entity_id, app_version, command, payload, chain_seq, prev_hash, hash, created_at, updated_at)
+              entity, entity_id, before, after, app_version, command, payload, chain_seq, prev_hash, hash, created_at, updated_at)
             VALUES ({entry.Id}, {orgId}, {entry.ActorId}, {entry.Role}, {deviceId}, {branchId},
-              {entry.DeviceTime?.ToUnixTimeMilliseconds()}, {entry.ApproverId}, {entry.Reason}, {entry.Entity}, {entry.EntityId}, {appVersion}, {command},
+              {entry.DeviceTime?.ToUnixTimeMilliseconds()}, {entry.ApproverId}, {entry.Reason}, {entry.Entity}, {entry.EntityId},
+              {entry.Before}, {entry.After}, {appVersion}, {command},
               {entry.Payload}, {entry.ChainSeq}, {entry.PrevHash}, {entry.Hash()}, {created}, {created})
             """
         );

@@ -1,4 +1,5 @@
 using Shopper.Desktop.Sync;
+using Shopper.Domain.Access;
 
 namespace Shopper.Desktop.Features;
 
@@ -10,6 +11,7 @@ public sealed partial class TillApp
         Checkout,
         Prices,
         Sales,
+        Settings,
     }
 
     private void Working()
@@ -18,6 +20,8 @@ public sealed partial class TillApp
         Shortcut(Keys.D2, KeyModifiers.Ctrl, GoCommand(Screen.Checkout));
         Shortcut(Keys.D3, KeyModifiers.Ctrl, GoCommand(Screen.Prices));
         Shortcut(Keys.P, KeyModifiers.Alt, GoCommand(Screen.Sales));
+        if (MaySetUp)
+            Shortcut(Keys.T, KeyModifiers.Alt, GoCommand(Screen.Settings));
         Shortcut(Keys.F8, SyncCommand);
         Shortcut(Keys.L, KeyModifiers.Ctrl | KeyModifiers.Shift, SignOutCommand);
         using (Column().Grow())
@@ -30,6 +34,8 @@ public sealed partial class TillApp
                     To("Checkout", Screen.Checkout, "Ctrl+2");
                     To("Prices", Screen.Prices, "Ctrl+3");
                     To("Sales", Screen.Sales, "Alt+P");
+                    if (MaySetUp)
+                        To("Settings", Screen.Settings, "Alt+T");
                 }
                 Spacer();
                 Connection(_till!.Status);
@@ -44,11 +50,14 @@ public sealed partial class TillApp
                     {
                         Screen.Prices => _prices!,
                         Screen.Sales => _sales!,
+                        Screen.Settings => _settings!,
                         _ => (View)_counter!,
                     }
                 );
         }
     }
+
+    private bool MaySetUp => _cashier!.May(Permissions.ShopSettings);
 
     private void To(string name, Screen screen, string keys) =>
         Tab(name, _at == screen, GoCommand(screen), id: name).MinHeight(48).Center().Tooltip(keys);
@@ -94,10 +103,15 @@ public sealed partial class TillApp
             _prices!.Refresh();
             Focus("search");
         }
-        else
+        else if (screen == Screen.Sales)
         {
             _sales!.Refresh();
             Focus("sales");
+        }
+        else
+        {
+            _settings!.Refresh();
+            Focus("settings");
         }
     }
 

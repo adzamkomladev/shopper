@@ -1,7 +1,9 @@
 using Shopper.Desktop.Features.Prices;
 using Shopper.Desktop.Features.Sales;
 using Shopper.Desktop.Features.Selling;
+using Shopper.Desktop.Features.Settings;
 using Shopper.Desktop.Features.Start;
+using Shopper.Desktop.Printing;
 using Shopper.Desktop.Registers;
 using Shopper.Desktop.Selling;
 using Shopper.Desktop.Storage;
@@ -21,6 +23,8 @@ public sealed partial class TillApp : App
     private CounterPage? _counter;
     private PricesPage? _prices;
     private SalesPage? _sales;
+    private SettingsPage? _settings;
+    private PrintJob? _told;
     private Screen _at;
     private string? _stopped;
     private (string?, int) _heard;
@@ -97,13 +101,14 @@ public sealed partial class TillApp : App
     {
         _till = await Till.OpenAsync(_home!, register);
         _till.Changed += () => Post(SyncedCommand);
+        _till.Printing.Changed += () => Post(PrintedCommand);
         _till.Connect();
         AskWho();
     }
 
     private void AskWho()
     {
-        (_cashier, _counter, _prices, _sales, _at) = (null, null, null, null, Screen.Checkout);
+        (_cashier, _counter, _prices, _sales, _settings, _at) = (null, null, null, null, null, Screen.Checkout);
         var page = new SignInPage(_till!, SignedIn);
         _start = page;
         page.Open();
@@ -126,6 +131,7 @@ public sealed partial class TillApp : App
         _counter = new CounterPage(_till!, _cashier!, say);
         _prices = new PricesPage(_till!, _cashier!, say);
         _sales = new SalesPage(_till!, _cashier!);
+        _settings = new SettingsPage(_till!, _cashier!, say);
         _counter.Refresh(arrived: true);
         Invalidate();
     }
@@ -141,6 +147,22 @@ public sealed partial class TillApp : App
         _counter?.Refresh(arrived: false);
         _prices?.Refresh();
         _sales?.Refresh();
+    }
+
+    /// <summary>A paper came out, or did not. When the screen it belongs to is gone, whoever is at the till is told here.</summary>
+    [Command]
+    private void Printed()
+    {
+        if (_till?.Printing.Last is not { Outcome: PrintOutcome.Failed } job || job == _told)
+            return;
+        _told = job;
+        var shown = job.Paper is { } paper && (_at == Screen.Sales ? _sales?.Shows(paper) : _counter?.Shows(paper)) == true;
+        if (!shown)
+            _toasts.Show(
+                job.Paper is null ? job.Problem! : $"{job.Paper} did not print. {job.Problem}",
+                NoticeKind.Error,
+                timeout: 12
+            );
     }
 
     [Command]

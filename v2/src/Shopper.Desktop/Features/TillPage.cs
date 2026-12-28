@@ -10,6 +10,9 @@ public abstract partial class TillPage : Page
     /// <summary>Why the last thing asked for did not happen, in words for the person who asked.</summary>
     protected string? Problem { get; set; }
 
+    /// <summary>Which rule refused, for a page that shows the reason beside the box it is about.</summary>
+    protected string? ProblemCode { get; private set; }
+
     /// <summary>Something that must finish before it is asked for again.</summary>
     protected bool Busy { get; private set; }
 
@@ -19,7 +22,7 @@ public abstract partial class TillPage : Page
     /// <summary>Runs what a person asked for. An expected refusal is shown to them; anything else is a fault and is not hidden.</summary>
     protected async Task<bool> TryAsync(Func<Task> work)
     {
-        Problem = null;
+        Problem = ProblemCode = null;
         try
         {
             await work();
@@ -28,6 +31,7 @@ public abstract partial class TillPage : Page
         catch (Exception refused)
             when (refused is RuleException or ServerRefused or ServerUnreachable or LocalStoreException or OverflowException)
         {
+            ProblemCode = (refused as RuleException)?.Code;
             Problem = refused is OverflowException ? "That amount is too large." : refused.Message;
             return false;
         }

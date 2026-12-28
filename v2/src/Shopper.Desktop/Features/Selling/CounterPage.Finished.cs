@@ -24,8 +24,20 @@ public sealed partial class CounterPage
                     Text($"Paid {Money.ToDecimal(sale.Paid)} for {Money.ToDecimal(sale.Total)}").Muted();
             }
             Spacer();
+            if (HasPrinter)
+                Copies(till.Printing.Last, sale, printed: false, PrintCommand);
             Button("Next customer", ScanCommand, ButtonKind.Primary, id: "next").FillWidth().MinHeight(60).FontSize(18);
             Text("Or just scan the next item.").Small().Muted();
         }
+    }
+
+    /// <summary>Whether this paper is on screen, with what became of it beside it.</summary>
+    public bool Shows(string paper) => _finished?.Header.ReceiptNumber == paper;
+
+    [Command]
+    private async void Print()
+    {
+        if (_finished is { } sale)
+            await CopyAsync(till, cashier, sale);
     }
 }

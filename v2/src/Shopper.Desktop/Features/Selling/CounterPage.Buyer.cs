@@ -132,6 +132,7 @@ public sealed partial class CounterPage
     private void PaidOn(AccountSlip slip)
     {
         Answered();
+        _ = till.Printing.AccountAsync(cashier, slip);
         say($"{Money.ToDecimal(slip.Amount)} onto the account of {slip.Customer}");
         // Shows straight away what it leaves them owing. The server says the same once the payment reaches it.
         if (_account is { } account)

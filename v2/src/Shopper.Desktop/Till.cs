@@ -1,5 +1,6 @@
 using System.Reflection;
 using Shopper.Desktop.Customers;
+using Shopper.Desktop.Printing;
 using Shopper.Desktop.Registers;
 using Shopper.Desktop.Returns;
 using Shopper.Desktop.Selling;
@@ -36,6 +37,8 @@ public sealed class Till : IAsyncDisposable
         SignIn = new CashierSignIn(register, Client, store, commands, clock);
         Approvals = new Approvals(register, store, commands, clock);
         Returns = new ReturnDesk(register, Client, store, commands, catalogue, Shifts, Approvals, clock, Version);
+        Settings = new SettingsDesk(register, store, commands, clock);
+        Printing = new PrintDesk(register, store, commands, clock);
         _sync = new TillSync(new Exchange(register, Client, store, commands, catalogue, Approvals, clock, Version));
         _live = new LiveConnection(register.Server, trust, device, _sync.Nudge, _sync.Reconnected);
     }
@@ -49,6 +52,8 @@ public sealed class Till : IAsyncDisposable
     public AccountDesk Accounts { get; }
     public ReturnDesk Returns { get; }
     public Approvals Approvals { get; }
+    public SettingsDesk Settings { get; }
+    public PrintDesk Printing { get; }
     public CashierSignIn SignIn { get; }
     public SyncStatus Status => _sync.Status;
 
@@ -89,6 +94,7 @@ public sealed class Till : IAsyncDisposable
     {
         await _live.DisposeAsync();
         await _sync.DisposeAsync();
+        await Printing.DisposeAsync();
         Client.Dispose();
         Store.Dispose();
     }

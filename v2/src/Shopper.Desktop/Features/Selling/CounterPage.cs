@@ -31,8 +31,8 @@ public sealed partial class CounterPage(Till till, Cashier cashier, Action<strin
     public async void Refresh(bool arrived)
     {
         // Before anything is read: what is scanned while the basket loads must still land in the box.
-        if (arrived && _finished is null)
-            Focus("scan");
+        if (arrived)
+            Focus(_finished is null ? "scan" : "next");
         await TryAsync(ReadAsync);
         await FinishPaidAsync();
         // A customer added here has reached the server, or the server is back.
@@ -49,6 +49,7 @@ public sealed partial class CounterPage(Till till, Cashier cashier, Action<strin
         Show(await till.Counter.ReadAsync(cashier));
         _held = await till.Counter.HeldAsync(cashier);
         _free = await till.Counter.FreeMomoAsync(cashier);
+        await LookForPrinterAsync(till);
     }
 
     protected override void Render()
@@ -108,7 +109,7 @@ public sealed partial class CounterPage(Till till, Cashier cashier, Action<strin
             Shortcut(way.Key, KeyModifiers.Alt, MethodCommand(way.Kind));
         Shortcut(Keys.U, KeyModifiers.Alt, WhoCommand);
         Shortcut(Keys.E, KeyModifiers.Alt, CorrectCommand);
-        Shortcut(Keys.R, KeyModifiers.Alt, DetachCommand);
+        Shortcut(Keys.R, KeyModifiers.Alt, _finished is null ? DetachCommand : PrintCommand);
         Shortcut(Keys.A, KeyModifiers.Alt, AccountCommand);
     }
 

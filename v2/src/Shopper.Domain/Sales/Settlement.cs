@@ -8,6 +8,12 @@ public sealed record Settlement(long Gross, long RoundingLine, long Total, long 
     public const string RoundToTenPesewas = "10p";
     public const string NoRounding = "none";
 
+    /// <summary>
+    /// Weighed goods can end finer than a pesewa: 34.608 is shown, typed and charged to a card as 34.61. Paying the
+    /// figure on the screen pays exactly what is left.
+    /// </summary>
+    public static long Meant(long typed, long left) => typed == Money.RoundCash(left, Money.Pesewa) ? left : typed;
+
     public static Settlement Of(long gross, IReadOnlyCollection<SaleTender> tenders, string rounding, bool payingCash = false)
     {
         var nonCash = Money.Sum(tenders.Where(t => t.Kind != TenderKinds.Cash).Select(t => t.Amount));

@@ -29,7 +29,7 @@ public sealed record BasketView(
 public sealed record PaymentTaken(BasketView Basket, ReceiptDocument? Receipt);
 
 /// <summary>Everything a cashier does to a basket. It is all local: the shop's connection plays no part in selling.</summary>
-public sealed class Counter(
+public sealed partial class Counter(
     RegisterFile register,
     LocalStore store,
     LocalCommands commands,

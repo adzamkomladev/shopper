@@ -33,6 +33,7 @@ public static class Topics
 {
     public const string Catalogue = "catalogue";
     public const string Sales = "sales";
+    public const string Registers = "registers";
 }
 
 /// <summary>Stages a job in the command's own transaction: it runs if, and only if, the change commits.</summary>

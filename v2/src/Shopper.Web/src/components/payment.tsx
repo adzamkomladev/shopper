@@ -1,9 +1,10 @@
 import { useForm } from '@inertiajs/react'
 import { useState, type FormEvent } from 'react'
-import { amount, cedis, parse, typed } from '../lib/format'
+import { amount, parse, typed } from '../lib/format'
 import { routes } from '../../types/routes'
 import type { BasketView } from '../../types/inertia'
 import { Button, Choice, Field } from './controls'
+import { Total } from './total'
 
 const METHODS = [
   { value: 'cash', label: 'Cash' },
@@ -20,7 +21,7 @@ export function Payment({ id, basket, waiting }: Props) {
   const cash = method === 'cash'
   const due = cash ? basket.cashDue : basket.total
   const received = parse(form.data.received)
-  const change = received === null ? 0 : received - due
+  const change = received === null || typed(received) === typed(due) ? 0 : received - due
 
   const charge = (event: FormEvent) => {
     event.preventDefault()
@@ -39,10 +40,12 @@ export function Payment({ id, basket, waiting }: Props) {
     <form id={id} onSubmit={charge} className="flex min-h-full flex-col gap-5 p-4 lg:p-6">
       <div>
         <p className="text-quiet">{cash && basket.cashDue !== basket.total ? 'To pay in cash, rounded' : 'To pay'}</p>
-        <p aria-live="polite" className="num text-5xl leading-tight font-semibold tracking-tight">
-          {cedis(due)}
+        <p aria-live="polite">
+          <Total value={due} />
         </p>
-        <p className="num text-sm text-quiet">Includes {amount(basket.tax)} VAT and levies</p>
+        <p className="num text-sm text-quiet">
+          {basket.tax > 0 ? `Includes ${amount(basket.tax)} VAT and levies` : due > 0 && 'No VAT or levies'}
+        </p>
       </div>
       <Choice label="Payment method" value={method} options={METHODS} onChange={setMethod} />
       {cash ? (
@@ -77,7 +80,8 @@ export function Payment({ id, basket, waiting }: Props) {
             minLength={4}
             maxLength={12}
             pattern="[A-Za-z0-9]+"
-            note="From the card terminal’s slip"
+            needs="Type the code on the terminal’s slip."
+            note="From the terminal’s slip"
             value={form.data.approvalCode}
             onChange={(event) => form.setData('approvalCode', event.target.value)}
           />
@@ -88,6 +92,7 @@ export function Payment({ id, basket, waiting }: Props) {
             autoComplete="off"
             maxLength={4}
             pattern="[0-9]{4}"
+            needs="All four, or none."
             value={form.data.last4}
             onChange={(event) => form.setData('last4', event.target.value)}
           />
@@ -103,19 +108,19 @@ export function Payment({ id, basket, waiting }: Props) {
           <p className="flex items-baseline justify-between">
             <span className="text-quiet">{change < 0 ? 'Still to pay' : 'Change'}</span>
             <span className={`num text-2xl font-semibold ${change < 0 ? 'text-danger' : ''}`}>
-              {cedis(Math.abs(change))}
+              {amount(Math.abs(change))}
             </span>
           </p>
         )}
         <Button
           type="submit"
           look="primary"
-          keys="F9"
+          keys="F5"
           busy={form.processing}
           disabled={!basket.sellable || waiting || (cash && change < 0)}
           className="h-16 text-lg"
         >
-          {form.processing ? 'Saving the sale…' : `Charge ${cedis(due)}`}
+          {form.processing ? 'Saving the sale…' : `Charge ${amount(due)}`}
         </Button>
       </div>
     </form>

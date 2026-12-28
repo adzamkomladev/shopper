@@ -28,6 +28,7 @@ export default function SignIn({ shop }: SignInPage) {
         <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
         <Field
           label="Email"
+          needs="Type your email address."
           type="email"
           autoComplete="username"
           autoFocus
@@ -37,6 +38,7 @@ export default function SignIn({ shop }: SignInPage) {
         />
         <Field
           label="Password"
+          needs="Type your password."
           type="password"
           autoComplete="current-password"
           required

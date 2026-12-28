@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Shopper.Api.Setup;
 using Shopper.Application.Access;
 using Shopper.Application.Catalogue;
+using Shopper.Application.Registers;
 using Shopper.Application.Reports;
 using Shopper.Domain.Access;
 
@@ -51,6 +52,7 @@ internal static class PagesSetup
         pages.MapProducts();
         pages.MapCheckout();
         pages.MapSales();
+        pages.MapTills();
     }
 }
 
@@ -60,6 +62,7 @@ internal static class PagesSetup
 [JsonSerializable(typeof(CheckoutPage))]
 [JsonSerializable(typeof(SalesPage))]
 [JsonSerializable(typeof(SalePage))]
+[JsonSerializable(typeof(TillsPage))]
 [JsonSerializable(typeof(Viewer))]
 [JsonSerializable(typeof(string))]
 [JsonSerializable(typeof(bool))]
@@ -78,4 +81,7 @@ internal static class PagesSetup
 [JsonSerializable(typeof(AddLineForm))]
 [JsonSerializable(typeof(QuantityForm))]
 [JsonSerializable(typeof(ChargeForm))]
+[JsonSerializable(typeof(List<RegisterRow>))]
+[JsonSerializable(typeof(TillCodeForm))]
+[JsonSerializable(typeof(TillCode))]
 internal sealed partial class PagesJson : JsonSerializerContext;

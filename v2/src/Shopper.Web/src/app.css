@@ -16,6 +16,7 @@
   --color-tint: var(--tint);
   --color-danger: var(--danger);
   --color-good: var(--good);
+  --color-warn: var(--warn);
   --color-paper: #fff;
   --color-carbon: #1c2526;
 }
@@ -36,6 +37,7 @@
   --tint: light-dark(oklch(0.945 0.022 200), oklch(0.3 0.036 206));
   --danger: light-dark(oklch(0.52 0.19 27), oklch(0.76 0.135 24));
   --good: light-dark(oklch(0.49 0.11 155), oklch(0.79 0.13 157));
+  --warn: light-dark(oklch(0.5 0.115 62), oklch(0.82 0.13 78));
 }
 
 @layer base {
@@ -43,6 +45,10 @@
     background: var(--page);
     color: var(--ink);
     -webkit-tap-highlight-color: transparent;
+    accent-color: var(--brand);
+    caret-color: var(--brand);
+    scrollbar-color: var(--field) transparent;
+    scrollbar-width: thin;
   }
   body {
     font-size: 0.9375rem;
@@ -52,6 +58,9 @@
   .num {
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.012em;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--brand) 28%, transparent);
   }
   :focus-visible {
     outline: 2px solid var(--brand);

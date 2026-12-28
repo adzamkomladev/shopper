@@ -209,6 +209,26 @@ const r14 = Object.assign(
   },
 )
 
+const r15_url = (options?: RouteOptions): string => build([['tills']], [], undefined, options)
+const r15 = Object.assign(
+  (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r15_url(options), method: 'get' }),
+  {
+    url: r15_url,
+    definition: { methods: ['get'] as const, url: '/tills' },
+    get: (options?: RouteOptions): RouteDefinition<'get'> => ({ url: r15_url(options), method: 'get' }),
+  },
+)
+
+const r16_url = (options?: RouteOptions): string => build([['tills'], ['code']], [], undefined, options)
+const r16 = Object.assign(
+  (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r16_url(options), method: 'post' }),
+  {
+    url: r16_url,
+    definition: { methods: ['post'] as const, url: '/tills/code' },
+    post: (options?: RouteOptions): RouteDefinition<'post'> => ({ url: r16_url(options), method: 'post' }),
+  },
+)
+
 export const routes = {
   checkout: Object.assign(r0, {
     charge: r1,
@@ -231,6 +251,9 @@ export const routes = {
     store: r13,
   }),
   signOut: r14,
+  tills: Object.assign(r15, {
+    code: r16,
+  }),
 }
 
 export interface RouteBodies {
@@ -240,6 +263,7 @@ export interface RouteBodies {
   'checkout.register': RegisterForm
   'products.price': PriceForm
   'signIn.store': SignInForm
+  'tills.code': TillCodeForm
 }
 
 export interface RouteBodiesByMethod {
@@ -260,6 +284,9 @@ export interface RouteBodiesByMethod {
   }
   'signIn.store': {
     post: SignInForm
+  }
+  'tills.code': {
+    post: TillCodeForm
   }
 }
 
@@ -294,5 +321,9 @@ export interface PriceForm {
 export interface SignInForm {
   email: string | null
   password: string | null
+}
+
+export interface TillCodeForm {
+  branchId: string
 }
 

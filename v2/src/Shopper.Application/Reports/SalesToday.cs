@@ -19,7 +19,7 @@ public sealed record SaleRow(
 );
 
 /// <summary>The ledger's figures for the day; a report never adds sales up a second way.</summary>
-public sealed record DayTotals(long Takings, long SalesBeforeTax, long Tax, int Count);
+public sealed record DayTotals(long Takings, long SalesBeforeTax, long Tax, long Rounding, int Count);
 
 public static class SalesToday
 {
@@ -71,6 +71,7 @@ public static class SalesToday
             Of("cash_drawer", "momo_clearing", "card_clearing", "receivables"),
             -Of("sales"),
             -Of("vat", "nhil", "getfund", "covid"),
+            -Of("rounding"),
             count
         );
     }

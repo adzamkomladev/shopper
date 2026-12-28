@@ -7,6 +7,7 @@ export interface InertiaPages {
   sale: SalePage
   sales: SalesPage
   'sign-in': SignInPage
+  tills: TillsPage
 }
 
 export interface SharedProps {
@@ -43,6 +44,12 @@ export interface SalesPage {
 
 export interface SignInPage {
   shop: string | null
+}
+
+export interface TillsPage {
+  tills?: RegisterRow[]
+  branches: BranchChoice[]
+  address: string
 }
 
 export interface Viewer {
@@ -131,7 +138,18 @@ export interface DayTotals {
   takings: number
   salesBeforeTax: number
   tax: number
+  rounding: number
   count: number
+}
+
+export interface RegisterRow {
+  id: string
+  name: string
+  code: string
+  branch: string
+  browser: boolean
+  addedAt: string
+  lastSale: string | null
 }
 
 export interface BasketLine {

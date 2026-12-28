@@ -14,7 +14,6 @@ export default function ErrorPage({ status }: { status: number }) {
   return (
     <main className="mx-auto grid min-h-dvh max-w-md content-center gap-3 p-6">
       <Head title={title} />
-      <p className="num text-quiet">{status}</p>
       <h1 className="text-2xl font-semibold tracking-tight text-balance">{title}</h1>
       <p className="text-quiet">{help}</p>
       <Link

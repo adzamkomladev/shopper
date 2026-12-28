@@ -46,8 +46,8 @@ export function Receipt({ receipt }: { receipt: ReceiptDocument }) {
         </>
       )}
       <p className="flex justify-between text-base font-semibold">
-        <span>Total</span>
-        <span>GH₵ {amount(receipt.total)}</span>
+        <span>Total, GH₵</span>
+        <span>{amount(receipt.total)}</span>
       </p>
       {receipt.tenders.map((tender) => (
         <Row

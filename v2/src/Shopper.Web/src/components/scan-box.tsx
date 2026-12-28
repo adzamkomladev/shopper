@@ -72,7 +72,7 @@ export function ScanBox({ ref, matches, find, busy, problem, onAdd, onEdit }: Pr
         ref={ref}
         autoFocus
         role="combobox"
-        aria-label="Scan a barcode, or type a product name"
+        aria-label="Scan, or type a product name"
         aria-expanded={open}
         aria-controls={list}
         aria-activedescendant={open ? `${list}-${at}` : undefined}
@@ -84,7 +84,7 @@ export function ScanBox({ ref, matches, find, busy, problem, onAdd, onEdit }: Pr
         value={text}
         onChange={(event) => type(event.target.value)}
         onKeyDown={press}
-        className="h-15 w-full bg-transparent pr-12 pl-12 text-lg outline-none placeholder:text-quiet focus-visible:shadow-[inset_0_-2px_var(--brand)] lg:pl-14"
+        className="h-15 w-full truncate bg-transparent pr-12 pl-12 text-lg outline-none placeholder:text-quiet focus-visible:shadow-[inset_0_-2px_var(--brand)] lg:pl-14"
       />
       {busy && (
         <LoaderCircle size={18} aria-label="Adding" className="absolute top-5.5 right-4 animate-spin text-quiet" />

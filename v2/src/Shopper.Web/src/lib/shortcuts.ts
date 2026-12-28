@@ -2,7 +2,7 @@ import type { RefCallback } from 'react'
 
 export type Shortcuts = Record<string, () => void>
 
-/** "F9", "/" or "Ctrl+Enter". Command counts as Control. */
+/** "F5", "/" or "Ctrl+Enter". Command counts as Control. */
 const nameOf = (event: KeyboardEvent) => `${event.ctrlKey || event.metaKey ? 'Ctrl+' : ''}${event.key}`
 
 const typing = (target: EventTarget | null) =>

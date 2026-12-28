@@ -26,12 +26,16 @@ public sealed class TestTill : IAsyncDisposable
     /// <summary>Set up with a manager's code, against a real box.</summary>
     public static async Task<TestTill> EnrolAsync(Box box, Database database, Shop shop, string name = "Till 2")
     {
+        var home = RegisterHome.Take(NewFolder())!;
+        var register = await Enrolment.JoinAsync(home, box.Address, await CodeAsync(database, shop), name);
+        return new TestTill(home, await Till.OpenAsync(home, register));
+    }
+
+    public static async Task<string> CodeAsync(Database database, Shop shop)
+    {
         var orgId = Guid.Parse(await database.OneAsync("SELECT id FROM org"));
         var branchId = Guid.Parse(await database.OneAsync("SELECT id FROM branch"));
-        var code = await new Enrollment(shop.Commands).IssueAsync(new CommandContext(orgId, "test"), branchId, default);
-        var home = RegisterHome.Take(NewFolder())!;
-        var register = await Enrolment.JoinAsync(home, box.Address, code.Code, name);
-        return new TestTill(home, await Till.OpenAsync(home, register));
+        return (await new Enrollment(shop.Commands).IssueAsync(new CommandContext(orgId, "test"), branchId, default)).Code;
     }
 
     public static async Task<TestTill> OpenAsync(string folder)

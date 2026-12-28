@@ -1,16 +1,26 @@
 import { Link, router, usePage } from '@inertiajs/react'
-import { BarChart3, LogOut, ScanBarcode, Tags } from 'lucide-react'
+import { BarChart3, LogOut, Monitor, ScanBarcode, Tags } from 'lucide-react'
 import type { ReactNode, Ref } from 'react'
 import { routes } from '../../types/routes'
 
+type ShellProps = {
+  children: ReactNode
+  aside?: ReactNode
+  /** The menu entry this page belongs to, when its address says otherwise. */
+  at?: string
+  ref?: Ref<HTMLDivElement>
+}
+
 /** The frame around every signed-in page: one thin bar, with the work below it. On a phone the links sit under the thumb. */
-export function Shell({ children, aside, ref }: { children: ReactNode; aside?: ReactNode; ref?: Ref<HTMLDivElement> }) {
+export function Shell({ children, aside, at, ref }: ShellProps) {
   const { url, props } = usePage()
+  const here = at ?? url
   const viewer = props.viewer
   const links = [
     { href: '/products', label: 'Products', icon: Tags, show: true },
     { href: '/checkout', label: 'Checkout', icon: ScanBarcode, show: viewer.maySell },
     { href: '/sales', label: 'Sales today', icon: BarChart3, show: viewer.maySeeSales },
+    { href: '/tills', label: 'Tills', icon: Monitor, show: viewer.mayEnroll },
   ].filter((link) => link.show)
   return (
     <div ref={ref} className="flex h-dvh flex-col">
@@ -21,8 +31,8 @@ export function Shell({ children, aside, ref }: { children: ReactNode; aside?: R
             <Link
               key={link.href}
               href={link.href}
-              aria-current={url.startsWith(link.href) ? 'page' : undefined}
-              className="flex items-center border-b-2 border-transparent px-3 pt-0.5 font-medium text-quiet hover:text-ink aria-[current=page]:border-brand aria-[current=page]:text-ink"
+              aria-current={here.startsWith(link.href) ? 'page' : undefined}
+              className="flex items-center whitespace-nowrap border-b-2 border-transparent px-3 pt-0.5 font-medium text-quiet hover:text-ink aria-[current=page]:border-brand aria-[current=page]:text-ink"
             >
               {link.label}
             </Link>
@@ -33,12 +43,11 @@ export function Shell({ children, aside, ref }: { children: ReactNode; aside?: R
           <span className="truncate text-sm">{viewer.name}</span>
           <button
             type="button"
-            aria-label="Sign out"
-            title="Sign out"
             onClick={() => router.post(routes.signOut.url())}
-            className="-mr-2 grid size-11 shrink-0 place-items-center rounded-lg text-quiet hover:bg-sunk hover:text-ink"
+            className="-mr-2 flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-lg px-2 text-sm text-quiet hover:bg-sunk hover:text-ink"
           >
             <LogOut size={18} aria-hidden />
+            <span className="max-md:sr-only">Sign out</span>
           </button>
         </div>
       </header>
@@ -51,7 +60,7 @@ export function Shell({ children, aside, ref }: { children: ReactNode; aside?: R
           <Link
             key={link.href}
             href={link.href}
-            aria-current={url.startsWith(link.href) ? 'page' : undefined}
+            aria-current={here.startsWith(link.href) ? 'page' : undefined}
             className="flex h-14 flex-col items-center justify-center gap-0.5 text-xs text-quiet aria-[current=page]:font-semibold aria-[current=page]:text-brand"
           >
             <link.icon size={20} aria-hidden />

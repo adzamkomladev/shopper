@@ -1,4 +1,4 @@
-import { useId, type ComponentProps, type ReactNode } from 'react'
+import { useId, useState, type ComponentProps, type ReactNode } from 'react'
 
 const looks = {
   primary: 'bg-brand text-on-brand hover:opacity-90 active:opacity-80',
@@ -37,10 +37,15 @@ type FieldProps = ComponentProps<'input'> & {
   label: string
   note?: ReactNode
   problem?: string | undefined
+  /** What to say when the browser finds the box empty or malformed, in place of its own bubble. */
+  needs?: string
   big?: boolean
 }
 
-export function Field({ label, note, problem, big, className = '', id = label, ...rest }: FieldProps) {
+export function Field({ label, note, needs, big, className = '', id = label, onChange, ...rest }: FieldProps) {
+  const [wrong, setWrong] = useState(false)
+  const problem = wrong ? needs : rest.problem
+  delete rest.problem
   const size = big ? 'h-14 text-2xl font-semibold num' : 'h-11'
   return (
     <div className={className}>
@@ -50,6 +55,17 @@ export function Field({ label, note, problem, big, className = '', id = label, .
       <input
         {...rest}
         id={id}
+        onChange={(event) => {
+          setWrong(false)
+          onChange?.(event)
+        }}
+        onInvalid={(event) => {
+          if (!needs) return
+          event.preventDefault()
+          setWrong(true)
+          if (event.currentTarget.form?.querySelector('input:invalid') === event.currentTarget)
+            event.currentTarget.focus()
+        }}
         aria-invalid={problem ? true : undefined}
         aria-describedby={problem || note ? `${id}-note` : undefined}
         className={`w-full rounded-lg border bg-surface px-3 placeholder:font-normal placeholder:text-quiet ${problem ? 'border-danger' : 'border-field'} ${size}`}

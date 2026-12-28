@@ -68,10 +68,15 @@ public sealed class BrowserCharge(CommandRunner commands, string appVersion)
         var (register, now) = (cashier.Register, IsoTime.Truncate(DateTimeOffset.UtcNow));
         var refs = await CatalogueReader.ReferencesAsync(scope.Db, scope.OrgId, [.. basket.Lines.Select(l => l.ProductId)], ct);
         var quote = Quoting.Basket(refs, register.BranchId, now, basket.Lines);
-        var tenders = payments
-            .Select(p => new SaleTender(Guid.CreateVersion7(), p.Kind, p.Amount, null, p.ApprovalCode, p.Last4))
-            .ToList();
-        var settlement = SaleBuilder.Settle(quote, tenders, refs.Settings.CashRounding);
+        var rounding = refs.Settings.CashRounding;
+        List<SaleTender> tenders = [];
+        foreach (var p in payments)
+        {
+            var left = Settlement.Of(quote.Totals.Gross, tenders, rounding, p.Kind == TenderKinds.Cash).Balance;
+            var amount = Settlement.Meant(p.Amount, left);
+            tenders.Add(new SaleTender(Guid.CreateVersion7(), p.Kind, amount, null, p.ApprovalCode, p.Last4));
+        }
+        var settlement = SaleBuilder.Settle(quote, tenders, rounding);
         return SaleBuilder.Build(
             basket.Id,
             new Register(

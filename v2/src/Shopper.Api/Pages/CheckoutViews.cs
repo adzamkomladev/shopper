@@ -1,5 +1,7 @@
+using Npgsql;
 using Shopper.Application.Checkout;
 using Shopper.Domain.Sales;
+using Shopper.Persistence;
 
 namespace Shopper.Api.Pages;
 
@@ -26,8 +28,6 @@ public sealed record BasketView(
     bool Sellable
 )
 {
-    private static readonly long[] Notes = [5, 10, 20, 50, 100, 200];
-
     public static BasketView Of(Basket basket, Quote quote, string rounding)
     {
         var due = Settlement.Of(quote.Totals.Gross, [], rounding, payingCash: true).Total;
@@ -38,22 +38,10 @@ public sealed record BasketView(
             quote.Totals.Levies,
             quote.Totals.Gross,
             due,
-            [.. Choices(due)],
+            LikelyCash.For(due),
             quote.Sellable
         );
     }
-
-    /// <summary>The exact amount, then what a customer is likely to hand over: the next whole amount in each note.</summary>
-    private static IEnumerable<long> Choices(long due) =>
-        due <= 0
-            ? []
-            : Notes
-                .Select(note => note * Domain.Money.Cedi)
-                .Select(note => (due + note - 1) / note * note)
-                .Prepend(due)
-                .Distinct()
-                .Order()
-                .Take(4);
 
     private static BasketLine Line(QuotedLine quoted) =>
         quoted.Line is { } line
@@ -72,4 +60,15 @@ public sealed record BasketView(
 
 public sealed record RegisterView(string Name, string Branch, string Code);
 
-public sealed record BranchChoice(Guid Id, string Name);
+public sealed record BranchChoice(Guid Id, string Name)
+{
+    public static async Task<IReadOnlyList<BranchChoice>> AllAsync(NpgsqlDataSource source, Guid orgId, CancellationToken ct)
+    {
+        await using var db = await source.OpenConnectionAsync(ct);
+        return await db.QueryAsync(
+            $"SELECT id, name FROM branch WHERE org_id = {orgId} ORDER BY name, id",
+            r => new BranchChoice(r.GetGuid(0), r.GetString(1)),
+            ct
+        );
+    }
+}

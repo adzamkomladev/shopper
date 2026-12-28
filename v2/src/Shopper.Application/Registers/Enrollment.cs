@@ -98,7 +98,9 @@ public sealed class Enrollment(CommandRunner commands)
                     );
                     return Refuse("That code is wrong or has expired. Ask for a new one.", 401, null);
                 }
-                return Enrolled(await RegisterAsync(scope, branchId, request.Name.Trim(), browser, ct));
+                var register = await RegisterAsync(scope, branchId, request.Name.Trim(), browser, ct);
+                scope.Announce(register.StoreId, Topics.Registers, 0);
+                return Enrolled(register);
             },
             ct
         );

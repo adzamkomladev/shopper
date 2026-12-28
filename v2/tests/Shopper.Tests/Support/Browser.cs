@@ -38,7 +38,8 @@ public sealed class Browser : IDisposable
                 Uri.UnescapeDataString(_cookies.GetCookies(_http.BaseAddress!)["XSRF-TOKEN"]!.Value)
             );
         var answer = await _http.SendAsync(request);
-        if (answer.Headers.Location is { } next)
+        // Every page renews the CSRF token, so the next form needs the page itself, not a redirect on the way.
+        while (answer.Headers.Location is { } next)
             answer = await _http.GetAsync(next);
         return await answer.Content.ReadAsStringAsync();
     }

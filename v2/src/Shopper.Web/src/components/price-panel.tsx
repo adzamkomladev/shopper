@@ -1,10 +1,11 @@
 import { useForm } from '@inertiajs/react'
 import { X } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
-import { amount, cedis, localInput, parse, when } from '../lib/format'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { amount, localInput, parse, when } from '../lib/format'
 import { routes } from '../../types/routes'
 import type { PriceChange, ProductRow } from '../../types/inertia'
 import { Button, Choice, Field } from './controls'
+import { Total } from './total'
 
 const REASONS = ['New delivery cost', 'Supplier change', 'Promotion', 'Correction']
 const TIMES = [
@@ -37,8 +38,8 @@ export function PricePanel({ product, history, mayPrice, onClose }: Props) {
           <X size={20} aria-hidden />
         </button>
       </header>
-      <p className="num px-4 pt-3 text-4xl font-semibold tracking-tight lg:px-6">
-        {product.price === null ? 'No price' : cedis(product.price)}
+      <p className="px-4 pt-3 text-4xl font-semibold tracking-tight lg:px-6">
+        {product.price === null ? 'No price' : <Total value={product.price} className="" />}
         {product.unit !== 'each' && <span className="text-lg font-normal text-quiet"> per {product.unit}</span>}
       </p>
       {mayPrice ? (
@@ -59,6 +60,8 @@ function Editor({ product }: { product: ProductRow }) {
   const problems = form.errors as Record<string, string>
   const onAmount = problems['code'] === 'PRICE_INVALID' && !/why|reason/i.test(problems['form'] ?? '')
   const later = start === 'later'
+  const typed = parse(form.data.amount)
+  const next = typed !== null && typed <= HIGHEST ? typed : null
 
   const save = (event: FormEvent) => {
     event.preventDefault()
@@ -84,7 +87,14 @@ function Editor({ product }: { product: ProductRow }) {
         required
         placeholder={product.price === null ? '0.00' : amount(product.price)}
         problem={onAmount ? problems['form'] : undefined}
-        note={difference(product.price, parse(form.data.amount))}
+        needs="Type a price, for example 12.50."
+        note={
+          typed !== null && !next ? (
+            <Unlikely>That is not a price. Was it a barcode?</Unlikely>
+          ) : (
+            difference(product.price, next)
+          )
+        }
         value={form.data.amount}
         onChange={(event) => form.setData('amount', event.target.value)}
       />
@@ -95,6 +105,7 @@ function Editor({ product }: { product: ProductRow }) {
           autoComplete="off"
           required
           maxLength={500}
+          needs="Say why, in a few words."
           placeholder="Shown in the price history"
           problem={onAmount ? undefined : problems['form']}
           value={form.data.reason}
@@ -123,6 +134,7 @@ function Editor({ product }: { product: ProductRow }) {
             type="datetime-local"
             required
             min={earliest}
+            needs="Choose a day and time from now on."
             note="Every till switches at this moment, even with no connection."
             value={form.data.startsAt}
             onChange={(event) => form.setData('startsAt', event.target.value)}
@@ -131,7 +143,7 @@ function Editor({ product }: { product: ProductRow }) {
       </div>
       <div>
         <Button type="submit" look="primary" busy={form.processing} className="h-12 w-full">
-          {form.processing ? 'Saving…' : later ? 'Schedule price' : 'Change price'}
+          {form.processing ? 'Saving…' : `${later ? 'Schedule' : 'Change to'} ${next ? amount(next) : 'the new price'}`}
         </Button>
         <p role="status" className="mt-2 text-center text-sm text-good empty:hidden">
           {saved}
@@ -141,14 +153,21 @@ function Editor({ product }: { product: ProductRow }) {
   )
 }
 
+/** The server refuses more than a million cedis. */
+const HIGHEST = 10_000_000_000
+
 /** Catches the slipped digit: 68.90 typed as 689 reads "10 times higher" before anyone saves it. */
 function difference(from: number | null, to: number | null) {
   if (!from || !to || from === to) return undefined
   const ratio = to / from
-  if (ratio >= 3) return `About ${Math.round(ratio)} times today’s price. Check the amount.`
-  if (ratio <= 1 / 3) return `Less than a third of today’s price. Check the amount.`
-  return `${cedis(Math.abs(to - from))} ${to > from ? 'more' : 'less'} (${Math.abs((ratio - 1) * 100).toFixed(1)}%)`
+  if (ratio >= 3) return <Unlikely>About {Math.round(ratio)} times today’s price. Check the amount.</Unlikely>
+  if (ratio <= 1 / 3) return <Unlikely>Less than a third of today’s price. Check the amount.</Unlikely>
+  return `${amount(Math.abs(to - from))} ${to > from ? 'more' : 'less'} (${Math.abs((ratio - 1) * 100).toFixed(1)}%)`
 }
+
+const Unlikely = ({ children }: { children: ReactNode }) => (
+  <strong className="font-medium text-warn">{children}</strong>
+)
 
 function History({ changes }: { changes: PriceChange[] }) {
   return (

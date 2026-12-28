@@ -6,7 +6,7 @@ import { Payment } from '../components/payment'
 import { RegisterSetup } from '../components/register-setup'
 import { ScanBox } from '../components/scan-box'
 import { Shell } from '../components/shell'
-import { cedis } from '../lib/format'
+import { amount } from '../lib/format'
 import { useQueue } from '../lib/queue'
 import { shortcuts } from '../lib/shortcuts'
 import { routes } from '../../types/routes'
@@ -57,8 +57,12 @@ function Selling({ register, basket, matches, find }: SellingProps) {
   const keys = {
     F2: () => scan.current?.select(),
     F4: () => current && focus(`quantity-${current.id}`),
-    F8: () => pay(() => focus('payment-received')),
-    F9: () => pay((form) => form.requestSubmit()),
+    // As on the till: F5 goes to the money first, and only pressed there does it charge.
+    F5: () =>
+      pay((form) => {
+        if (form.contains(document.activeElement)) form.requestSubmit()
+        else form.querySelector<HTMLInputElement>('input:not([type=radio])')?.select()
+      }),
     ArrowUp: () => move(-1),
     ArrowDown: () => move(1),
     Delete: () => current && remove(current.id),
@@ -67,7 +71,7 @@ function Selling({ register, basket, matches, find }: SellingProps) {
     <Shell
       ref={shortcuts(keys, () => scan.current?.focus())}
       aside={
-        <span className="hidden truncate text-sm text-quiet md:inline">
+        <span className="hidden truncate text-sm text-quiet lg:inline">
           {register.name}, {register.branch}
         </span>
       }
@@ -103,7 +107,7 @@ function Selling({ register, basket, matches, find }: SellingProps) {
             onClick={() => sheet.current?.showModal()}
           >
             <span>Take payment</span>
-            <span className="num font-semibold">{cedis(basket.total)}</span>
+            <span className="num font-semibold">{amount(basket.cashDue)}</span>
           </Button>
           <dialog
             ref={sheet}
@@ -128,7 +132,7 @@ const HINTS = [
   ['↑ ↓', 'choose line'],
   ['F4', 'quantity'],
   ['Del', 'remove'],
-  ['F8', 'cash'],
+  ['F5', 'charge'],
 ] as const
 
 function Hints() {

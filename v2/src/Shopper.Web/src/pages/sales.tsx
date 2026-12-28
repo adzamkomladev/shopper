@@ -1,6 +1,8 @@
 import { Head, Link } from '@inertiajs/react'
 import { Shell } from '../components/shell'
-import { amount, cedis, time } from '../lib/format'
+import { Total } from '../components/total'
+import { useArrivals } from '../lib/arrivals'
+import { amount, time } from '../lib/format'
 import { routes } from '../../types/routes'
 import type { SaleRow, SalesPage } from '../../types/inertia'
 
@@ -12,6 +14,7 @@ const tenders = (kinds: string) =>
     .join(' + ')
 
 export default function Sales({ sales = [], totals }: SalesPage) {
+  const mark = useArrivals(sales.map((sale) => sale.id))
   return (
     <Shell>
       <Head title="Sales today" />
@@ -19,13 +22,14 @@ export default function Sales({ sales = [], totals }: SalesPage) {
         <header className="flex flex-wrap items-end gap-x-12 gap-y-4 border-b border-line bg-surface px-4 py-6 lg:px-6">
           <div>
             <h1 className="text-quiet">Taken today</h1>
-            <p aria-live="polite" className="num text-4xl leading-tight font-semibold tracking-tight lg:text-5xl">
-              {cedis(totals?.takings ?? 0)}
+            <p aria-live="polite">
+              <Total value={totals?.takings ?? 0} className="text-4xl lg:text-5xl" />
             </p>
           </div>
           <Figure name="Sales" value={String(totals?.count ?? 0)} />
           <Figure name="Before tax" value={amount(totals?.salesBeforeTax ?? 0)} />
           <Figure name="VAT and levies" value={amount(totals?.tax ?? 0)} />
+          {!!totals?.rounding && <Figure name="Cash rounding" value={amount(totals.rounding)} />}
         </header>
         {sales.length === 0 ? (
           <div className="grid justify-items-center gap-1 p-16 text-center">
@@ -35,7 +39,7 @@ export default function Sales({ sales = [], totals }: SalesPage) {
         ) : (
           <ul>
             {sales.map((sale) => (
-              <Row key={sale.id} sale={sale} />
+              <Row key={sale.id} sale={sale} mark={mark(sale.id)} />
             ))}
           </ul>
         )}
@@ -53,9 +57,9 @@ function Figure({ name, value }: { name: string; value: string }) {
   )
 }
 
-function Row({ sale }: { sale: SaleRow }) {
+function Row({ sale, mark }: { sale: SaleRow; mark: string }) {
   return (
-    <li className="[animation:arrive_2s_ease-out]">
+    <li className={mark}>
       <Link
         href={routes.sales.show.url(sale.id)}
         className="grid min-h-15 grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-4 border-b border-line px-4 py-2 -outline-offset-2 hover:bg-surface md:grid-cols-[3.5rem_minmax(0,1.4fr)_minmax(0,1fr)_8rem_8rem] lg:px-6"
@@ -64,7 +68,7 @@ function Row({ sale }: { sale: SaleRow }) {
         <span className="min-w-0">
           <span className="num block truncate font-medium">{sale.receipt ?? 'No number'}</span>
           <span className="block truncate text-sm text-quiet">
-            {sale.items} {sale.items === 1 ? 'line' : 'lines'}
+            {sale.items} {sale.items === 1 ? 'product' : 'products'}
             <span className="md:hidden">, {tenders(sale.tenders)}</span>
           </span>
         </span>

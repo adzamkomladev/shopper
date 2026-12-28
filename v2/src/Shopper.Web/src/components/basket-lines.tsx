@@ -1,4 +1,5 @@
 import { Minus, Plus, X } from 'lucide-react'
+import { useArrivals } from '../lib/arrivals'
 import { amount, quantity } from '../lib/format'
 import type { BasketLine } from '../../types/inertia'
 
@@ -11,6 +12,7 @@ type Props = {
 }
 
 export function BasketLines({ lines, current, onPick, onChange, onRemove }: Props) {
+  const mark = useArrivals(lines.map((line) => line.id))
   if (lines.length === 0)
     return (
       <div className="grid min-h-0 flex-1 content-center justify-items-center gap-1 p-6 text-center">
@@ -25,6 +27,7 @@ export function BasketLines({ lines, current, onPick, onChange, onRemove }: Prop
           key={line.id}
           line={line}
           chosen={line.id === current}
+          mark={mark(line.id)}
           onPick={() => onPick(line.id)}
           onChange={(value) => onChange(line.id, value)}
           onRemove={() => onRemove(line.id)}
@@ -37,6 +40,7 @@ export function BasketLines({ lines, current, onPick, onChange, onRemove }: Prop
 type LineProps = {
   line: BasketLine
   chosen: boolean
+  mark: string
   onPick: () => void
   onChange: (quantity: string) => void
   onRemove: () => void
@@ -45,14 +49,14 @@ type LineProps = {
 /** Brings the chosen line into view: a new scan is always visible, however long the basket. */
 const reveal = (row: HTMLLIElement | null) => row?.scrollIntoView({ block: 'nearest' })
 
-function Line({ line, chosen, onPick, onChange, onRemove }: LineProps) {
+function Line({ line, chosen, mark, onPick, onChange, onRemove }: LineProps) {
   return (
     <li
       ref={chosen ? reveal : undefined}
       aria-current={chosen || undefined}
       onFocus={onPick}
       onPointerDown={onPick}
-      className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 border-b border-line py-2 pr-1 pl-4 [animation:arrive_1.2s_ease-out] aria-[current=true]:bg-tint sm:grid-cols-[minmax(0,1fr)_auto_7rem_auto] lg:min-h-17 lg:pr-3 lg:pl-6"
+      className={`grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-1.5 border-b border-line py-2 pr-1 pl-4 aria-[current=true]:bg-tint sm:grid-cols-[minmax(0,1fr)_auto_7rem_auto] lg:min-h-17 lg:pr-3 lg:pl-6 ${mark}`}
     >
       <div className="min-w-0 max-sm:col-span-2">
         <p className="truncate text-lg leading-snug font-medium">{line.name}</p>

@@ -1,4 +1,5 @@
 using Shopper.Application.Checkout;
+using Shopper.Application.Reports;
 using Shopper.Domain;
 using Shopper.Domain.Sales;
 using Shopper.Tests.Support;
@@ -34,9 +35,31 @@ public sealed class BrowserCheckoutTests
             await database.OneAsync("SELECT concat_ws('|', receipt_number, total, paid, change, cash_rounding) FROM sale")
         );
         Assert.Equal("0", await database.OneAsync("SELECT sum(amount) FROM journal_line"));
+        await using (var db = await database.Source.OpenConnectionAsync())
+        {
+            // The day's figures add up to what was taken, the rounding included.
+            var day = await SalesToday.TotalsAsync(db, cashier.Register.OrgId, default);
+            Assert.Equal((1_724_000, -80, 1), (day.Takings, day.Rounding, day.Count));
+            Assert.Equal(day.Takings, day.SalesBeforeTax + day.Tax + day.Rounding);
+        }
         var (next, _) = await ReadAsync(database, cashier);
         Assert.Empty(next.Lines);
         Assert.NotEqual(basket.Id, next.Id);
+    }
+
+    /// <summary>1.236 kg at 28.00 is 34.608. The screen and the card terminal both say 34.61, and the books keep 34.608.</summary>
+    [Fact]
+    public async Task Weighed_goods_can_be_paid_by_card()
+    {
+        await using var database = await Database.EmptyAsync();
+        var (checkout, charge, cashier) = await StartAsync(database);
+        await checkout.AddAsync(cashier, "2000001012369", default);
+        var (basket, _) = await ReadAsync(database, cashier);
+
+        await charge.ChargeAsync(cashier, basket.Id, basket.Revision, [new Payment("card", 346_100, "004512", null)], default);
+
+        Assert.Equal("346080|346080|0", await database.OneAsync("SELECT concat_ws('|', total, paid, change) FROM sale"));
+        Assert.Equal("0", await database.OneAsync("SELECT sum(amount) FROM journal_line"));
     }
 
     /// <summary>The same goods sold by a browser and by a till's event leave the same totals and the same postings.</summary>

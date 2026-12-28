@@ -31,7 +31,15 @@ public sealed record CheckoutPage(
         var user = WebUser.Of(http);
         if (await registers.ScopeAsync(http, user, ct) is not { } register)
             return Render(
-                new CheckoutPage(null, await BranchesAsync(source, user, ct), null, "", Prop(() => new List<ProductRow>()))
+                new CheckoutPage(
+                    null,
+                    user.Permissions.Contains(Permissions.EnrollDevice)
+                        ? await BranchChoice.AllAsync(source, user.OrgId, ct)
+                        : [],
+                    null,
+                    "",
+                    Prop(() => new List<ProductRow>())
+                )
             );
         var cashier = await registers.CashierAsync(http, user, ct);
         var changed = LiveEvents.Of(user.OrgId, Topics.Catalogue);
@@ -69,22 +77,6 @@ public sealed record CheckoutPage(
             WHERE d.org_id = {register.OrgId} AND d.id = {register.DeviceId}
             """,
             r => new RegisterView(r.GetString(0), r.GetString(1), r.GetString(2)),
-            ct
-        );
-    }
-
-    private static async Task<IReadOnlyList<BranchChoice>> BranchesAsync(
-        NpgsqlDataSource source,
-        WebUser user,
-        CancellationToken ct
-    )
-    {
-        if (!user.Permissions.Contains(Permissions.EnrollDevice))
-            return [];
-        await using var db = await source.OpenConnectionAsync(ct);
-        return await db.QueryAsync(
-            $"SELECT id, name FROM branch WHERE org_id = {user.OrgId} ORDER BY name, id",
-            r => new BranchChoice(r.GetGuid(0), r.GetString(1)),
             ct
         );
     }

@@ -25,7 +25,10 @@ internal static class BasketRows
         if (found.Id == Guid.Empty)
             return null;
         if (found.Customer is not null)
-            throw new RuleException("NOT_SUPPORTED_YET", "This basket has a customer on it. Finish it on the older Shopper.");
+            throw new RuleException(
+                "NOT_SUPPORTED_YET",
+                "This basket has a customer on it, which this version cannot charge yet. Empty it and scan the goods again."
+            );
         return new StoredBasket(found.Id, found.Revision, Lines(db, found.Id), Tenders(db, found.Id));
     }
 
@@ -118,7 +121,10 @@ internal static class BasketRows
                 )
         );
         if (rows.Any(r => r.Status is "pending" or "otp"))
-            throw new RuleException("PAYMENT_UNCONFIRMED", "A MoMo payment is still waiting. Finish it on the older Shopper.");
+            throw new RuleException(
+                "PAYMENT_UNCONFIRMED",
+                "A MoMo payment on this basket never got its answer. Call support before you use this till."
+            );
         return [.. rows.Where(r => r.Status is "applied" or "confirmed").Select(r => r.Tender)];
     }
 }

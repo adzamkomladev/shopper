@@ -27,13 +27,20 @@ public sealed class LocalCatalogue(Guid orgId, Guid branchId)
     public DraftLine Resolve(SqliteConnection db, string code, DateTimeOffset at) =>
         Scanning.Resolve(References(db), Held(db).Labels, c => ByCode(db, c), branchId, code, at);
 
-    /// <summary>An exact barcode, then an exact SKU, then every word of the name, the last one as far as it is typed.</summary>
+    /// <summary>
+    /// An exact barcode, then an exact SKU, then every word of the name, the last one as far as it is typed. With nothing
+    /// typed, the first products by name.
+    /// </summary>
     public IReadOnlyList<FoundProduct> Search(SqliteConnection db, string typed, DateTimeOffset at)
     {
         var query = typed.Trim();
-        if (query.Length == 0)
-            return [];
         var ids = db.Query($"SELECT product_id FROM product_barcode WHERE org_id = {orgId} AND code = {query}", r => r.Id(0));
+        if (query.Length == 0)
+            ids.AddRange(
+                db.Query($"SELECT product_id FROM product_lookup WHERE org_id = {orgId} ORDER BY name LIMIT {MostResults}", r =>
+                    r.Id(0)
+                )
+            );
         ids.AddRange(
             db.Query(
                 $"SELECT product_id FROM product_lookup WHERE org_id = {orgId} AND sku = {query} COLLATE NOCASE LIMIT {MostResults}",

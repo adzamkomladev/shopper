@@ -4,7 +4,7 @@
 
 | Test | Claim | Result | Where |
 | --- | --- | --- | --- |
-| T01 | Published apps start with no developer tools | **Pass on Linux.** The till ran with an empty environment, no child process and no listening port. Windows: see the `windows` CI job | `PublishedTillTests`, `v2.yml` |
+| T01 | Published apps start with no developer tools | **Pass on Linux.** The till ran with an empty environment, no child process and no listening port. On Windows Server, CI published it and the file started | `PublishedTillTests`, `v2.yml` |
 | T02 | The same trading day gives identical records | **Pass.** v1's golden day matches sale by sale: tax, receipt, content hash, postings | `GoldenDayTests` |
 | T03 | Nobody does what their role does not allow | **Pass** | `AuthorityTests`, `DoorTests` |
 | T04 | A v1 till opens in v2 as the same till | **Pass on a profile made by v1's code.** Twice gives the same result, and a failed takeover leaves v1 usable. Not tried on a profile from a real shop | `OlderTillTests` |

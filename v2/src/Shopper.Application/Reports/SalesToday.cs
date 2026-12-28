@@ -1,0 +1,87 @@
+using System.Text.Json;
+using Npgsql;
+using Shopper.Domain;
+using Shopper.Domain.Receipts;
+using Shopper.Persistence;
+
+namespace Shopper.Application.Reports;
+
+public sealed record SaleRow(
+    Guid Id,
+    string? Receipt,
+    DateTimeOffset At,
+    string Register,
+    string Surface,
+    string Cashier,
+    int Items,
+    string Tenders,
+    long Total
+);
+
+/// <summary>The ledger's figures for the day; a report never adds sales up a second way.</summary>
+public sealed record DayTotals(long Takings, long SalesBeforeTax, long Tax, int Count);
+
+public static class SalesToday
+{
+    public static Task<List<SaleRow>> RowsAsync(NpgsqlConnection db, Guid orgId, int limit, CancellationToken ct) =>
+        db.QueryAsync(
+            $"""
+            SELECT s.id, s.receipt_number, s.occurred_at, d.name, d.surface, u.name,
+              (SELECT count(*)::int FROM sale_line l WHERE l.org_id = s.org_id AND l.sale_id = s.id),
+              (SELECT string_agg(DISTINCT t.kind, ',' ORDER BY t.kind) FROM sale_tender t WHERE t.org_id = s.org_id AND t.sale_id = s.id),
+              s.total
+            FROM sale s JOIN device d ON d.org_id = s.org_id AND d.id = s.device_id
+            JOIN "user" u ON u.org_id = s.org_id AND u.id = s.cashier_id
+            WHERE s.org_id = {orgId} AND s.occurred_at >= {Today()} ORDER BY s.occurred_at DESC, s.id DESC LIMIT {limit}
+            """,
+            r => new SaleRow(
+                r.GetGuid(0),
+                r.Text(1),
+                r.Time(2),
+                r.GetString(3),
+                r.GetString(4),
+                r.GetString(5),
+                r.GetInt32(6),
+                r.Text(7) ?? "",
+                r.GetInt64(8)
+            ),
+            ct
+        );
+
+    public static async Task<DayTotals> TotalsAsync(NpgsqlConnection db, Guid orgId, CancellationToken ct)
+    {
+        var day = Accra.Day(DateTimeOffset.UtcNow);
+        var accounts = await db.QueryAsync(
+            $"""
+            SELECT a.system_key, sum(l.amount)::bigint FROM journal_line l
+            JOIN journal_entry e ON e.org_id = l.org_id AND e.id = l.entry_id
+            JOIN ledger_account a ON a.org_id = l.org_id AND a.id = l.account_id
+            WHERE l.org_id = {orgId} AND l.posted_on = {day} AND e.source = 'sale' AND a.system_key IS NOT NULL GROUP BY 1
+            """,
+            r => (Key: r.GetString(0), Sum: r.GetInt64(1)),
+            ct
+        );
+        long Of(params string[] keys) => accounts.Where(a => keys.Contains(a.Key)).Sum(a => a.Sum);
+        var count = await db.FirstAsync(
+            $"SELECT count(*)::int FROM journal_entry WHERE org_id = {orgId} AND posted_on = {day} AND source = 'sale'",
+            r => r.GetInt32(0),
+            ct
+        );
+        return new DayTotals(
+            Of("cash_drawer", "momo_clearing", "card_clearing", "receivables"),
+            -Of("sales"),
+            -Of("vat", "nhil", "getfund", "covid"),
+            count
+        );
+    }
+
+    /// <summary>The stored receipt. It is shown as it was made, never worked out again.</summary>
+    public static async Task<ReceiptDocument?> ReceiptAsync(NpgsqlConnection db, Guid orgId, Guid saleId, CancellationToken ct) =>
+        await db.FirstAsync(
+            $"SELECT receipt::text FROM sale WHERE org_id = {orgId} AND id = {saleId}",
+            r => JsonSerializer.Deserialize(r.GetString(0), DomainJson.Default.ReceiptDocument),
+            ct
+        );
+
+    private static DateTimeOffset Today() => new(DateTimeOffset.UtcNow.UtcDateTime.Date, TimeSpan.Zero);
+}

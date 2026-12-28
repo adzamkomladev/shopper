@@ -73,7 +73,7 @@ public static class Identities
             return (null, new SignInRefusal(wrong, 401));
         var (attempts, lockedUntil, refused) = Count(record, matches, wrong, "This PIN is locked after too many tries.");
         await scope.Db.ExecuteAsync(
-            $"UPDATE cashier_pin SET attempts = {attempts}, locked_until = {lockedUntil}, updated_at = now() WHERE org_id = {scope.OrgId} AND user_id = {userId}",
+            $"UPDATE cashier_pin SET attempts = {attempts}, locked_until = {lockedUntil} WHERE org_id = {scope.OrgId} AND user_id = {userId}",
             ct
         );
         return refused is null ? await MemberAsync(scope, userId, ct) : (null, refused);

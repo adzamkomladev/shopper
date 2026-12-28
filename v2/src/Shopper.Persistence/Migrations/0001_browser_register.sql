@@ -19,3 +19,6 @@ CREATE TABLE register_basket (
     CONSTRAINT register_basket_cashier FOREIGN KEY (org_id, cashier_id) REFERENCES "user" (org_id, id)
 );
 CREATE UNIQUE INDEX register_basket_open ON register_basket (org_id, device_id, cashier_id) WHERE sold_at IS NULL;
+
+-- A manager may change a price from the till; the server still checks the person's role when they do.
+UPDATE permission SET till_allowed = true WHERE code = 'product.write';

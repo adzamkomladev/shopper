@@ -46,14 +46,16 @@ public sealed class CashierLogin(CommandRunner commands, NpgsqlDataSource source
                 var branches = await Grants.BranchesAsync(scope.Db, scope.OrgId, userId, ct);
                 if (branches.Count > 0 && !branches.Contains(register.BranchId))
                     return Refuse(userId, new SignInRefusal("You are not set up to work at this branch.", 403));
-                scope.Context = scope.Context with { ActorId = userId, Role = who.RoleName };
-                var session = await OpenAsync(scope, register, who, ct);
-                var payload = new JsonObject { ["userId"] = userId.ToString(), ["success"] = true };
-                return new Outcome<(LoginResponse?, SignInRefusal?)>((session, null), new AuditDetails(payload));
+                var (session, audit) = await OpenAsync(scope, register, who, ct);
+                return new Outcome<(LoginResponse?, SignInRefusal?)>((session, null), audit);
             },
             ct
         );
     }
+
+    /// <summary>Someone already signed in on the web starts selling on this browser's register.</summary>
+    public Task<LoginResponse> ContinueAsync(RegisterScope register, Identity who, string appVersion, CancellationToken ct) =>
+        commands.RunAsync("cashier.login", register.Context(appVersion), scope => OpenAsync(scope, register, who, ct), ct);
 
     /// <summary>Who may use a PIN here. A register shows names to tap, so nobody types an email at the counter.</summary>
     public static async Task<StaffResponse> StaffAsync(NpgsqlConnection db, RegisterScope register, CancellationToken ct)
@@ -86,13 +88,14 @@ public sealed class CashierLogin(CommandRunner commands, NpgsqlDataSource source
         )!;
     }
 
-    private static async Task<LoginResponse> OpenAsync(
+    private static async Task<Outcome<LoginResponse>> OpenAsync(
         CommandScope scope,
         RegisterScope register,
         Identity who,
         CancellationToken ct
     )
     {
+        scope.Context = scope.Context with { ActorId = who.UserId, Role = who.RoleName };
         var permissions = await Grants.OfRoleAsync(scope.Db, scope.OrgId, who.RoleId, tillOnly: true, ct);
         var issuedAt = IsoTime.Truncate(DateTimeOffset.UtcNow);
         var session = new LoginResponse(
@@ -115,7 +118,8 @@ public sealed class CashierLogin(CommandRunner commands, NpgsqlDataSource source
             """,
             ct
         );
-        return session;
+        var payload = new JsonObject { ["userId"] = who.UserId.ToString(), ["success"] = true };
+        return new Outcome<LoginResponse>(session, new AuditDetails(payload));
     }
 
     private static Outcome<(LoginResponse?, SignInRefusal?)> Refuse(Guid userId, SignInRefusal refusal) =>

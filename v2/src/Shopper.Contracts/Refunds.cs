@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Shopper.Contracts;
 
@@ -6,4 +7,9 @@ public sealed record RefundUpload(Guid RequestId, string Proof, JsonElement Refu
 
 public sealed record AcceptedRefund(Guid Id, DateTimeOffset OccurredAt, long Total);
 
-public sealed record RefundReply(Guid RequestId, AcceptedRefund? Accepted, Rejection? Rejected);
+public sealed record RefundReply(
+    Guid RequestId,
+    // A v1 till reads a null beside the answer as no answer, and sends the refund again.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AcceptedRefund? Accepted = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Rejection? Rejected = null
+);

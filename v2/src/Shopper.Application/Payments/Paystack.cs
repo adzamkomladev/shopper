@@ -33,18 +33,30 @@ public sealed class Paystack(PaystackSettings settings) : IMomoProvider, IDispos
         };
         var momo = new PaystackMomo(charge.Phone, provider);
         var body = new PaystackCharge(charge.Email, charge.Amount / Money.Pesewa, "GHS", charge.Reference, momo);
-        return AttemptAsync("charge", body, PaystackJson.Default.PaystackCharge, ct);
+        return AttemptAsync(
+            "charge",
+            body,
+            PaystackJson.Default.PaystackCharge,
+            d => d.Pays(charge.Reference, charge.Amount),
+            ct
+        );
     }
 
-    public Task<MomoOutcome> SubmitCodeAsync(string reference, string code, CancellationToken ct) =>
-        AttemptAsync("charge/submit_otp", new PaystackCode(reference, code), PaystackJson.Default.PaystackCode, ct);
+    public Task<MomoOutcome> SubmitCodeAsync(string reference, long amount, string code, CancellationToken ct) =>
+        AttemptAsync(
+            "charge/submit_otp",
+            new PaystackCode(reference, code),
+            PaystackJson.Default.PaystackCode,
+            d => d.Pays(reference, amount),
+            ct
+        );
 
-    public async Task<MomoOutcome> VerifyAsync(string reference, CancellationToken ct)
+    public async Task<MomoOutcome> VerifyAsync(string reference, long amount, CancellationToken ct)
     {
         var (_, data) = await RequireAsync(HttpMethod.Get, $"transaction/verify/{Uri.EscapeDataString(reference)}", null, ct);
         var status = data.Status switch
         {
-            "success" => MomoStatus.Confirmed,
+            "success" when data.Pays(reference, amount) => MomoStatus.Confirmed,
             "failed" or "reversed" => MomoStatus.Failed,
             // Abandoned, ongoing, queued and processing are not settled yet.
             _ => MomoStatus.Pending,
@@ -69,7 +81,13 @@ public sealed class Paystack(PaystackSettings settings) : IMomoProvider, IDispos
         return new MomoRefundOutcome(data.Status is "processed" or "failed" ? data.Status : "pending", data.IdText ?? "");
     }
 
-    private async Task<MomoOutcome> AttemptAsync<T>(string path, T body, JsonTypeInfo<T> type, CancellationToken ct)
+    private async Task<MomoOutcome> AttemptAsync<T>(
+        string path,
+        T body,
+        JsonTypeInfo<T> type,
+        Func<PaystackData, bool> pays,
+        CancellationToken ct
+    )
     {
         HttpStatusCode status;
         PaystackAnswer? answer;
@@ -90,8 +108,9 @@ public sealed class Paystack(PaystackSettings settings) : IMomoProvider, IDispos
         return data?.Status switch
         {
             "send_otp" => new MomoOutcome(MomoStatus.Code, data.Reference, message),
-            "success" => new MomoOutcome(MomoStatus.Confirmed, data.Reference, message),
+            "success" when pays(data) => new MomoOutcome(MomoStatus.Confirmed, data.Reference, message),
             "failed" => new MomoOutcome(MomoStatus.Failed, data.Reference, message),
+            // A success that does not say what for included: verifying settles it.
             not null => new MomoOutcome(MomoStatus.Pending, data.Reference, message),
             // Refused outright. Anything else, an earlier try of this same charge included, may have reached the payer.
             null when (int)status is >= 400 and < 500 && answer?.Message is { } why && !why.Contains("duplicate", IgnoreCase) =>

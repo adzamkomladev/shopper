@@ -17,9 +17,10 @@ public interface IMomoProvider
     /// <summary>Never throws for an answer that got lost: the charge may have gone through, so it is pending until verified.</summary>
     Task<MomoOutcome> ChargeAsync(MomoCharge charge, CancellationToken ct);
 
-    Task<MomoOutcome> SubmitCodeAsync(string reference, string code, CancellationToken ct);
+    Task<MomoOutcome> SubmitCodeAsync(string reference, long amount, string code, CancellationToken ct);
 
-    Task<MomoOutcome> VerifyAsync(string reference, CancellationToken ct);
+    /// <summary>Confirmed only when the provider names this payment and this amount.</summary>
+    Task<MomoOutcome> VerifyAsync(string reference, long amount, CancellationToken ct);
 
     Task<MomoRefundOutcome> RefundAsync(string reference, long amount, CancellationToken ct);
 

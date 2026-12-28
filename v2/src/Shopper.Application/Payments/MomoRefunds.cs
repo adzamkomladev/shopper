@@ -2,7 +2,6 @@ using System.Text.Json.Nodes;
 using Npgsql;
 using Shopper.Contracts;
 using Shopper.Domain;
-using Shopper.Domain.Refunds;
 using Shopper.Persistence;
 using Shopper.Persistence.Commands;
 
@@ -10,55 +9,10 @@ namespace Shopper.Application.Payments;
 
 public sealed record MomoRefund(Guid Id, string Reference, long Amount, string Status, string? ProviderReference, string? Reason);
 
-/// <summary>Sends refunded MoMo back to the wallets that paid, and records what the provider says became of it.</summary>
+/// <summary>Records what the provider says became of each MoMo refund.</summary>
 public sealed class MomoRefunds(CommandRunner commands, NpgsqlDataSource source)
 {
     private const string Pending = "pending";
-
-    /// <summary>
-    /// Shares the refund over the sale's confirmed payments in the order they were taken, never more than each still
-    /// holds. The provider is asked after the commit, by a workflow.
-    /// </summary>
-    internal static async Task SendAsync(CommandScope scope, RefundSnapshot refund, CancellationToken ct)
-    {
-        var paid = await scope.Db.QueryAsync(
-            $"""
-            SELECT p.id, p.provider = 'hubtel', p.amount - coalesce((SELECT sum(r.amount) FROM payment_refund r
-              WHERE r.org_id = p.org_id AND r.payment_id = p.id AND r.status <> 'failed'), 0)::bigint
-            FROM sale_tender t JOIN payment p ON p.org_id = t.org_id AND p.id = t.payment_id
-            WHERE t.org_id = {scope.OrgId} AND t.sale_id = {refund.OriginalSaleId} AND p.status = 'confirmed'
-            ORDER BY t.position
-            """,
-            r => (Id: r.GetGuid(0), Manual: r.GetBoolean(1), Room: r.GetInt64(2)),
-            ct
-        );
-        if (paid.Count == 0)
-            return;
-        var left = Money.RoundCash(refund.Total, Money.Pesewa);
-        foreach (var payment in paid)
-        {
-            var amount = Math.Min(left, payment.Room);
-            if (amount <= 0)
-                continue;
-            left = Money.Subtract(left, amount);
-            var id = Guid.CreateVersion7();
-            var (status, reason) = payment.Manual ? ("manual", "Refund this payment from the Hubtel dashboard") : (Pending, null);
-            await scope.Db.ExecuteAsync(
-                $"""
-                INSERT INTO payment_refund (id, org_id, payment_id, refund_id, amount, status, failure_reason)
-                VALUES ({id}, {scope.OrgId}, {payment.Id}, {refund.Id}, {amount}, {status}, {reason})
-                """,
-                ct
-            );
-            if (!payment.Manual)
-                scope.Stage(new MomoRefundMoved(scope.OrgId, id));
-        }
-        if (left > 0)
-            throw new RuleException(
-                "REFUND_EXCEEDS_TENDER",
-                "That is more than the sale's MoMo payments still hold. Refund the rest in cash."
-            );
-    }
 
     public async Task<MomoRefund> ReadAsync(Guid orgId, Guid id, CancellationToken ct)
     {
@@ -137,7 +91,14 @@ public sealed class MomoRefunds(CommandRunner commands, NpgsqlDataSource source)
             new CommandContext(found.OrgId, appVersion),
             async scope =>
             {
-                if (!await MomoUpdates.FirstTimeAsync(scope, $"{sent.Kind}:{sent.RefundId ?? found.Id.ToString()}", sent, ct))
+                if (
+                    !await MomoUpdates.FirstTimeAsync(
+                        scope,
+                        $"{sent.Kind}:{sent.RefundId ?? sent.RefundReference ?? found.Id.ToString()}",
+                        sent,
+                        ct
+                    )
+                )
                     return new Outcome<bool>(true, null);
                 var reason = processed ? null : "Paystack could not refund this payment";
                 await ChangeAsync(scope, found.Id, (processed ? "processed" : "failed", sent.RefundId, reason), ct);

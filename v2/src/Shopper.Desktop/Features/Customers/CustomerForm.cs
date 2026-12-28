@@ -41,8 +41,11 @@ public sealed partial class CustomerForm : TillPage
             (typed.Any(char.IsLetter) ? _name : _phone).SetText(typed);
     }
 
-    /// <summary>The first box still empty.</summary>
-    public string First => _name.Length == 0 || _editing is not null ? "their-name" : "their-phone";
+    /// <summary>Where typing starts: at the top of what is known already, or at the first box still empty.</summary>
+    public string First =>
+        _editing is not null ? (_isBusiness ? "their-business" : "their-name")
+        : _name.Length == 0 ? "their-name"
+        : "their-phone";
 
     protected override void Render()
     {

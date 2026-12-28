@@ -40,13 +40,14 @@ public static class SaleEvents
     private static void Upcast(JsonObject record, int from)
     {
         record["v"] = from + 1;
-        var sale = record["sale"]!.AsObject();
+        var sale = record["sale"] as JsonObject ?? throw new FormatException();
         // v4 had no customer, v5 lines no registration flag, v6 no remote discount approval.
         if (from == 4)
             sale["customer"] ??= null;
         if (from == 5)
-            foreach (var line in sale["lines"]!.AsArray())
-                line!["tax"]!["registered"] ??= true;
+            foreach (var line in sale["lines"] as JsonArray ?? [])
+                if (line?["tax"] is JsonObject tax)
+                    tax["registered"] ??= true;
         if (from == 6)
             sale["discountApprovalId"] ??= null;
     }

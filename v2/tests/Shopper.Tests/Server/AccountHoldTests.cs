@@ -115,6 +115,25 @@ public sealed class AccountHoldTests
         Assert.Equal(Limit, await counter.AvailableAsync());
     }
 
+    /// <summary>The till asks again for the hold it already has before it takes the money.</summary>
+    [Fact]
+    public async Task A_lapsed_hold_is_renewed_only_while_there_is_still_credit_for_it()
+    {
+        await using var counter = await Counter.OpenAsync();
+        var id = Guid.CreateVersion7();
+        await counter.TakeAsync("credit", Limit, id);
+        await LapseAsync();
+        await counter.TakeAsync("credit", Limit, id);
+        Assert.Equal(0, await counter.AvailableAsync());
+
+        await LapseAsync();
+        await counter.TakeAsync("credit", 100_000);
+        var refused = await Assert.ThrowsAsync<RuleException>(() => counter.TakeAsync("credit", Limit, id));
+        Assert.Equal("CREDIT_LIMIT", refused.Code);
+
+        Task LapseAsync() => counter.Database.RunAsync("UPDATE account_hold SET created_at = now() - interval '61 minutes'");
+    }
+
     [Theory]
     [InlineData("over the limit", "CREDIT_LIMIT")]
     [InlineData("not verified", "NOT_ELIGIBLE")]

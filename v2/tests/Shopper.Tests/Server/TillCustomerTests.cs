@@ -79,6 +79,20 @@ public sealed class TillCustomerTests : IAsyncLifetime
         Assert.Equal("Adwoa Last", later.Customer.Name);
     }
 
+    /// <summary>The log keeps the last four digits alone, so both numbers read the same there.</summary>
+    [Fact]
+    public async Task A_newer_phone_number_is_kept_even_when_its_last_digits_are_the_same()
+    {
+        var now = DateTimeOffset.UtcNow;
+        await SendAsync(New(), CustomerEvent.Created);
+        await SendAsync(Edit(1, now.AddMinutes(-30), ("phone", "0501114567")), CustomerEvent.Updated);
+        var merged = await SendAsync(Edit(1, now.AddMinutes(-60), ("phone", "0209876543")), CustomerEvent.Updated);
+        Assert.Equal("0501114567", merged.Customer.Phone);
+    }
+
+    [Fact]
+    public void A_phone_number_is_written_in_plain_digits() => Assert.Null(CustomerFields.NormalPhone("0٢٤١٢٣٤٥٦٧"));
+
     [Fact]
     public async Task An_edit_sent_twice_changes_the_customer_once()
     {

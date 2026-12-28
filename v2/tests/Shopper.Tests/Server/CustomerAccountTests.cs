@@ -71,7 +71,9 @@ public sealed class CustomerAccountTests : IAsyncLifetime
         await Refused("PAYMENT_INVALID", () =>
             payments.RecordAsync(Office, Guid.CreateVersion7(), Accounts.Business, "card", 0, Ct)
         );
-        Assert.Equal(200_000, (await AccountAsync(Accounts.Business)).Balance);
+        // Weighed goods can leave a debt finer than a pesewa. It can be paid to the last of it.
+        await payments.RecordAsync(Office, Guid.CreateVersion7(), Accounts.Business, "cash", 199_992, Ct);
+        Assert.Equal(8, (await AccountAsync(Accounts.Business)).Balance);
     }
 
     [Fact]
@@ -131,6 +133,34 @@ public sealed class CustomerAccountTests : IAsyncLifetime
             new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero),
             await upkeep.NextDueAsync(Office.OrgId, customer, Ct)
         );
+    }
+
+    /// <summary>100 earned, 40 spent, the other 60 lapsed. Then a refund gives the 40 back, and they are not lapsed again.</summary>
+    [Fact]
+    public async Task Points_given_back_after_their_lot_lapsed_stay_with_the_customer()
+    {
+        var customer = await AddAsync();
+        await _shop.Database.RunAsync(
+            $"""
+            UPDATE org SET loyalty_expiry_days = 365, credit_interest_bps = 0;
+            INSERT INTO loyalty_entry (id, org_id, customer_id, reason, points, rate_bps, point_value, occurred_at) VALUES
+              ('{Guid.CreateVersion7()}', '{Office.OrgId}', '{customer}', 'earn', 100, 100, 100, '2025-01-01T00:00:00Z');
+            INSERT INTO loyalty_entry (id, org_id, customer_id, reason, points, occurred_at) VALUES
+              ('{Guid.CreateVersion7()}', '{Office.OrgId}', '{customer}', 'reverse', -40, '2025-07-01T00:00:00Z');
+            """
+        );
+        var upkeep = new AccountUpkeep(_shop.Commands, _shop.Database.Source);
+        var march = new DateTimeOffset(2026, 3, 1, 0, 0, 0, TimeSpan.Zero);
+        Assert.Equal(1, await upkeep.PostDueAsync(Office, customer, march, Ct));
+        await _shop.Database.RunAsync(
+            $"""
+            INSERT INTO loyalty_entry (id, org_id, customer_id, reason, points, occurred_at) VALUES
+              ('{Guid.CreateVersion7()}', '{Office.OrgId}', '{customer}', 'reverse', 40, '2026-03-02T00:00:00Z');
+            """
+        );
+        Assert.Null(await upkeep.NextDueAsync(Office.OrgId, customer, Ct));
+        Assert.Equal(0, await upkeep.PostDueAsync(Office, customer, march.AddDays(5), Ct));
+        Assert.Equal(40, (await AccountAsync(customer)).Points);
     }
 
     private static async Task Refused(string code, Func<Task> act) =>

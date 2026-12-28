@@ -108,7 +108,7 @@ public static class RefundEvents
     private static void Upcast(JsonObject record, int from)
     {
         record["v"] = from + 1;
-        var refund = record["refund"]!.AsObject();
+        var refund = record["refund"] as JsonObject ?? throw new FormatException();
         // v1 paid everything out in its tender, v2 had no credit note number or registration flag, v3 no remote approval.
         if (from == 1)
             foreach (var part in (string[])["accountCredit", "pointsReturned", "pointsValue"])
@@ -116,8 +116,9 @@ public static class RefundEvents
         if (from == 2)
         {
             refund["creditNoteNumber"] ??= null;
-            foreach (var line in refund["lines"]!.AsArray())
-                line!["tax"]!["registered"] ??= true;
+            foreach (var line in refund["lines"] as JsonArray ?? [])
+                if (line?["tax"] is JsonObject tax)
+                    tax["registered"] ??= true;
         }
         if (from == 3)
             refund["approvalId"] ??= null;

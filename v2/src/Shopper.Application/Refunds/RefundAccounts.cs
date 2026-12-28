@@ -39,6 +39,9 @@ internal static class RefundAccounts
             $"""
             SELECT reason, customer_id, points, coalesce(rate_bps, 0), coalesce(point_value, 0) FROM loyalty_entry
             WHERE org_id = {org} AND sale_id = {id} AND reason IN ('earn', 'redeem', 'reverse')
+            UNION ALL SELECT x.reason, x.customer_id, x.points, 0, 0 FROM loyalty_entry x
+            JOIN loyalty_entry lot ON lot.org_id = x.org_id AND lot.id = x.lot_id
+            WHERE x.org_id = {org} AND lot.sale_id = {id} AND x.reason = 'expire'
             """,
             r =>
                 (Reason: r.GetString(0), Customer: r.GetGuid(1), Points: r.GetInt32(2), Bps: r.GetInt32(3), Value: r.GetInt64(4)),
@@ -58,7 +61,11 @@ internal static class RefundAccounts
             credit.Where(c => c.Charge).Select(c => (Guid?)c.Customer).FirstOrDefault(),
             redeem.Reason is null ? null : redeem.Customer,
             earn.Reason is null ? null : earn.Customer,
-            earn.Points + reversed.Where(p => p < 0).Sum(),
+            // Points that lapsed are gone already; taking them back too would take the customer's other points.
+            Math.Max(
+                0,
+                earn.Points + reversed.Where(p => p < 0).Sum() + points.Where(p => p.Reason == "expire").Sum(p => p.Points)
+            ),
             earn.Bps,
             earn.Value
         );

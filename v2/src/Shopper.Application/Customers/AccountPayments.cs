@@ -92,8 +92,8 @@ public sealed class AccountPayments(CommandRunner commands)
         CancellationToken ct
     )
     {
-        if (entry.Amount is <= 0 or > Money.Max || entry.Amount % Money.Pesewa != 0)
-            throw new RuleException("PAYMENT_INVALID", "Enter an amount above zero, down to the pesewa.");
+        if (entry.Amount is <= 0 or > Money.Max)
+            throw new RuleException("PAYMENT_INVALID", "Enter an amount above zero.");
         var payer = await PayerAsync(scope, entry.CustomerId, ct);
         var saved = await scope.Db.FirstAsync(
             $"SELECT customer_id, kind, amount, method FROM credit_entry WHERE org_id = {scope.OrgId} AND id = {entry.Id}",

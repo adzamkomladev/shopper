@@ -46,7 +46,9 @@ internal static class RefundChecks
     {
         var rounds = refund.Tender.Kind == TenderKinds.Cash && rounding == Settlement.RoundToTenPesewas;
         var gross = Money.Subtract(Money.Subtract(refund.Totals.Gross, refund.AccountCredit), refund.PointsValue);
-        var honest = rounds ? Math.Abs(refund.CashRounding) < RoundingBound : refund.CashRounding == 0;
+        var honest = rounds
+            ? Math.Abs(refund.CashRounding) < RoundingBound && refund.Total % RoundingBound == 0
+            : refund.CashRounding == 0;
         if (!honest || refund.Total != Money.Add(gross, refund.CashRounding))
             throw new RuleException("INVALID_TOTALS", "The money paid out does not match the refund.");
     }
@@ -61,6 +63,9 @@ internal static class RefundChecks
         if (
             refund.AccountCredit < owed.Account
             || refund.PointsReturned < owed.Points
+            // Two registers can each credit all of it, but nobody can credit more than the sale ever took.
+            || refund.AccountCredit > state.Charged
+            || refund.PointsReturned > state.Redeemed
             || refund.PointsValue != Loyalty.Worth(refund.PointsReturned, state.PerPoint)
         )
             throw new RuleException("INVALID_TOTALS", "The refund does not return what the sale took from the account.");

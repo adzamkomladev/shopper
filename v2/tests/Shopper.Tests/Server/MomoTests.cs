@@ -115,6 +115,34 @@ public sealed class MomoTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_success_for_another_amount_never_confirms_the_payment()
+    {
+        _paystack.Say("/charge", "success", pesewas: 100);
+        _paystack.Say("/transaction/verify/", "success", pesewas: 100);
+        await using var worker = await MomoWorker.StartAsync(_database, _paystack, 0.2, 0.4);
+
+        var asked = await worker.Payments.StartAsync(_cashier, Ask(), default);
+
+        await UntilAsync(asked.Reference, MomoStatus.Expired);
+        await Until.TrueAsync(async () => await _database.OneAsync("SELECT current_step FROM workflow_run") == "late-check");
+        Assert.Equal(MomoStatus.Expired, await _database.OneAsync("SELECT status FROM payment"));
+    }
+
+    [Fact]
+    public async Task An_event_from_paystack_settles_the_payment_and_its_workflow()
+    {
+        _paystack.Say("/charge", "pay_offline");
+        await using var worker = await MomoWorker.StartAsync(_database, _paystack, 20);
+        var asked = await worker.Payments.StartAsync(_cashier, Ask(), default);
+        await Until.TrueAsync(() => Task.FromResult(_paystack.Asked.Count == 1));
+
+        await worker.Updates.ApplyAsync(new ProviderEvent("charge.success", asked.Reference, 125_000), "test", default);
+
+        await Until.TrueAsync(async () => await _database.OneAsync("SELECT status FROM workflow_run") == "completed");
+        Assert.Equal(MomoStatus.Confirmed, await _database.OneAsync("SELECT status FROM payment"));
+    }
+
+    [Fact]
     public async Task A_payer_who_approves_after_the_till_gave_up_is_still_found()
     {
         _paystack.Say("/charge", "pay_offline");

@@ -16,9 +16,6 @@ internal static class SaleTenders
         CancellationToken ct
     )
     {
-        // shortcut: v1's remote discount approval is not in v2 yet; such a sale stays on its till, unsent.
-        if (sale.DiscountApprovalId is not null)
-            throw new RuleException("NOT_SUPPORTED_YET", "Remotely approved discounts cannot be uploaded to this version yet.");
         var rounding = sale.CashRounding == 0 ? Settlement.NoRounding : Settlement.RoundToTenPesewas;
         var settled = Settle(sale, rounding);
         var paid = Money.Sum(sale.Tenders.Select(t => t.Amount));

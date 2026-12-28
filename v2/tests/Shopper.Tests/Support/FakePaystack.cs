@@ -30,12 +30,17 @@ public sealed class FakePaystack : IDisposable
     /// <summary>What it says to each path, by the path's start. A null answer drops the connection.</summary>
     public ConcurrentDictionary<string, Func<(int Status, string Body)?>> Answers { get; } = new();
 
-    public void Say(string path, string status, int code = 200, string extra = "") =>
+    /// <summary>Answers about the last charge asked for, as Paystack does, unless told another amount in pesewas.</summary>
+    public void Say(string path, string status, int code = 200, string extra = "", long? pesewas = null) =>
         Answers[path] = () =>
-            (
+        {
+            var charge = _asked.LastOrDefault(a => a.Path == "/charge").Body;
+            var (reference, amount) = ((string?)charge?["reference"], pesewas ?? (long?)charge?["amount"] ?? 0);
+            return (
                 code,
-                $$$"""{"status":true,"message":"ok","data":{"reference":"ps-1","id":77,"status":"{{{status}}}"{{{extra}}}}}"""
+                $$$"""{"status":true,"message":"ok","data":{"reference":"{{{reference}}}","amount":{{{amount}}},"currency":"GHS","id":77,"status":"{{{status}}}"{{{extra}}}}}"""
             );
+        };
 
     /// <summary>A signed event, in Paystack's current form or its older one.</summary>
     public static (byte[] Body, string Header, string Value) Event(

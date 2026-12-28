@@ -19,6 +19,14 @@ public sealed class PaystackWebhookTests
     }
 
     [Fact]
+    public void A_refund_event_keeps_both_names_the_provider_gives_it()
+    {
+        var data = """{"transaction_reference":"r-1","refund_reference":"R1","status":"processed","amount":"400"}""";
+        var (body, header, value) = FakePaystack.Event("refund.processed", data);
+        Assert.Equal(new ProviderEvent("refund.processed", "r-1", 40_000, RefundReference: "R1"), Read(body, header, value));
+    }
+
+    [Fact]
     public void A_changed_body_a_wrong_signature_or_an_old_one_proves_nothing()
     {
         var (body, header, value) = FakePaystack.Event("charge.success", Data);

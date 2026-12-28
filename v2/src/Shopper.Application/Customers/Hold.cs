@@ -6,6 +6,7 @@ using Shopper.Persistence.Commands;
 
 namespace Shopper.Application.Customers;
 
+/// <param name="Lapsed">Older than an hour, so others may have been given what it set aside.</param>
 /// <summary>Money or points set aside on a customer's account for one payment.</summary>
 internal sealed record Hold(
     Guid Id,
@@ -17,7 +18,8 @@ internal sealed record Hold(
     string Status,
     Guid DeviceId,
     Guid BranchId,
-    Guid CashierId
+    Guid CashierId,
+    bool Lapsed = false
 )
 {
     /// <summary>What the hold pays. A point is worth what it was when the hold was taken.</summary>
@@ -32,7 +34,8 @@ internal sealed record Hold(
     public static Task<Hold?> FindAsync(CommandScope scope, Guid id, CancellationToken ct) =>
         scope.Db.FirstAsync(
             $"""
-            SELECT id, customer_id, kind, amount, points, point_value, status, device_id, branch_id, cashier_id FROM account_hold
+            SELECT id, customer_id, kind, amount, points, point_value, status, device_id, branch_id, cashier_id,
+              created_at <= now() - interval '1 hour' FROM account_hold
             WHERE org_id = {scope.OrgId} AND id = {id} FOR UPDATE
             """,
             r => new Hold(
@@ -45,7 +48,8 @@ internal sealed record Hold(
                 r.GetString(6),
                 r.GetGuid(7),
                 r.GetGuid(8),
-                r.GetGuid(9)
+                r.GetGuid(9),
+                r.GetBoolean(10)
             ),
             ct
         );

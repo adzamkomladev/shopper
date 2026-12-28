@@ -46,11 +46,17 @@ internal sealed class MomoPaymentHandler(IMomoProvider provider, MomoUpdates upd
                 return await updates.RecordAsync(new CommandContext(input.OrgId, version.Value), at, outcome, ct);
             });
 
+        // The event already settled the payment; this closes the workflow's own record with it.
+        Task<string> Finish() =>
+            Perform("settled", "completed", async () =>
+                new MomoOutcome((await updates.ReadAsync(input.OrgId, reference, ct)).Status)
+            );
+
         var asked = (await wf.ReadEventAsync<MomoMessage>(MomoPayment.Moved)).Value!;
         var started = await wf.StepAsync("started", () => Task.FromResult(DateTimeOffset.UtcNow));
         var known = await wf.StepAsync("known", () => updates.ReadAsync(input.OrgId, reference, ct));
         if (MomoStatus.Settled(known.Status))
-            return known.Status;
+            return await Finish();
         var charge = new MomoCharge(reference, known.Amount, asked.Phone!, known.Network, asked.Email!);
         var status = await Perform("charge", "waiting", () => provider.ChargeAsync(charge, ct));
 
@@ -62,32 +68,34 @@ internal sealed class MomoPaymentHandler(IMomoProvider provider, MomoUpdates upd
             var wait = started + times.Checks[checks] - now;
             var heard = await wf.ReadEventAsync<MomoMessage>(MomoPayment.Moved, wait > TimeSpan.Zero ? wait : TimeSpan.Zero);
             if (heard is { TimedOut: false, Value: { Kind: MomoMessage.Settled } })
-                return (await wf.StepAsync("settled", () => updates.ReadAsync(input.OrgId, reference, ct))).Status;
+                return await Finish();
             if (heard is { TimedOut: false, Value.Code: { } code })
             {
                 if (status == MomoStatus.Code)
-                    status = await Perform($"code-{turn}", "waiting", () => provider.SubmitCodeAsync(reference, code, ct));
+                    status = await Perform($"code-{turn}", "waiting", () =>
+                        provider.SubmitCodeAsync(reference, known.Amount, code, ct)
+                    );
                 continue;
             }
             // A box behind a shop's router never hears the provider's event, so it asks, a handful of times.
             var waiting = status;
-            status = await Perform($"verify-{checks}", "waiting", () => VerifyAsync(reference, waiting, last, ct));
+            status = await Perform($"verify-{checks}", "waiting", () => VerifyAsync(known, waiting, last, ct));
             checks++;
         }
         if (status == MomoStatus.Expired)
         {
             // Someone may approve on their phone just after the till gave up. Their money must not go unnoticed.
             await wf.SleepAsync("late", times.Late);
-            status = await Perform("late-check", "completed", () => VerifyAsync(reference, status, true, ct));
+            status = await Perform("late-check", "completed", () => VerifyAsync(known, status, true, ct));
         }
         return status;
     }
 
-    private async Task<MomoOutcome> VerifyAsync(string reference, string waiting, bool last, CancellationToken ct)
+    private async Task<MomoOutcome> VerifyAsync(MomoView payment, string waiting, bool last, CancellationToken ct)
     {
         try
         {
-            var found = await provider.VerifyAsync(reference, ct);
+            var found = await provider.VerifyAsync(payment.Reference, payment.Amount, ct);
             if (found.Status != MomoStatus.Pending)
                 return found;
         }

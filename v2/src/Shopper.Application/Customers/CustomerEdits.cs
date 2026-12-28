@@ -22,18 +22,30 @@ internal static class CustomerEdits
     {
         if (change.BaseVersion == currentVersion)
             return change.Changes!;
-        // The log masks phones and TINs, so two numbers that share their last four digits read as one edit.
+        // An edit from before v2 names no fields, and its masked values stand in for them.
         var later = await scope.Db.QueryAsync(
             $"""
-            SELECT before::text, after::text, coalesce((payload->>'occurredAt')::timestamptz, created_at) FROM audit_log
+            SELECT before::text, after::text, (payload->'changed')::text, coalesce((payload->>'occurredAt')::timestamptz, created_at) FROM audit_log
             WHERE org_id = {scope.OrgId} AND entity = 'customer' AND entity_id = {change.Id}
               AND command IN ('customer.update', 'customer.till.update') AND (payload->>'version')::int > {change.BaseVersion}
             """,
-            r => (Before: JsonNode.Parse(r.GetString(0))!, After: JsonNode.Parse(r.GetString(1))!, At: r.Time(2)),
+            r =>
+                (
+                    Before: JsonNode.Parse(r.GetString(0))!,
+                    After: JsonNode.Parse(r.GetString(1))!,
+                    Changed: r.Text(2) is { } names ? JsonNode.Parse(names)!.AsArray() : null,
+                    At: r.Time(3)
+                ),
             ct
         );
         bool WrittenOver(string field) =>
-            later.Any(edit => edit.At > at && !JsonNode.DeepEquals(edit.Before[field], edit.After[field]));
+            later.Any(edit =>
+                edit.At > at
+                && (
+                    edit.Changed?.Any(name => name!.GetValue<string>() == field)
+                    ?? !JsonNode.DeepEquals(edit.Before[field], edit.After[field])
+                )
+            );
         return change.Changes!.Where(c => !WrittenOver(c.Key)).ToDictionary();
     }
 }

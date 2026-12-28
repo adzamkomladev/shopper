@@ -168,7 +168,7 @@ public sealed partial class CounterPage
         if (kind == TenderKinds.Momo && _phone.Length == 0)
             _phone.SetText(_basket.Customer?.Fields.Phone ?? "");
         if (kind == TenderKinds.Loyalty)
-            _points.SetText(UsablePoints.ToString(CultureInfo.InvariantCulture));
+            _points.SetText("");
         Focus(MoneyBox);
     }
 

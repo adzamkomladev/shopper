@@ -43,10 +43,10 @@ public sealed record Customer(
 /// <summary>What a person types about a customer.</summary>
 public sealed partial record CustomerFields(string Name, string Phone, string Kind, string? BusinessName, string? Tin)
 {
-    [GeneratedRegex(@"^(?:0\d{9}|\+?233\d{9})$")]
+    [GeneratedRegex(@"^(?:0[0-9]{9}|\+?233[0-9]{9})\z")]
     private static partial Regex GhanaPhone();
 
-    [GeneratedRegex(@"^(?:[A-Z]\d{10}|GHA-\d{9}-\d)$")]
+    [GeneratedRegex(@"^(?:[A-Z][0-9]{10}|GHA-[0-9]{9}-[0-9])\z")]
     private static partial Regex GhanaTin();
 
     /// <summary>The number as it is stored, 0XXXXXXXXX, or null when it is not a Ghana number.</summary>

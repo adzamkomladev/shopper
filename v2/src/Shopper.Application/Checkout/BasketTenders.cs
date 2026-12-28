@@ -73,6 +73,19 @@ internal sealed class BasketTenders(CommandScope scope, Cashier cashier, OpenBas
             null,
             ct
         );
+        // The sign-in keeps the permissions it began with; charging a wallet needs the one held now.
+        if (
+            !await Grants.HoldsAsync(
+                scope.Db,
+                scope.OrgId,
+                cashier.UserId,
+                Permissions.TakeMomo,
+                cashier.Register.BranchId,
+                DateTimeOffset.UtcNow,
+                ct
+            )
+        )
+            throw new RuleException("FORBIDDEN", "Your role does not allow this. Ask a manager.");
         if (payment.Reference is { } earlier)
         {
             if (Tenders.Any(t => t.Reference == earlier))

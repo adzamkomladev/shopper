@@ -29,7 +29,8 @@ public static class AccountDates
             var capacity = lot.Points - expired.GetValueOrDefault(lot.Id);
             var used = Math.Min(capacity, spent);
             spent -= used;
-            lots.Add(new PointsLot(lot.Id, lot.At, capacity - used));
+            // A lot lapses once. Points a refund gives back to it afterwards stay the customer's.
+            lots.Add(new PointsLot(lot.Id, lot.At, expired.ContainsKey(lot.Id) ? 0 : capacity - used));
         }
         return lots;
     }

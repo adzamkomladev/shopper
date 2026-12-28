@@ -169,7 +169,6 @@ export interface LoyaltySettings {
 export interface CustomerRights {
   edit: boolean
   manage: boolean
-  takePayment: boolean
 }
 
 export interface PriceChange {

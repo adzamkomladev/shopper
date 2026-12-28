@@ -49,6 +49,10 @@ public sealed class BrowserCharge(CommandRunner commands, MomoPayments momo, str
                     await scope.AuditAsync("basket.tender.add", part.Audit(Describe(payments, settlement)), ct);
                     return new Outcome<Guid?>(null, null);
                 }
+                // The basket may have waited longer than its money was set aside for.
+                foreach (var tender in tenders.Where(t => t.Kind is TenderKinds.Credit or TenderKinds.Loyalty))
+                    if (await Hold.FindAsync(scope, tender.Id, ct) is { } hold)
+                        await AccountHolds.RenewAsync(scope, hold, ct);
                 var sale = await BuildAsync(scope, cashier, open, tenders, settlement, ct);
                 var recorded = await SaleAcceptance.AcceptAsync(scope, cashier.Register, sale, cashier.Proof, ct);
                 await scope.Db.ExecuteAsync(

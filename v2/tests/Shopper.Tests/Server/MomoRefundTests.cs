@@ -21,13 +21,9 @@ public sealed class MomoRefundTests : IAsyncLifetime
         );
         foreach (var sale in Accounts.Sales)
             await shop.AcceptAsync(sale, Accounts.Register, Accounts.Proof);
-        var refund = Accounts.Refunds.Select(RefundEvents.Decode).Single(r => r.Refund.Tender.Kind == "momo");
-        await new Application.Refunds.RefundAcceptance(shop.Commands).AcceptAsync(
-            Accounts.Register,
-            refund,
-            Accounts.Proof,
-            default
-        );
+        var refunds = new Application.Refunds.RefundAcceptance(shop.Commands);
+        foreach (var refund in Accounts.Refunds.Select(RefundEvents.Decode).Where(r => r.Refund.Tender.Kind != "cash"))
+            await refunds.AcceptAsync(Accounts.Register, refund, Accounts.Proof, default);
         _id = shop.Outbox.Jobs.OfType<MomoRefundMoved>().Single().Id;
     }
 
@@ -53,8 +49,32 @@ public sealed class MomoRefundTests : IAsyncLifetime
         Assert.True(await worker.Refunds.ApplyAsync(sent, "test", default));
 
         Assert.Equal("processed", (await ReadAsync(worker)).Status);
+        await Until.TrueAsync(async () =>
+            await _database.OneAsync($"SELECT status FROM workflow_run WHERE instance_id = '{_id}'") == "completed"
+        );
         var asked = Assert.Single(_paystack.Asked);
         Assert.Equal((400, reference), ((int)asked.Body!["amount"]!, (string)asked.Body["transaction"]!));
+    }
+
+    /// <summary>Paystack repeats events. The first refund's must not settle a second one of the same size.</summary>
+    [Fact]
+    public async Task A_repeated_event_never_settles_another_refund()
+    {
+        await using var worker = await MomoWorker.StartAsync(_database, _paystack, 20);
+        var reference = (await ReadAsync(worker)).Reference;
+        var sent = new ProviderEvent("refund.processed", reference, 40_000, RefundReference: "R1");
+        Assert.True(await worker.Refunds.ApplyAsync(sent, "test", default));
+        await _database.RunAsync(
+            $"""
+            INSERT INTO payment_refund (id, org_id, payment_id, refund_id, amount, status)
+            SELECT '{Guid.CreateVersion7()}', p.org_id, p.payment_id, r.id, p.amount, 'pending' FROM payment_refund p
+            JOIN refund r ON r.tender_kind = 'card' WHERE p.id = '{_id}'
+            """
+        );
+
+        await worker.Refunds.ApplyAsync(sent, "test", default);
+
+        Assert.Equal("1", await _database.OneAsync("SELECT count(*) FROM payment_refund WHERE status = 'pending'"));
     }
 
     /// <summary>The money may have moved, so nothing asks again; a person is told to look.</summary>

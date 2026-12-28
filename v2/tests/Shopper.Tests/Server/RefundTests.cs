@@ -12,43 +12,18 @@ using Shopper.Tests.Support;
 namespace Shopper.Tests.Server;
 
 /// <summary>Refunds of the sales v1 recorded, checked row by row against what v1 wrote for the same events.</summary>
-public sealed class RefundTests : IAsyncLifetime
+public sealed class RefundTests : RefundShop
 {
-    private Database _database = null!;
-    private Shop _shop = null!;
-
-    public async ValueTask InitializeAsync()
-    {
-        _database = await Database.CreateAsync(Accounts.Dump);
-        _shop = new Shop(_database);
-        // The recording's credit notes come from the till's next block of numbers.
-        await _database.RunAsync(
-            $"INSERT INTO receipt_block (org_id, device_id, start, \"end\") VALUES ('{Accounts.Register.OrgId}', '{Accounts.Register.DeviceId}', 101, 200)"
-        );
-        foreach (var sale in Accounts.Sales)
-            await _shop.AcceptAsync(sale, Accounts.Register, Accounts.Proof);
-    }
-
-    public ValueTask DisposeAsync() => _database.DisposeAsync();
-
-    private Task<AcceptedRefund> AcceptAsync(RefundEvent refund) =>
-        new RefundAcceptance(_shop.Commands).AcceptAsync(Accounts.Register, refund, Accounts.Proof, default);
-
-    private async Task<string> RefusalAsync(RefundEvent refund) =>
-        (await Assert.ThrowsAsync<RuleException>(() => AcceptAsync(refund))).Code;
-
-    private static RefundEvent Recorded(int index) => RefundEvents.Decode(Accounts.Refunds.ElementAt(index));
-
     [Fact]
     public async Task Refunds_leave_the_rows_v1_left_and_a_repeat_changes_nothing()
     {
-        var payments = new AccountPayments(_shop.Commands);
+        var payments = new AccountPayments(Shop.Commands);
         var upload = Accounts.Element(Accounts.Data["payment"]).Deserialize(ContractsJson.Default.AccountPaymentUpload)!;
         await payments.AcceptAsync(Accounts.Register, upload.Payment, upload.Proof, "test", default);
         foreach (var refund in Accounts.Refunds.Select(RefundEvents.Decode))
             await AcceptAsync(refund);
         Assert.Equal("CONFLICT", await RefusalAsync(Recorded(0) with { Refund = Recorded(0).Refund with { Reason = "Other" } }));
-        var audits = await _database.OneAsync("SELECT count(*) FROM audit_log");
+        var audits = await Database.OneAsync("SELECT count(*) FROM audit_log");
         foreach (var (index, refund) in Accounts.Refunds.Select(RefundEvents.Decode).Index())
         {
             var again = await AcceptAsync(refund);
@@ -60,9 +35,9 @@ public sealed class RefundTests : IAsyncLifetime
         }
 
         foreach (var name in Accounts.Data["rows"]!.AsObject().Select(r => r.Key))
-            Assert.Equal(Accounts.Expected(name), await Accounts.ActualAsync(_database, name));
-        Assert.Equal(audits, await _database.OneAsync("SELECT count(*) FROM audit_log"));
-        Assert.Single(_shop.Outbox.Jobs.OfType<MomoRefundMoved>());
+            Assert.Equal(Accounts.Expected(name), await Accounts.ActualAsync(Database, name));
+        Assert.Equal(audits, await Database.OneAsync("SELECT count(*) FROM audit_log"));
+        Assert.Single(Shop.Outbox.Jobs.OfType<MomoRefundMoved>());
     }
 
     [Fact]
@@ -104,31 +79,14 @@ public sealed class RefundTests : IAsyncLifetime
         }
     }
 
-    /// <summary>1.25 returned in two halves pays 0.60, then 0.70. v1 refused the second as rounded by too much.</summary>
-    [Fact]
-    public async Task The_second_half_of_a_cash_refund_may_round_by_more_than_five_pesewas()
-    {
-        var sale = Accounts.Sales.Single(s => s.Sale.Totals.Gross == 12_500).Sale;
-        var paid = new List<long>();
-        for (var half = 0; half < 2; half++)
-        {
-            var refund = Build(await SoldAsync(sale.Id), sale.Lines[0].Id, 500);
-            await AcceptAsync(refund);
-            paid.Add(refund.Refund.Total);
-        }
-
-        Assert.Equal([6_000, 7_000], paid);
-        Assert.Equal(sale.Total, paid.Sum());
-        var sold = await SoldAsync(sale.Id);
-        Assert.False(sold.Returnable(sale.Lines[0]));
-        Assert.Equal((12_500, 0), (sold.CashRefunded, sold.Left(sale.Lines[0])));
-    }
-
     [Theory]
     [InlineData("more than was sold", "REFUND_EXCEEDS_SALE")]
     [InlineData("a final sale", "FINAL_SALE")]
     [InlineData("cash for a sale on account", "INVALID_TOTALS")]
     [InlineData("a bigger payout", "INVALID_TOTALS")]
+    [InlineData("a payout in odd pesewas", "INVALID_TOTALS")]
+    [InlineData("more credit than was ever charged", "INVALID_TOTALS")]
+    [InlineData("before the cashier signed in", "INVALID_SESSION")]
     [InlineData("another shop's register", "SCOPE")]
     [InlineData("an approver who may not", "INVALID_SESSION")]
     [InlineData("an unknown sale", "INVALID_REFERENCE")]
@@ -138,7 +96,7 @@ public sealed class RefundTests : IAsyncLifetime
         var recorded = Recorded(0);
         var (refund, line) = (recorded.Refund, recorded.Refund.Lines[0]);
         if (how == "a final sale")
-            await _database.RunAsync($"UPDATE product SET final_sale = true WHERE id = '{line.ProductId}'");
+            await Database.RunAsync($"UPDATE product SET final_sale = true WHERE id = '{line.ProductId}'");
         var changed = how switch
         {
             "more than was sold" => refund with
@@ -146,6 +104,13 @@ public sealed class RefundTests : IAsyncLifetime
                 Lines = [line with { Tax = line.Tax with { QuantityThousandths = 9_000_000 } }],
             },
             "cash for a sale on account" => refund with { AccountCredit = 0, Total = refund.Totals.Gross },
+            "a payout in odd pesewas" => refund with { Total = refund.Total + 300, CashRounding = 300 },
+            "more credit than was ever charged" => refund with
+            {
+                AccountCredit = 250_000,
+                Total = refund.Totals.Gross - 250_000 + refund.CashRounding,
+            },
+            "before the cashier signed in" => refund with { DeviceTime = refund.DeviceTime.AddYears(-1) },
             "a bigger payout" => refund with { Total = refund.Total + 1_000 },
             "another shop's register" => refund with { DeviceId = Guid.CreateVersion7() },
             "an approver who may not" => refund with { ApproverId = Guid.CreateVersion7() },
@@ -155,39 +120,6 @@ public sealed class RefundTests : IAsyncLifetime
         };
 
         Assert.Equal(code, await RefusalAsync(recorded with { Refund = changed }));
-        Assert.Equal("0", await _database.OneAsync("SELECT count(*) FROM refund"));
-    }
-
-    private async Task<SoldSale> SoldAsync(Guid saleId)
-    {
-        await using var db = await _database.Source.OpenConnectionAsync();
-        return (await RefundLookup.ByIdAsync(db, Accounts.Register.OrgId, Accounts.Register.StoreId, saleId, default))!;
-    }
-
-    private static RefundEvent Build(SoldSale sold, Guid lineId, long quantity)
-    {
-        var from = Recorded(0).Refund;
-        var stamp = new RefundStamp(
-            Guid.CreateVersion7(),
-            from.OrgId,
-            from.DeviceId,
-            from.StoreId,
-            from.BranchId,
-            from.CashierId,
-            from.SessionId,
-            from.AppVersion,
-            from.DeviceTime,
-            0,
-            null
-        );
-        return RefundBuilder.Build(
-            sold,
-            [new(lineId, quantity)],
-            new RefundTender(TenderKinds.Cash),
-            "Spoiled",
-            null,
-            stamp,
-            Settlement.RoundToTenPesewas
-        );
+        Assert.Equal("0", await Database.OneAsync("SELECT count(*) FROM refund"));
     }
 }

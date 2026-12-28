@@ -70,7 +70,7 @@ public sealed class RefundAcceptance(CommandRunner commands)
         var share = RefundChecks.Split(refund, moves.State);
         var fiscalDocId = await RefundRecords.WriteAsync(scope, recorded, sold, share, moves, hash, at, ct);
         if (refund.Tender.Kind == TenderKinds.Momo)
-            await MomoRefunds.SendAsync(scope, refund, ct);
+            await MomoPayout.SendAsync(scope, refund, ct);
         scope.Announce(refund.StoreId, Topics.Sales, 0);
         return new Outcome<AcceptedRefund>(
             new AcceptedRefund(refund.Id, at, refund.Total),
@@ -91,13 +91,31 @@ public sealed class RefundAcceptance(CommandRunner commands)
         var here = (refund.OrgId, refund.DeviceId, refund.BranchId, refund.StoreId);
         if (here != (register.OrgId, register.DeviceId, register.BranchId, register.StoreId))
             throw new RuleException("SCOPE", "This refund belongs to another register.");
-        // shortcut: v1's remote approval is not in v2 yet; such a refund stays on its till, unsent.
-        if (refund.ApprovalId is not null)
-            throw new RuleException("NOT_SUPPORTED_YET", "Remotely approved refunds cannot be uploaded to this version yet.");
-        var claimed = (refund.OrgId, refund.SessionId);
-        var session = await CashierSessions.RequireAsync(scope, register, claimed, proof, Permissions.RequestRefund, at, ct);
-        if (session.UserId != refund.CashierId)
-            throw new RuleException("INVALID_SESSION", "The refund names another cashier than the one signed in.");
+        // Judged at the refund's own time, like a sale: money paid out before the sign-in was not paid out under it.
+        var session = await CashierSessions.FindAsync(scope.Db, register, refund.SessionId, proof, ct);
+        if (session is null || session.UserId != refund.CashierId || !session.Allows(Permissions.RequestRefund, at))
+            throw new RuleException(
+                "INVALID_SESSION",
+                "The cashier was not signed in to take returns on this register at that time."
+            );
+        scope.Context = scope.Context with { Role = session.RoleName };
+        if (refund.ApprovalId is { } approval)
+        {
+            var use = new ApprovalUse(
+                approval,
+                "refund",
+                refund.DeviceId,
+                refund.Id,
+                refund.Totals.Gross,
+                at,
+                refund.OriginalSaleId
+            );
+            if (await RemoteApprovals.UseAsync(scope, use, ct) != refund.ApproverId)
+                throw new RuleException(
+                    RemoteApprovals.Refused,
+                    "The refund names another manager than the one who approved it."
+                );
+        }
         if (refund.ApproverId is not { } manager)
             return;
         if (!await Grants.HoldsAsync(scope.Db, scope.OrgId, manager, Permissions.ApproveRefund, refund.BranchId, at, ct))

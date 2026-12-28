@@ -46,7 +46,7 @@ export function CustomerPanel({ file, may, points, onClose }: Props) {
       </div>
       {doing === null && (
         <div className="grid gap-2 p-4 lg:px-6">
-          {may.takePayment && (
+          {may.manage && (
             <Button look={account.balance > 0 ? 'primary' : 'plain'} onClick={() => setDoing('pay')}>
               Take a payment
             </Button>

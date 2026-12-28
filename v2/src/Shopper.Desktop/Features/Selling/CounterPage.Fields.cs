@@ -1,3 +1,4 @@
+using System.Globalization;
 using Shopper.Contracts;
 using Shopper.Domain;
 using Shopper.Domain.Sales;
@@ -75,7 +76,7 @@ public sealed partial class CounterPage
         var account = _account!;
         var hint = $"{account.Points:N0} points, {Money.ToDecimal(account.PointValue)} each";
         using (Field("Points to use", _paymentProblem, hint, id: "points"))
-            Entry(_points, "points", height: 52).OnKey(Keys.Enter, ChargeCommand);
+            Entry(_points, "points", UsablePoints.ToString(CultureInfo.InvariantCulture), 52).OnKey(Keys.Enter, ChargeCommand);
     }
 
     private void MomoFields(long due)

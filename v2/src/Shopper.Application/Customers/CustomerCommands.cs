@@ -69,6 +69,7 @@ public sealed class CustomerCommands(CommandRunner commands)
                 {
                     ["id"] = id.ToString(),
                     ["version"] = after.Version,
+                    ["changed"] = Changed(before.Fields, after.Fields),
                     ["before"] = View(before.Fields),
                     ["after"] = View(after.Fields),
                 };
@@ -174,6 +175,13 @@ public sealed class CustomerCommands(CommandRunner commands)
             },
             ct
         );
+
+    /// <summary>The names of the fields an edit changed. The log masks their values, which would hide some changes.</summary>
+    internal static JsonArray Changed(CustomerFields before, CustomerFields after)
+    {
+        var (from, to) = (View(before), View(after));
+        return new([.. to.Where(f => !JsonNode.DeepEquals(f.Value, from[f.Key])).Select(f => JsonValue.Create(f.Key))]);
+    }
 
     internal static JsonObject View(CustomerFields fields) =>
         JsonSerializer.SerializeToNode(fields, DomainJson.Default.CustomerFields)!.AsObject();

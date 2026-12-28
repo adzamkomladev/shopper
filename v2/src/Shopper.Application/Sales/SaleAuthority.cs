@@ -36,7 +36,17 @@ internal static class SaleAuthority
             Grants.HoldsAsync(scope.Db, scope.OrgId, userId, code, sale.BranchId, at, ct);
         async Task<bool> CashierHolds(string code) => session.Permissions.Contains(code) && await Holds(sale.CashierId, code);
 
-        if (sale.Lines.Any(l => l.Discount > 0) && !await CashierHolds(Permissions.Discount))
+        var discount = Money.Sum(sale.Lines.Select(l => l.Discount));
+        // A remote approval stands in for the cashier's own permission, and this sale uses it up.
+        Guid? discounter =
+            discount > 0 && sale.DiscountApprovalId is { } approval
+                ? await RemoteApprovals.UseAsync(
+                    scope,
+                    new ApprovalUse(approval, "discount", sale.DeviceId, sale.Id, discount, at),
+                    ct
+                )
+                : null;
+        if (discount > 0 && discounter is null && !await CashierHolds(Permissions.Discount))
             throw new RuleException(Refused, "This cashier may not give discounts.");
         var overrides = sale.Lines.Where(l => l.Override is not null).Select(l => l.Override!.ApproverId).ToList();
         foreach (var approver in overrides.Distinct())
@@ -50,7 +60,7 @@ internal static class SaleAuthority
         scope.Context = scope.Context with
         {
             Role = session.RoleName,
-            ApproverId = overrides.Distinct().Count() == 1 ? overrides[0] : null,
+            ApproverId = overrides.Distinct().Count() == 1 ? overrides[0] : discounter,
         };
     }
 

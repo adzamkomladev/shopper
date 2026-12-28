@@ -55,6 +55,41 @@ public sealed class CounterTests
         await counter.Checkout.ClearAsync(counter.Cashier, default);
     }
 
+    /// <summary>The basket sat for over an hour, and meanwhile the credit it had set aside was spent elsewhere.</summary>
+    [Fact]
+    public async Task A_basket_left_too_long_cannot_spend_credit_that_is_gone()
+    {
+        await using var database = await Database.EmptyAsync();
+        var counter = await WebCounter.OpenAsync(database);
+        var customer = await counter.CustomerAsync(limit: 500_000);
+        await counter.ScanAsync(WebCounter.Milo);
+        await counter.PayAsync(new Payment("credit", 500_000));
+        await database.RunAsync(
+            $"""
+            UPDATE account_hold SET created_at = now() - interval '61 minutes';
+            INSERT INTO credit_entry (id, org_id, customer_id, kind, amount, reason, occurred_at)
+            VALUES (uuidv7(), '{counter.Cashier.OrgId}', '{customer}', 'transfer', 400000, 'elsewhere', now())
+            """
+        );
+        var rest = new Payment("cash", 200_000);
+        await WebCounter.RefusedAsync("CREDIT_LIMIT", () => counter.PayAsync(rest));
+
+        await database.RunAsync($"UPDATE customer SET credit_limit = 900000 WHERE id = '{customer}'");
+        Assert.NotNull(await counter.PayAsync(rest));
+    }
+
+    [Fact]
+    public async Task Charging_a_wallet_needs_the_permission_held_now()
+    {
+        await using var database = await Database.EmptyAsync();
+        var counter = await WebCounter.OpenAsync(database);
+        await counter.ScanAsync(WebCounter.Milo);
+        await database.RevokeAsync("payment.momo");
+        await WebCounter.RefusedAsync("FORBIDDEN", () =>
+            counter.PayAsync(new Payment("momo", 689_000, Phone: "0241234567", Network: "mtn"))
+        );
+    }
+
     [Fact]
     public async Task Items_can_be_added_after_a_part_payment_but_not_taken_below_it()
     {

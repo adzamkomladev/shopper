@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Shopper.Domain;
 
 namespace Shopper.Application.Payments;
 
@@ -23,10 +24,15 @@ internal sealed record PaystackData(
     JsonElement? Id = null,
     JsonElement? Amount = null,
     string? TransactionReference = null,
-    string? RefundReference = null
+    string? RefundReference = null,
+    string? Currency = null
 )
 {
     public string? IdText => Id is { ValueKind: JsonValueKind.Number or JsonValueKind.String } id ? id.ToString() : null;
+
+    /// <summary>A success is only ours when it is for this payment, in full and in cedis.</summary>
+    public bool Pays(string reference, long amount) =>
+        (Reference, Currency, Pesewas) == (reference, "GHS", amount / Money.Pesewa);
 
     /// <summary>In pesewas. Some refund events send it as text.</summary>
     public long? Pesewas => long.TryParse(Amount?.ToString(), out var pesewas) ? pesewas : null;

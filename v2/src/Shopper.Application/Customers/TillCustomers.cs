@@ -128,6 +128,7 @@ public sealed class TillCustomers(CommandRunner commands)
             ["baseVersion"] = change.BaseVersion,
             ["currentVersion"] = current.Version,
             ["version"] = saved.Version,
+            ["changed"] = CustomerCommands.Changed(current.Fields, saved.Fields),
             ["applied"] = new JsonArray([.. applied.Keys.Select(k => (JsonNode)k)]),
             ["skipped"] = new JsonArray([.. change.Changes!.Keys.Except(applied.Keys).Select(k => (JsonNode)k)]),
         };

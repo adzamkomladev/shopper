@@ -55,14 +55,16 @@ internal sealed class MomoRefundFlowHandler(IMomoProvider provider, MomoRefunds 
         var heard = await wf.ReadEventAsync<bool>(MomoRefundFlow.Settled, times.Refund);
         if (heard.TimedOut)
             return await wf.StepAsync("verify", () => VerifyAsync(input, ct));
-        return (await wf.StepAsync("settled", () => refunds.ReadAsync(input.OrgId, input.Id, ct))).Status;
+        return await wf.StepAsync("settled", async () =>
+            await KeepAsync(input, "settled", await refunds.ReadAsync(input.OrgId, input.Id, ct), ct)
+        );
     }
 
     private async Task<string> SendAsync(MomoRefundFlow input, CancellationToken ct)
     {
         var refund = await refunds.ReadAsync(input.OrgId, input.Id, ct);
         if (refund.Status != Pending || refund.ProviderReference is not null)
-            return refund.Status;
+            return await KeepAsync(input, "refund", refund, ct);
         // Claimed before asking. A process that died in between leaves the claim: the money may have moved, so a person
         // checks and nobody asks twice.
         var asking = new Checkpoint(input.Id.ToString(), Type, "ask", "waiting");
@@ -91,11 +93,15 @@ internal sealed class MomoRefundFlowHandler(IMomoProvider provider, MomoRefunds 
     {
         var refund = await refunds.ReadAsync(input.OrgId, input.Id, ct);
         if (refund.Status != Pending || refund.ProviderReference is null)
-            return refund.Status;
+            return await KeepAsync(input, "verify", refund, ct);
         var found = await provider.VerifyRefundAsync(refund.ProviderReference, ct);
         // Still unconfirmed: the money stays reserved, and a late event can settle it.
         return await RecordAsync(input, "verify", (found.Status, null, found.Status == Pending ? Unconfirmed : null), ct);
     }
+
+    /// <summary>The refund as it already stands: an event settled it, and the workflow's own record follows.</summary>
+    private Task<string> KeepAsync(MomoRefundFlow input, string step, MomoRefund refund, CancellationToken ct) =>
+        RecordAsync(input, step, (refund.Status, null, refund.Reason), ct);
 
     private Task<string> RecordAsync(
         MomoRefundFlow input,

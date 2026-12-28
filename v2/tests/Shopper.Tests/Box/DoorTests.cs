@@ -81,10 +81,21 @@ public sealed class DoorTests
             "/checkout/register",
             new { branchId = await database.OneAsync("SELECT id FROM branch"), name = "Mine" }
         );
+        // Money onto an account without a drawer behind it is the office's to take.
+        var customer = await database.OneAsync("SELECT id FROM customer LIMIT 1");
+        await browser.PostAsync(
+            $"/customers/{customer}/payments",
+            new
+            {
+                id = Guid.CreateVersion7(),
+                amount = "100.00",
+                method = "cash",
+            }
+        );
         Assert.Equal(
-            "0|1",
+            "0|1|0",
             await database.OneAsync(
-                "SELECT concat_ws('|', (SELECT count(*) FROM audit_log WHERE command = 'price.set'), (SELECT count(*) FROM device))"
+                "SELECT concat_ws('|', (SELECT count(*) FROM audit_log WHERE command = 'price.set'), (SELECT count(*) FROM device), (SELECT count(*) FROM credit_entry))"
             )
         );
 

@@ -9,7 +9,7 @@ using Shopper.Persistence.Commands;
 
 namespace Shopper.Api.Pages;
 
-public sealed record CustomerRights(bool Edit, bool Manage, bool TakePayment);
+public sealed record CustomerRights(bool Edit, bool Manage);
 
 public sealed record CustomersPage(
     string Search,
@@ -50,8 +50,7 @@ public sealed record CustomersPage(
                 }),
                 new CustomerRights(
                     user.Permissions.Contains(Permissions.WriteCustomers),
-                    user.Permissions.Contains(Permissions.ManageCustomers),
-                    user.Permissions.Contains(Permissions.Sell)
+                    user.Permissions.Contains(Permissions.ManageCustomers)
                 )
             )
         );
@@ -86,7 +85,7 @@ internal static class CustomerRoutes
             .Needs(Permissions.ManageCustomers)
             .WithName("customers.restore");
         pages.MapPost("/customers/{id:guid}/limit", LimitAsync).Needs(Permissions.ManageCustomers).WithName("customers.limit");
-        pages.MapPost("/customers/{id:guid}/payments", PayAsync).Needs(Permissions.Sell).WithName("customers.pay");
+        pages.MapPost("/customers/{id:guid}/payments", PayAsync).Needs(Permissions.ManageCustomers).WithName("customers.pay");
         pages.MapPost("/customers/points", LoyaltyAsync).Needs(Permissions.ManageCustomers).WithName("customers.points");
     }
 

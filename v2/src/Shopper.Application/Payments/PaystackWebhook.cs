@@ -7,7 +7,14 @@ using Shopper.Domain;
 namespace Shopper.Application.Payments;
 
 /// <param name="Amount">What the provider says it moved, in our units.</param>
-public sealed record ProviderEvent(string Kind, string Reference, long? Amount, string? Message, string? RefundId)
+public sealed record ProviderEvent(
+    string Kind,
+    string Reference,
+    long? Amount,
+    string? Message = null,
+    string? RefundId = null,
+    string? RefundReference = null
+)
 {
     public bool Refund => Kind.StartsWith("refund.", StringComparison.Ordinal);
 }
@@ -43,7 +50,8 @@ public static class PaystackWebhook
             data?.TransactionReference ?? data?.Reference ?? "",
             data?.Pesewas is { } pesewas and > 0 and < Money.Max / Money.Pesewa ? pesewas * Money.Pesewa : null,
             data?.GatewayResponse,
-            data?.IdText
+            data?.IdText,
+            data?.RefundReference
         );
     }
 

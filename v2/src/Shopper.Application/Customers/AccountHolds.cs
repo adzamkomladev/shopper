@@ -30,9 +30,10 @@ public sealed class AccountHolds(CommandRunner commands)
                     var same =
                         (saved.CustomerId, saved.Kind, saved.DeviceId) == (body.CustomerId, body.Kind, register.DeviceId)
                         && (body.Kind == TenderKinds.Credit ? saved.Amount == body.Amount : saved.Points == body.Points);
-                    return same
-                        ? new Outcome<HoldReply>(new HoldReply(request.RequestId, saved.View, true), null)
-                        : throw new RuleException("CONFLICT", "This hold was already used for something else.");
+                    if (!same)
+                        throw new RuleException("CONFLICT", "This hold was already used for something else.");
+                    await RenewAsync(scope, saved, ct);
+                    return new Outcome<HoldReply>(new HoldReply(request.RequestId, saved.View, true), null);
                 }
                 var hold = await TakeAsync(scope, body.Id, body.CustomerId, body.Kind, body.Amount, body.Points, ct);
                 return new Outcome<HoldReply>(new HoldReply(request.RequestId, hold.View), Audit(hold.View));
@@ -69,6 +70,18 @@ public sealed class AccountHolds(CommandRunner commands)
             ct
         );
 
+    /// <summary>Checks a lapsed hold against the account as it stands, and sets it aside for another hour.</summary>
+    internal static async Task RenewAsync(CommandScope scope, Hold hold, CancellationToken ct)
+    {
+        if (hold is not { Status: Held, Lapsed: true })
+            return;
+        await HoldChecks.RequireRoomAsync(scope, hold.CustomerId, hold.Kind, hold.Amount, hold.Points, ct);
+        await scope.Db.ExecuteAsync(
+            $"UPDATE account_hold SET created_at = now(), updated_at = now() WHERE org_id = {scope.OrgId} AND id = {hold.Id}",
+            ct
+        );
+    }
+
     /// <summary>Lets go of what one payment set aside, unless a sale already spent it.</summary>
     internal static Task FreeAsync(CommandScope scope, Guid id, CancellationToken ct) =>
         scope.Db.ExecuteAsync(
@@ -102,27 +115,8 @@ public sealed class AccountHolds(CommandRunner commands)
         CancellationToken ct
     )
     {
-        var credit = kind == TenderKinds.Credit;
-        if (
-            credit
-                ? amount is not > 0 || points is not null
-                : kind != TenderKinds.Loyalty || points is not > 0 || amount is not null
-        )
-            throw new RuleException("MALFORMED", "A hold is for an amount of credit or a number of points.");
-        var (customer, account) = await CustomerReader.AccountAsync(scope.Db, scope.OrgId, customerId, ct, hold: true);
-        if (credit)
-        {
-            if (!account.Eligible)
-                throw new RuleException("NOT_ELIGIBLE", $"{customer.Name} cannot buy on account.");
-            if (amount > account.Available)
-                throw new RuleException("CREDIT_LIMIT", $"{customer.Name} has {Money.Format(account.Available)} left on account.")
-                {
-                    Available = account.Available,
-                };
-        }
-        else
-            await CheckPointsAsync(scope, customer, account, points!.Value, ct);
-        long? pointValue = credit ? null : account.PointValue;
+        var account = await HoldChecks.RequireRoomAsync(scope, customerId, kind, amount, points, ct);
+        long? pointValue = kind == TenderKinds.Credit ? null : account.PointValue;
         var context = scope.Context;
         await scope.Db.ExecuteAsync(
             $"""
@@ -144,34 +138,6 @@ public sealed class AccountHolds(CommandRunner commands)
             context.BranchId!.Value,
             context.ActorId!.Value
         );
-    }
-
-    private static async Task CheckPointsAsync(
-        CommandScope scope,
-        Customer customer,
-        AccountView account,
-        int points,
-        CancellationToken ct
-    )
-    {
-        if (!account.LoyaltyEnabled)
-            throw new RuleException("LOYALTY_OFF", "This shop does not take points at the moment.");
-        if (customer.ArchivedAt is not null || customer.MergedIntoId is not null)
-            throw new RuleException("ARCHIVED", $"{customer.Name} is archived.");
-        var held = await scope.Db.FirstAsync(
-            $"""
-            SELECT coalesce(sum(points), 0)::int FROM account_hold WHERE org_id = {scope.OrgId} AND customer_id = {customer.Id}
-              AND kind = 'loyalty' AND status = 'held' AND created_at > now() - interval '1 hour'
-            """,
-            r => r.GetInt32(0),
-            ct
-        );
-        var available = Math.Max(0, account.Points - held);
-        if (points > available)
-            throw new RuleException("POINTS_SHORT", $"{customer.Name} has {available:N0} points to spend.")
-            {
-                Available = available,
-            };
     }
 
     private static AuditDetails Audit(HoldView hold) =>

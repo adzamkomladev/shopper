@@ -1,9 +1,13 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
 using Shopper.Desktop.Registers;
 using Shopper.Desktop.Storage;
 using Shopper.Domain;
 using Shopper.Domain.Access;
+using Shopper.Domain.Refunds;
+using Shopper.Domain.Sales;
+using Shopper.Domain.Shifts;
 
 namespace Shopper.Desktop.Selling;
 
@@ -13,6 +17,40 @@ public sealed record Shift(Guid Id, DateTimeOffset OpenedAt, long Float, string 
 public sealed class Shifts(RegisterFile register, LocalStore store, LocalCommands commands, TillClock clock)
 {
     public Task<Shift?> CurrentAsync() => store.ReadAsync(Find);
+
+    /// <summary>Read-only X figures. A cashier without reports must count the drawer blind.</summary>
+    public Task<ShiftTotals> ReportAsync(Cashier cashier)
+    {
+        cashier.Require(Permissions.ReadReports, clock.Read().Server);
+        return store.ReadAsync(db =>
+        {
+            var shift = Find(db) ?? throw new RuleException("SHIFT_REQUIRED", "Open a shift before reading its report.");
+            var sales = db.Query(
+                $"""
+                SELECT payload FROM local_sale WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId}
+                  AND shift_id = {shift.Id} AND status = 'completed' ORDER BY id
+                """,
+                r => SaleEvents.Stored(r.GetString(0))
+            );
+            var refunds = db.Query(
+                $"SELECT payload FROM refund WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId} AND shift_id = {shift.Id} ORDER BY id",
+                r =>
+                {
+                    using var stored = JsonDocument.Parse(r.GetString(0));
+                    return RefundEvents.Decode(stored.RootElement).Refund;
+                }
+            );
+            var drops = db.Query(
+                $"SELECT amount FROM shift_movement WHERE org_id = {register.OrgId} AND shift_id = {shift.Id} AND kind = 'drop'",
+                r => r.GetInt64(0)
+            );
+            var payments = db.Query(
+                $"SELECT method, amount FROM account_payment WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId} AND shift_id = {shift.Id}",
+                r => (r.GetString(0), r.GetInt64(1))
+            );
+            return ShiftTotals.From(shift.Float, sales, refunds, drops, payments);
+        });
+    }
 
     public Task<Shift> OpenAsync(Cashier cashier, long cash)
     {

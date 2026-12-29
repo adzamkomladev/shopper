@@ -1,0 +1,102 @@
+{
+  "kind": "z",
+  "shiftId": "019a0000-0000-7000-8000-0000000000f1",
+  "storeId": "019a0000-0000-7000-8000-00000000000d",
+  "branchId": "019a0000-0000-7000-8000-000000000004",
+  "deviceId": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+  "registerName": null,
+  "openedAt": "2025-12-01T00:00:00.000Z",
+  "openedBy": "019a0000-0000-7000-8000-000000000005",
+  "at": "2026-10-15T18:00:00.000Z",
+  "sales": {
+    "count": 20,
+    "gross": 1973500,
+    "tax": 278898
+  },
+  "refunds": {
+    "count": 0,
+    "total": 0
+  },
+  "tenders": [
+    {
+      "tender": "cash",
+      "sales": 1001500,
+      "refunds": 0,
+      "expected": 3001500
+    },
+    {
+      "tender": "card",
+      "sales": 702000,
+      "refunds": 0,
+      "expected": 702000
+    },
+    {
+      "tender": "momo",
+      "sales": 270000,
+      "refunds": 0,
+      "expected": 270000
+    }
+  ],
+  "account": {
+    "sales": 0,
+    "payments": {
+      "cash": 0,
+      "momo": 0
+    },
+    "refunds": 0,
+    "points": 0,
+    "pointsValue": 0
+  },
+  "cash": {
+    "float": 2000000,
+    "sales": 1001500,
+    "refunds": 0,
+    "drops": 0,
+    "expected": 3001500
+  },
+  "movements": [],
+  "cashiers": [
+    {
+      "userId": "019a0000-0000-7000-8000-000000000005",
+      "name": null
+    }
+  ],
+  "appVersion": "1.6.1",
+  "declared": {
+    "counts": {
+      "1000000": 1,
+      "2000000": 1
+    },
+    "cash": 3000000,
+    "card": 702000,
+    "momo": 270000
+  },
+  "variances": [
+    {
+      "tender": "cash",
+      "expected": 3001500,
+      "declared": 3000000,
+      "variance": -1500
+    },
+    {
+      "tender": "card",
+      "expected": 702000,
+      "declared": 702000,
+      "variance": 0
+    },
+    {
+      "tender": "momo",
+      "expected": 270000,
+      "declared": 270000,
+      "variance": 0
+    }
+  ],
+  "threshold": 50000,
+  "approverId": null,
+  "closedAt": "2026-10-15T18:00:00.000Z",
+  "closedBy": "019a0000-0000-7000-8000-000000000005",
+  "anchor": {
+    "seq": 121,
+    "hash": "be0408960d8c7ee1cbec158c57dc43b56407ef507be87ec3aa607f8c48078da1"
+  }
+}

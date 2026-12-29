@@ -30,6 +30,12 @@ public sealed class ReplayTests
         );
         Assert.Equal("0", await database.OneAsync("SELECT sum(amount) FROM journal_line"));
         Assert.Equal("20", await till.OneAsync("SELECT receipt_last_used FROM till_state"));
+        Assert.Equal(
+            await till.RowsAsync("SELECT sale_line_id, product_id, quantity_thousandths FROM stock_movement ORDER BY 1"),
+            await database.RowsAsync(
+                "SELECT concat_ws('|', sale_line_id, product_id, quantity_thousandths) FROM stock_movement WHERE reason = 'sale' ORDER BY 1"
+            )
+        );
     }
 
     [Fact]

@@ -21,6 +21,7 @@ public sealed class TillReturnTests
         await using var box = await Box.StartAsync(database);
         await using var till = await TestTill.EnrolAsync(box, database, shop);
         var efua = await till.ReadyAsync();
+        var manager = await till.SignInAsync("Yaw Boateng", "1357");
         await box.KillAsync();
         var basket = await till.Counter.ScanAsync(efua, Milo);
         await till.Counter.SetQuantityAsync(efua, basket.Quote.Lines[0].Draft.Id, 2_000);
@@ -55,6 +56,9 @@ public sealed class TillReturnTests
             new(Guid.CreateVersion7(), rest, TenderKinds.Cash, "All back")
         );
         Assert.Equal(receipt.Total, note.Total + last.Total);
+        var report = await till.Till.Shifts.ReportAsync(manager);
+        Assert.Equal((2, receipt.Total), (report.Refunds.Count, report.Refunds.Total));
+        Assert.Equal((receipt.Total, 2_000_000L), (report.Cash.Refunds, report.Cash.Expected));
 
         await box.StartAsync();
         await till.Till.SyncOnceAsync();

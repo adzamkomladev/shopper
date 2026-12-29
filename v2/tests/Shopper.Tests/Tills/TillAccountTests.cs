@@ -82,6 +82,9 @@ public sealed class TillAccountTests
         Assert.Equal("-50", await database.OneAsync("SELECT sum(points) FROM loyalty_entry WHERE points < 0"));
         Assert.Equal("0", await database.OneAsync("SELECT sum(amount) FROM journal_line"));
 
+        var report = await till.Till.Shifts.ReportAsync(await till.SignInAsync("Yaw Boateng", "1357"));
+        Assert.Equal((50L, 5_000L), (report.Account.Points, report.Account.PointsValue));
+
         Task<Desktop.Selling.PaymentTaken> PayPointsAsync(Desktop.Selling.BasketView on, int points) =>
             till.Counter.PayOnAccountAsync(efua, on, TenderKinds.Loyalty, points: points);
     }

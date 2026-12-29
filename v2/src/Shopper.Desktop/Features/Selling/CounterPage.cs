@@ -5,11 +5,8 @@ using Shopper.Domain.Sales;
 
 namespace Shopper.Desktop.Features.Selling;
 
-/// <summary>
-/// Where a cashier spends the day: goods on the left, money on the right, and a scan box that is always ready. Every
-/// key is one hand's work, and a sale in cash or by card never waits for the network.
-/// </summary>
-public sealed partial class CounterPage(Till till, Cashier cashier, Action<string> say) : TillPage
+/// <summary>The scan box stays ready while local cash and card sales continue without the network.</summary>
+public sealed partial class CounterPage(Till till, Cashier cashier, Action<string> say, Action<CustomerView> face) : TillPage
 {
     private readonly TextState _loose = new();
     private BasketView _basket = BasketView.Empty;
@@ -103,14 +100,18 @@ public sealed partial class CounterPage(Till till, Cashier cashier, Action<strin
     private void Shortcuts()
     {
         Shortcut(Keys.F2, ScanCommand);
+        LineKeys();
         Shortcut(Keys.F4, QuantityCommand);
+        Shortcut(Keys.Enter, KeyModifiers.Ctrl, TenderCommand);
         Shortcut(Keys.F5, PayCommand);
         Shortcut(Keys.F6, HoldCommand);
         Shortcut(Keys.F7, HeldCommand);
+        Shortcut(Keys.F9, WeighCommand);
         Shortcut(Keys.F11, AskToEmptyCommand);
         foreach (var way in Ways())
             Shortcut(way.Key, KeyModifiers.Alt, MethodCommand(way.Kind));
         Shortcut(Keys.U, KeyModifiers.Alt, WhoCommand);
+        Shortcut(Keys.I, KeyModifiers.Alt, InvoiceCommand);
         Shortcut(Keys.E, KeyModifiers.Alt, CorrectCommand);
         Shortcut(Keys.R, KeyModifiers.Alt, _finished is null ? DetachCommand : PrintCommand);
         Shortcut(Keys.A, KeyModifiers.Alt, AccountCommand);
@@ -123,10 +124,11 @@ public sealed partial class CounterPage(Till till, Cashier cashier, Action<strin
             return;
         var before = _basket.Customer?.Id;
         _basket = next;
-        if (next.Touched is { } touched)
-            _selected = touched;
+        _selected = next.Touched ?? _selected;
         if (Selected is null)
             _selected = Lines.LastOrDefault()?.Draft.Id;
+        if (next.Touched is not null && _selected is { } line)
+            ScrollIntoView(line);
         if (next.Customer?.Id != before)
         {
             // The number that would ring was the last customer's.
@@ -134,6 +136,7 @@ public sealed partial class CounterPage(Till till, Cashier cashier, Action<strin
             LearnAccount();
         }
         KeepWay();
+        Face();
     }
 
     /// <summary>The way chosen may have gone with the customer, or with what is known of their account.</summary>
@@ -149,27 +152,12 @@ public sealed partial class CounterPage(Till till, Cashier cashier, Action<strin
         Invalidate();
     }
 
-    [Command]
-    private void Scan()
-    {
-        NextCustomer();
-        Focus("scan");
-    }
-
-    [Command]
-    private void Loose()
-    {
-        NextCustomer();
-        _scan.Insert(_loose.Text);
-        Focus("scan");
-        Edited();
-    }
-
     /// <summary>Leaves the finished sale on screen until there is something else to do, then gets out of the way.</summary>
     private void NextCustomer()
     {
         _finished = null;
         Problem = null;
+        Face();
     }
 
     private void Ask(View dialog, string focus)

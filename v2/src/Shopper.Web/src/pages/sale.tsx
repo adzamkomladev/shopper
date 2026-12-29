@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react'
-import { Printer, Undo2 } from 'lucide-react'
+import { Download, Printer, Undo2 } from 'lucide-react'
 import { Button, Key } from '../components/controls'
 import { Receipt } from '../components/receipt'
 import { Shell } from '../components/shell'
@@ -14,7 +14,7 @@ const BACK: Record<string, string> = {
   momo: 'MoMo refund recorded. Check wallet status before paying again.',
 }
 
-export default function Sale({ receipt }: SalePage) {
+export default function Sale({ receipt, pdf, stamp }: SalePage) {
   const page = usePage()
   const fresh = page.flash['saved'] === page.url
   const { viewer } = page.props
@@ -25,7 +25,15 @@ export default function Sale({ receipt }: SalePage) {
   const owed = refund ? receipt.total : receipt.change
   const print = () => window.print()
   return (
-    <Shell at={refund ? '/refunds' : home} ref={shortcuts({ Enter: next, F2: next, 'Ctrl+p': print })}>
+    <Shell
+      at={refund ? '/refunds' : home}
+      ref={shortcuts({
+        Enter: next,
+        F2: next,
+        'Ctrl+p': print,
+        'Alt+D': () => document.getElementById('download')?.click(),
+      })}
+    >
       <Head title={number ?? 'Sale'} />
       <div className="h-full overflow-y-auto">
         <div className="mx-auto grid min-h-full max-w-4xl content-center items-center gap-8 p-6 md:grid-cols-[auto_1fr] md:gap-16">
@@ -62,6 +70,16 @@ export default function Sale({ receipt }: SalePage) {
               <Button className="h-14 px-5" onClick={print}>
                 <Printer size={18} aria-hidden /> Print
               </Button>
+              {pdf && (
+                <a
+                  id="download"
+                  href={pdf}
+                  download
+                  className="inline-flex h-14 items-center gap-2 rounded-lg border border-line bg-surface px-5 font-medium hover:bg-sunk"
+                >
+                  <Download size={18} aria-hidden /> Download PDF <Key>Alt+D</Key>
+                </a>
+              )}
               {!fresh && !refund && viewer.mayRefund && number && (
                 <Link
                   href={`/refunds?receipt=${number}`}
@@ -72,7 +90,7 @@ export default function Sale({ receipt }: SalePage) {
               )}
             </div>
           </div>
-          <Receipt receipt={receipt} />
+          <Receipt receipt={receipt} stamp={stamp} />
         </div>
       </div>
     </Shell>

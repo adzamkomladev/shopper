@@ -17,6 +17,7 @@ public sealed partial class CustomerForm : TillPage
     private readonly TextEditor _business = new() { MaxLength = 200 };
     private readonly TextEditor _tin = new() { MaxLength = 20 };
     private bool _isBusiness;
+    private readonly bool _invoice;
 
     /// <param name="typed">What was being looked for: a phone number goes in one box, a name in the other.</param>
     public CustomerForm(
@@ -25,10 +26,13 @@ public sealed partial class CustomerForm : TillPage
         LocalCustomer? editing,
         string typed,
         Action<LocalCustomer> saved,
-        Action closed
+        Action closed,
+        bool invoice = false
     )
     {
         (_till, _cashier, _editing, _saved, _closed) = (till, cashier, editing, saved, closed);
+        _invoice = invoice;
+        _isBusiness = invoice;
         if (editing?.Fields is { } fields)
         {
             _name.SetText(fields.Name);
@@ -43,7 +47,9 @@ public sealed partial class CustomerForm : TillPage
 
     /// <summary>Where typing starts: at the top of what is known already, or at the first box still empty.</summary>
     public string First =>
-        _editing is not null ? (_isBusiness ? "their-business" : "their-name")
+        _invoice && _editing is not null ? "their-tin"
+        : _editing is not null ? (_isBusiness ? "their-business" : "their-name")
+        : _invoice ? "their-business"
         : _name.Length == 0 ? "their-name"
         : "their-phone";
 
@@ -52,7 +58,11 @@ public sealed partial class CustomerForm : TillPage
         Typing = FocusIsIn("their-phone") ? _phone : null;
         using (Dialog().Width(480).Pad(24).Gap(16).OnDismiss(CloseCommand))
         {
-            DialogTitle(_editing is null ? "Add a customer" : "Change the customer’s details");
+            DialogTitle(
+                _invoice ? "Invoice details"
+                : _editing is null ? "Add a customer"
+                : "Change the customer’s details"
+            );
             using (Segmented(label: "Kind of customer").FillWidth().Fill(Colors.Background).Border(1, Colors.Border))
             {
                 Outlined(Segment("Person", !_isBusiness, KindCommand(false)), !_isBusiness);
@@ -99,6 +109,12 @@ public sealed partial class CustomerForm : TillPage
     [Command]
     private async void Save()
     {
+        if (_invoice && string.IsNullOrWhiteSpace(_tin.Value))
+        {
+            Problem = "Enter a TIN for the invoice.";
+            Focus("their-tin");
+            return;
+        }
         var fields = new CustomerFields(
             _name.Value,
             _phone.Value,

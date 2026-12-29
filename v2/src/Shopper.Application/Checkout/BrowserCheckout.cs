@@ -116,17 +116,31 @@ public sealed class BrowserCheckout(CommandRunner commands, string appVersion)
         string[] codes = [code, .. items];
         var found = await scope.Db.QueryAsync(
             $"""
-            SELECT b.code, b.product_id, b.quantity_thousandths FROM product_barcode b
-            WHERE b.org_id = {scope.OrgId} AND b.code = ANY({codes})
+            WITH matches AS (
+              SELECT code, product_id, quantity_thousandths FROM product_barcode
+              WHERE org_id = {scope.OrgId} AND code = ANY({codes})
+            )
+            SELECT code, product_id, quantity_thousandths FROM matches
             UNION ALL
             SELECT {code}, p.id, 1000 FROM product p
-            WHERE p.org_id = {scope.OrgId} AND p.archived_at IS NULL AND (p.id::text = {code} OR upper(p.sku) = upper({code}))
+            WHERE NOT EXISTS (SELECT FROM matches WHERE code = {code})
+              AND p.org_id = {scope.OrgId} AND p.archived_at IS NULL AND (p.id::text = {code} OR upper(p.sku) = upper({code}))
             """,
             r => (Code: r.GetString(0), ProductId: r.GetGuid(1), Quantity: r.GetInt32(2)),
             ct
         );
-        var refs = await CatalogueReader.ReferencesAsync(scope.Db, scope.OrgId, [.. found.Select(f => f.ProductId)], ct);
         var (branchId, now) = (cashier.Register.BranchId, DateTimeOffset.UtcNow);
+        // Enter may precede the suggestions. Resolve a typed name in the same queued
+        // change as a barcode, so a following scan cannot overtake the first one.
+        if (found.Count == 0 && code.Any(char.IsLetter) && !Guid.TryParse(code, out _))
+        {
+            var named = await ProductList.NamedAsync(scope.Db, scope.OrgId, code, ct);
+            if (named.Count > 1)
+                throw new RuleException("PRODUCT_AMBIGUOUS", $"Several products match “{code}”. Type it again and choose one.");
+            if (named is [var only])
+                found.Add((code, only, 1000));
+        }
+        var refs = await CatalogueReader.ReferencesAsync(scope.Db, scope.OrgId, [.. found.Select(f => f.ProductId)], ct);
         var line = Scanning.Resolve(
             refs,
             mappings,

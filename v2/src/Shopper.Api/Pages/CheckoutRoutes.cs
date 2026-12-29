@@ -35,9 +35,11 @@ internal static class CheckoutRoutes
         pages.MapGet("/checkout", CheckoutPage.Handle).Needs(Permissions.Sell).WithName("checkout");
         pages.MapPost("/checkout/register", EnrollAsync).Needs(Permissions.EnrollDevice).WithName("checkout.register");
         pages.MapPost("/checkout/lines", AddAsync).Needs(Permissions.Sell).WithName("checkout.lines.add");
+        pages.MapPost("/checkout/price", LinePrices.ApplyAsync).Needs(Permissions.Sell).WithName("checkout.price");
         pages.MapPatch("/checkout/lines/{id:guid}", QuantityAsync).Needs(Permissions.Sell).WithName("checkout.lines.quantity");
         pages.MapDelete("/checkout/lines/{id:guid}", RemoveAsync).Needs(Permissions.Sell).WithName("checkout.lines.remove");
         pages.MapDelete("/checkout/lines", ClearAsync).Needs(Permissions.Sell).WithName("checkout.lines.clear");
+        pages.MapGet("/checkout/charges/{id:guid}", CheckAsync).Needs(Permissions.Sell).WithName("checkout.check");
         pages.MapPost("/checkout/charge", ChargeAsync).Needs(Permissions.Sell).WithName("checkout.charge");
         pages.MapDelete("/checkout/tenders/{id:guid}", UndoAsync).Needs(Permissions.Sell).WithName("checkout.tenders.remove");
         pages.MapCounter();
@@ -109,6 +111,19 @@ internal static class CheckoutRoutes
     {
         await checkout.ClearAsync(await registers.CashierAsync(http, WebUser.Of(http), ct), ct);
         return Back("/checkout");
+    }
+
+    private static async Task<IResult> CheckAsync(
+        Guid id,
+        HttpContext http,
+        BrowserRegister registers,
+        BrowserCharge charge,
+        CancellationToken ct
+    )
+    {
+        var cashier = await registers.CashierAsync(http, WebUser.Of(http), ct);
+        http.Response.Headers.CacheControl = "private, no-store";
+        return Results.Redirect(await charge.CheckAsync(cashier, id, ct) ? $"/sales/{id}" : "/checkout");
     }
 
     /// <summary>Answers with the saved sale's own page, or the basket again while there is more to pay.</summary>

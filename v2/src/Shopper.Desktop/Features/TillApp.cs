@@ -1,10 +1,11 @@
+using Shopper.Desktop.Devices;
+using Shopper.Desktop.Features.Drawer;
 using Shopper.Desktop.Features.Prices;
 using Shopper.Desktop.Features.Sales;
 using Shopper.Desktop.Features.Selling;
 using Shopper.Desktop.Features.Settings;
 using Shopper.Desktop.Features.Start;
 using Shopper.Desktop.Features.Stock;
-using Shopper.Desktop.Printing;
 using Shopper.Desktop.Registers;
 using Shopper.Desktop.Selling;
 using Shopper.Desktop.Storage;
@@ -26,12 +27,10 @@ public sealed partial class TillApp : App
     private SalesPage? _sales;
     private SettingsPage? _settings;
     private StockPage? _stock;
-    private PrintJob? _told;
     private Screen _at;
     private Leaving? _leaving;
     private bool _discarded;
     private string? _stopped;
-    private (string?, int, int) _heard;
 
     public TillApp(string folder, string olderFolder)
     {
@@ -68,6 +67,8 @@ public sealed partial class TillApp : App
 
     public override void OnClosed(UiContext ui)
     {
+        _looking?.Dispose();
+        CloseCustomer();
         // Everything sold is already on disk. This only lets go of the file and the connection.
         // Closing stops the window dispatcher. Shutdown continuations must finish without it.
         Closing = Task.Run(CloseAsync);
@@ -85,8 +86,10 @@ public sealed partial class TillApp : App
         else
             using (Content("Shopper").ItemsCenter().Justify(Justify.Center))
                 Spinner(label: "Opening this till").Size(28);
-        // Bottom left: the price it speaks of and the button that takes money are both on the right.
-        Toasts(_toasts, ToastedCommand).Pin(Align.Start, Align.End, 24, -72);
+        AskToDiscard();
+        // Keep notices clear of the payment controls on the right and the scale reading above the basket footer.
+        var weighing = _at == Screen.Checkout && _counter is not null && _till!.Devices.Scale != DeviceState.None;
+        Toasts(_toasts, ToastedCommand).Pin(Align.Start, Align.End, 24, weighing ? -132 : -72);
     }
 
     private void Stopped(string why)
@@ -109,14 +112,18 @@ public sealed partial class TillApp : App
         _till = await Till.OpenAsync(_home!, register);
         _till.Changed += () => Post(SyncedCommand);
         _till.Printing.Changed += () => Post(PrintedCommand);
+        UseDevices(_till);
         _till.Connect();
+        Devices();
         AskWho();
     }
 
     private void AskWho()
     {
-        (_stock, _leaving) = (null, null);
+        (_status, _help) = (false, false);
+        (_stock, _drawer, _leaving) = (null, null, null);
         (_cashier, _counter, _prices, _sales, _settings, _at) = (null, null, null, null, null, Screen.Checkout);
+        ClearCustomer();
         var page = new SignInPage(_till!, SignedIn);
         _start = page;
         page.Open();
@@ -125,10 +132,14 @@ public sealed partial class TillApp : App
     private async void SignedIn(Cashier cashier)
     {
         _cashier = cashier;
-        if (await _till!.Shifts.CurrentAsync() is null)
-            _start = new ShiftPage(_till, cashier, StartSelling, SignOut);
+        var shift = await _till!.Shifts.CurrentAsync();
+        if (shift is null)
+            OpenNext();
         else
             StartSelling();
+        // A counted drawer sells nothing: the close is all that is left to do.
+        if (shift?.Status == "declared" && MaySeeShift)
+            Go(Screen.Shift);
         Invalidate();
     }
 
@@ -136,45 +147,25 @@ public sealed partial class TillApp : App
     {
         _start = null;
         Action<string> say = message => _toasts.Show(message, NoticeKind.Success);
-        _counter = new CounterPage(_till!, _cashier!, say);
+        CounterPage? counter = null;
+        // A page that was signed out may still be reading its basket. It has nothing more to show anyone.
+        counter = new CounterPage(_till!, _cashier!, say, view =>
+        {
+            if (counter != _counter || _till is null)
+                return;
+            _customer?.Show(view);
+            _ = view.ShowAsync(_till.Devices);
+        });
+        _counter = counter;
         _prices = new PricesPage(_till!, _cashier!, say);
-        if (MaySeeStock)
+        // Unsaved stock outlives the shift it was counted in.
+        if (MaySeeStock && _stock?.Unsaved != true)
             _stock = new StockPage(_till!, _cashier!, say);
+        _drawer = new DrawerPage(_till!, _cashier!, say, ShiftClosed);
         _sales = new SalesPage(_till!, _cashier!);
         _settings = new SettingsPage(_till!, _cashier!, say);
         _counter.Refresh(arrived: true);
         Invalidate();
-    }
-
-    /// <summary>Sales, prices or the connection changed. New prices and MoMo answers also reach the basket on screen.</summary>
-    [Command]
-    private void Synced()
-    {
-        var heard = (_till?.Status.Cursor, _till?.Status.News ?? 0, _till?.Status.Blocked ?? 0);
-        if (heard == _heard)
-            return;
-        _heard = heard;
-        _counter?.Refresh(arrived: false);
-        _prices?.Refresh();
-        _sales?.Refresh();
-        if (_at == Screen.Stock)
-            _stock?.Refresh();
-    }
-
-    /// <summary>A paper came out, or did not. When the screen it belongs to is gone, whoever is at the till is told here.</summary>
-    [Command]
-    private void Printed()
-    {
-        if (_till?.Printing.Last is not { Outcome: PrintOutcome.Failed } job || job == _told)
-            return;
-        _told = job;
-        var shown = job.Paper is { } paper && (_at == Screen.Sales ? _sales?.Shows(paper) : _counter?.Shows(paper)) == true;
-        if (!shown)
-            _toasts.Show(
-                job.Paper is null ? job.Problem! : $"{job.Paper} did not print. {job.Problem}",
-                NoticeKind.Error,
-                timeout: 12
-            );
     }
 
     [Command]

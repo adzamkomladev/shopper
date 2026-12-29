@@ -16,7 +16,8 @@ public sealed record CustomerRow(
     long Limit,
     int Points,
     DateTimeOffset? LastSale,
-    bool Archived
+    bool Archived,
+    bool HasTin
 );
 
 /// <param name="What">charge, payment, credit_note, interest or transfer for money; earn, redeem, reverse or expire for points.</param>
@@ -60,7 +61,7 @@ public static class CustomerList
               coalesce((SELECT sum(amount) FROM credit_entry e WHERE e.org_id = c.org_id AND e.customer_id = c.id), 0)::bigint,
               c.credit_limit,
               coalesce((SELECT sum(points) FROM loyalty_entry l WHERE l.org_id = c.org_id AND l.customer_id = c.id), 0)::int,
-              (SELECT max(occurred_at) FROM sale s WHERE s.org_id = c.org_id AND s.customer_id = c.id), c.archived_at IS NOT NULL
+              (SELECT max(occurred_at) FROM sale s WHERE s.org_id = c.org_id AND s.customer_id = c.id), c.archived_at IS NOT NULL, c.tin IS NOT NULL
             FROM customer c WHERE c.org_id = {orgId} AND c.merged_into_id IS NULL
               AND (c.archived_at IS NULL OR ({text.Length > 0} AND NOT {sellableOnly}))
               AND ({words.Length == 0} OR (c.name || ' ' || coalesce(c.business_name, '')) ILIKE ALL({words})
@@ -77,7 +78,8 @@ public static class CustomerList
                 r.GetInt64(6),
                 r.GetInt32(7),
                 r.Maybe<DateTimeOffset>(8),
-                r.GetBoolean(9)
+                r.GetBoolean(9),
+                r.GetBoolean(10)
             ),
             ct
         );

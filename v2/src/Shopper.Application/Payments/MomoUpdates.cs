@@ -10,6 +10,30 @@ namespace Shopper.Application.Payments;
 /// <summary>Records what the provider says about a payment, from the workflow that asks and from the events it sends.</summary>
 public sealed class MomoUpdates(CommandRunner commands, NpgsqlDataSource source)
 {
+    public async Task<string?> ProviderAsync(Guid org, string reference, CancellationToken ct)
+    {
+        await using var db = await source.OpenConnectionAsync(ct);
+        return await db.FirstAsync(
+            $"SELECT provider FROM payment WHERE org_id={org} AND reference={reference}",
+            r => r.GetString(0),
+            ct
+        );
+    }
+
+    /// <summary>Where Paystack pays this shop's takings. Null for a shop without its own payout account, or another provider.</summary>
+    public async Task<string?> SubaccountAsync(Guid org, string reference, CancellationToken ct)
+    {
+        await using var db = await source.OpenConnectionAsync(ct);
+        return await db.FirstAsync(
+            $"""
+            SELECT k.subaccount_code FROM payment p JOIN kyb_case k ON k.org_id = p.org_id
+            WHERE p.org_id = {org} AND p.reference = {reference} AND p.provider = 'paystack'
+            """,
+            r => r.Text(0),
+            ct
+        );
+    }
+
     public async Task<MomoView> ReadAsync(Guid orgId, string reference, CancellationToken ct)
     {
         await using var db = await source.OpenConnectionAsync(ct);
@@ -54,7 +78,7 @@ public sealed class MomoUpdates(CommandRunner commands, NpgsqlDataSource source)
     {
         await using var db = await source.OpenConnectionAsync(ct);
         var payment = await db.FirstAsync(
-            $"SELECT org_id, amount FROM payment WHERE reference = {sent.Reference}",
+            $"SELECT org_id, amount FROM payment WHERE reference = {sent.Reference} AND provider={sent.Provider}",
             r => (OrgId: r.GetGuid(0), Amount: r.GetInt64(1)),
             ct
         );
@@ -71,7 +95,7 @@ public sealed class MomoUpdates(CommandRunner commands, NpgsqlDataSource source)
             {
                 if (!await FirstTimeAsync(scope, $"{sent.Kind}:{sent.Reference}", sent, ct))
                     return new Outcome<bool>(true, null);
-                await ChangeAsync(scope, sent.Reference, new MomoOutcome(status, null, sent.Message), ct);
+                await ChangeAsync(scope, sent.Reference, new MomoOutcome(status, sent.TransactionId, sent.Message), ct);
                 scope.Stage(new MomoMoved(scope.OrgId, sent.Reference, new MomoMessage(MomoMessage.Settled)));
                 var audit = new JsonObject
                 {
@@ -90,7 +114,7 @@ public sealed class MomoUpdates(CommandRunner commands, NpgsqlDataSource source)
         await scope.Db.ExecuteAsync(
             $"""
             INSERT INTO payment_event (org_id, provider, key, reference, kind)
-            VALUES ({scope.OrgId}, 'paystack', {key}, {sent.Reference}, {sent.Kind}) ON CONFLICT DO NOTHING
+            VALUES ({scope.OrgId}, {sent.Provider}, {key}, {sent.Reference}, {sent.Kind}) ON CONFLICT DO NOTHING
             """,
             ct
         ) == 1;

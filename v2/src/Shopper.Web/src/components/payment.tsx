@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { amount, PAID_BY, typed, when } from '../lib/format'
 import { routes } from '../../types/routes'
 import type { BasketView } from '../../types/inertia'
+import { guardCharge } from './interrupted'
 import { BasketTenders } from './basket-tenders'
 import { Button, Choice } from './controls'
 import { dueBy, givenBy, NETWORKS, PaymentFields, type Method, type PaymentData } from './payment-fields'
@@ -43,7 +44,7 @@ export function Payment({ id, basket, busy, paused, method, methods, onMethod, o
 
   const send = (data: object, url = routes.checkout.charge.url()) => {
     form.transform(() => ({ ...data, basketId: basket.id, revision: basket.revision }))
-    form.post(url, { preserveState: true, preserveScroll: true, only: ['basket', 'held'] })
+    form.post(url, { ...guardCharge(basket.id), preserveState: true, preserveScroll: true, only: ['basket', 'held'] })
   }
   const charge = (event: FormEvent) => {
     event.preventDefault()

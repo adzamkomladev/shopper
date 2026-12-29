@@ -52,11 +52,27 @@ public sealed class FiscalBoxTests
         Assert.Equal(1, sdc.MostAtOnce);
         Assert.Equal("1", await database.OneAsync("SELECT count(*) FROM fiscal_doc WHERE kind = 'credit_note'"));
         Assert.Equal("3", await database.OneAsync("SELECT count(*) FROM audit_log WHERE command = 'fiscal.settle'"));
+        var refund = await database.OneAsync("SELECT id FROM refund");
+        var path = $"/refunds/{refund}/receipt.pdf";
+        using var owner = new Browser(box.Address);
+        Assert.NotEqual(System.Net.HttpStatusCode.OK, await owner.StatusAsync(path));
+        await owner.PostAsync("/sign-in", new { email = "ama@makola.test", password = "makola-owner" });
+        var creditNote = await owner.ReadAsync(path);
+        Assert.Contains("CREDIT NOTE", creditNote);
+        Assert.Contains("SIG2", creditNote);
+        Assert.Contains("/ASCIIHexDecode", creditNote);
+        Assert.Equal(creditNote, await owner.ReadAsync(path));
+        Assert.Contains("SDC-TEST-01", await owner.ReadAsync($"/refunds/{refund}"));
         // The lane now sleeps; the next sale wakes it, and the till takes the signatures it is told about.
         await till.SellAsync(cashier, WebCounter.Milo, 700_000);
         await till.Till.SyncOnceAsync();
         await Until.TrueAsync(async () => await database.OneAsync(Accepted) == "4", () => box.Log);
         await till.Till.SyncOnceAsync();
         Assert.Equal("4", await till.OneAsync("SELECT CAST(count(*) AS TEXT) FROM reference WHERE entity = 'fiscal-doc'"));
+        Assert.Equal("3", await till.OneAsync("SELECT count(*) FROM receipt_output WHERE instr(pdf, 'SDC-TEST-01')>0"));
+        Assert.Equal(
+            "1",
+            await till.OneAsync("SELECT count(*) FROM refund WHERE json_extract(receipt, '$.fiscal.sdcId')='SDC-TEST-01'")
+        );
     }
 }

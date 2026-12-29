@@ -1,4 +1,5 @@
 using Shopper.Domain;
+using Shopper.Domain.Access;
 using Shopper.Domain.Sales;
 
 namespace Shopper.Desktop.Features.Selling;
@@ -67,7 +68,11 @@ public sealed partial class CounterPage
             {
                 Text(quoted.Name).FontSize(17).Bold().Ellipsis();
                 if (quoted.Line is { } priced)
+                {
                     Text($"{Money.ToDecimal(priced.Tax.UnitPrice)} {Look.Each(priced.BaseUnit)}").Small().Muted();
+                    if (priced.Discount > 0)
+                        Text($"{Money.ToDecimal(priced.Discount)} off this line").Small().Muted();
+                }
                 else
                     Text(quoted.Message ?? "This cannot be sold.").Small().TextColor(Colors.Error).Wrap();
             }
@@ -123,6 +128,7 @@ public sealed partial class CounterPage
 
     private void Hints()
     {
+        Plugged();
         Divider();
         using (Row().MinHeight(56).PadX(24).PadY(6).Gap(ByWidth(1200, 14, 20)).ItemsCenter().WrapItems().KeepSize())
         {
@@ -133,6 +139,12 @@ public sealed partial class CounterPage
                     Text(does).Small().Muted();
                 }
             Spacer();
+            if (Selected?.Line is not null)
+            {
+                Button("Price", PriceCommand, ButtonKind.Ghost).MinHeight(44).Tooltip("Alt+O");
+                if (cashier.May(Permissions.Discount))
+                    Button("Discount", DiscountCommand, ButtonKind.Ghost).MinHeight(44).Tooltip("Alt+D");
+            }
             Button("Hold", HoldCommand, ButtonKind.Ghost).MinHeight(44).Disabled(Lines.Count == 0).Tooltip("F6");
             Button("Empty basket", AskToEmptyCommand, ButtonKind.Ghost).MinHeight(44).Disabled(Lines.Count == 0).Tooltip("F11");
         }
@@ -140,10 +152,10 @@ public sealed partial class CounterPage
 
     /// <summary>Only the keys that do something now.</summary>
     private (string, string)[] Useful() =>
-        Lines.Count > 0 && Below(1200) ? [("F2", "scan"), ("F4", "quantity"), ("F5", "payment")]
+        Lines.Count > 0 && Below(1200) ? [("F1", "help"), ("F2", "scan"), ("F5", "payment")]
         : Lines.Count > 0 ? [("F2", "scan"), ("↑↓", "choose line"), ("F4", "quantity"), ("Del", "remove"), ("F5", "payment")]
-        : _held.Count > 0 ? [("F2", "scan"), ("F7", "sales on hold")]
-        : [("F2", "scan")];
+        : _held.Count > 0 ? [("F1", "help"), ("F2", "scan"), ("F7", "sales on hold")]
+        : [("F1", "help"), ("F2", "scan")];
 
     [Command]
     private void Pick(QuotedLine line)

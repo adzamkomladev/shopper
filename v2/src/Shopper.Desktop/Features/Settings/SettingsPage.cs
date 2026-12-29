@@ -1,6 +1,7 @@
 using System.Globalization;
 using Shopper.Desktop.Registers;
 using Shopper.Desktop.Selling;
+using Shopper.Domain;
 
 namespace Shopper.Desktop.Features.Settings;
 
@@ -17,11 +18,16 @@ public sealed partial class SettingsPage(Till till, Cashier cashier, Action<stri
         ["SETTINGS_STORE"] = "store",
         ["SETTINGS_REGISTER"] = "register",
         ["SETTINGS_DAYS"] = "days",
+        ["SETTINGS_VARIANCE"] = "variance",
+        ["SETTINGS_SCANNER"] = "scanner",
+        ["SETTINGS_DISPLAY"] = "display",
+        ["SETTINGS_SCALE"] = "scale",
     };
 
     private readonly TextEditor _store = new() { MaxLength = 100 };
     private readonly TextEditor _register = new() { MaxLength = 100 };
     private readonly TextEditor _days = new() { MaxLength = 3, Filter = TextFilter.Number };
+    private readonly TextEditor _variance = new() { MaxLength = 12 };
     private SavedSettings? _saved;
     private bool _pinForReturns;
 
@@ -45,7 +51,9 @@ public sealed partial class SettingsPage(Till till, Cashier cashier, Action<stri
         _register.SetText(value.RegisterName ?? till.Register.RegisterName);
         _days.SetText(value.ReturnWindowDays.ToString(CultureInfo.InvariantCulture));
         _pinForReturns = value.RequirePinForReturns;
+        _variance.SetText(Money.ToInput(value.VarianceThreshold));
         FillPrinter(value);
+        FillDevices(value);
     }
 
     protected override void Render()
@@ -58,9 +66,13 @@ public sealed partial class SettingsPage(Till till, Cashier cashier, Action<stri
             using (Column().Grow().MinHeight(0).ScrollY().PadX(24).PadY(10))
             using (Row().FillWidth().MaxWidth(1100).Gap(20).ItemsStart())
             {
-                using (Column().Share())
-                using (Card("Receipts"))
-                    Printing();
+                using (Column().Share().Gap(20))
+                {
+                    using (Card("Receipts"))
+                        Printing();
+                    using (Card("Scanner, scale and customer screen"))
+                        Plugged();
+                }
                 using (Column().Share().Gap(20))
                 {
                     using (Card("Names on the receipt"))
@@ -68,8 +80,19 @@ public sealed partial class SettingsPage(Till till, Cashier cashier, Action<stri
                         Named("Shop", _store, "store", "SETTINGS_STORE");
                         Named("This till", _register, "register", "SETTINGS_REGISTER");
                     }
-                    using (Card("Returns"))
+                    using (Card("Returns and shifts"))
+                    {
                         Returning();
+                        using (
+                            Field(
+                                "Shift difference allowed, GH₵",
+                                At("SETTINGS_VARIANCE"),
+                                "Larger cash, card or MoMo differences need a manager.",
+                                id: "variance"
+                            )
+                        )
+                            Entry(_variance, "variance").OnKey(Keys.Enter, SaveCommand);
+                    }
                 }
             }
             Divider();
@@ -139,15 +162,21 @@ public sealed partial class SettingsPage(Till till, Cashier cashier, Action<stri
             ReturnWindowDays = int.TryParse(_days.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var days)
                 ? days
                 : -1,
+            VarianceThreshold = Money.TryParse(_variance.Value, out var threshold) ? threshold : -1,
             PrintAutomatically = _automatic,
             PaperMm = _paperMm,
             Printer = Chosen,
+            Scanner = _scanner.Chosen,
+            Scale = _scale.Chosen,
+            Display = _display.Chosen,
+            CustomerScreen = _customerScreen,
         };
         if (!await OnceAsync(() => till.Settings.SaveAsync(cashier, next, saved.Revision)))
         {
             GoToProblem();
             return;
         }
+        await till.Devices.ApplyAsync(next);
         Refresh();
         say("Settings saved");
     }

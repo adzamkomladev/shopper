@@ -31,8 +31,13 @@ public sealed record MomoPayment(Guid OrgId, string Reference) : IWorkflow<strin
     public const string Moved = "moved";
 }
 
-internal sealed class MomoPaymentHandler(IMomoProvider provider, MomoUpdates updates, AppVersion version, MomoTimes times)
-    : IWorkflowHandler<MomoPayment, string>
+internal sealed class MomoPaymentHandler(
+    IMomoProvider provider,
+    MomoGateways gateways,
+    MomoUpdates updates,
+    AppVersion version,
+    MomoTimes times
+) : IWorkflowHandler<MomoPayment, string>
 {
     public async Task<string> RunAsync(MomoPayment input, IWorkflowContext wf, CancellationToken cancellationToken)
     {
@@ -64,10 +69,13 @@ internal sealed class MomoPaymentHandler(IMomoProvider provider, MomoUpdates upd
         var charge = new MomoCharge(reference, known.Amount, asked.Phone!, known.Network, asked.Email!);
         var status = await Perform("charge", "waiting", async () =>
         {
+            // Read before the claim, so a failed read can be retried without losing the prompt.
+            charge = charge with { Subaccount = await updates.SubaccountAsync(input.OrgId, reference, ct) };
             // A crash after sending can lose the answer. Follow the normal verification schedule with the same reference.
             if (!await updates.ClaimAsync(new CommandContext(input.OrgId, version.Value), charge, ct))
                 return new MomoOutcome(MomoStatus.Pending);
-            return await provider.ChargeAsync(charge, ct);
+            var current = gateways.For(await updates.ProviderAsync(input.OrgId, reference, ct));
+            return current is null ? new MomoOutcome(MomoStatus.Pending) : await current.ChargeAsync(charge, ct);
         });
 
         var checks = 0;
@@ -89,23 +97,26 @@ internal sealed class MomoPaymentHandler(IMomoProvider provider, MomoUpdates upd
             }
             // A box behind a shop's router never hears the provider's event, so it asks, a handful of times.
             var waiting = status;
-            status = await Perform($"verify-{checks}", "waiting", () => VerifyAsync(known, waiting, last, ct));
+            status = await Perform($"verify-{checks}", "waiting", () => VerifyAsync(input.OrgId, known, waiting, last, ct));
             checks++;
         }
         if (status == MomoStatus.Expired)
         {
             // Someone may approve on their phone just after the till gave up. Their money must not go unnoticed.
             await wf.SleepAsync("late", times.Late);
-            status = await Perform("late-check", "completed", () => VerifyAsync(known, status, true, ct));
+            status = await Perform("late-check", "completed", () => VerifyAsync(input.OrgId, known, status, true, ct));
         }
         return status;
     }
 
-    private async Task<MomoOutcome> VerifyAsync(MomoView payment, string waiting, bool last, CancellationToken ct)
+    private async Task<MomoOutcome> VerifyAsync(Guid org, MomoView payment, string waiting, bool last, CancellationToken ct)
     {
         try
         {
-            var found = await provider.VerifyAsync(payment.Reference, payment.Amount, ct);
+            var current = gateways.For(await updates.ProviderAsync(org, payment.Reference, ct));
+            var found = current is null
+                ? new MomoOutcome(MomoStatus.Pending)
+                : await current.VerifyAsync(payment.Reference, payment.Amount, ct);
             if (found.Status != MomoStatus.Pending)
                 return found;
         }

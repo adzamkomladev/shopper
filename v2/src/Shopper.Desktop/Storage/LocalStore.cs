@@ -15,6 +15,7 @@ public sealed class LocalStore : IDisposable
     private readonly SqliteConnection _db;
     private readonly BlockingCollection<Action> _work = [];
     private readonly Thread _thread;
+    private bool _closing;
 
     static LocalStore() => SQLitePCL.Batteries_V2.Init();
 
@@ -79,7 +80,11 @@ public sealed class LocalStore : IDisposable
 
     public void Dispose()
     {
-        _work.CompleteAdding();
+        lock (_work)
+        {
+            _closing = true;
+            _work.CompleteAdding();
+        }
         _thread.Join();
         _db.Dispose();
         _work.Dispose();
@@ -88,7 +93,16 @@ public sealed class LocalStore : IDisposable
     private Task<T> Queue<T>(Func<T> work)
     {
         var done = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _work.Add(() =>
+        // A window can close between two reads of a basket. Finish accepted work and refuse later calls cleanly.
+        lock (_work)
+        {
+            if (_closing)
+                throw new LocalStoreException("This till is closing.");
+            _work.Add(Run);
+        }
+        return done.Task;
+
+        void Run()
         {
             try
             {
@@ -98,8 +112,7 @@ public sealed class LocalStore : IDisposable
             {
                 done.SetException(failed);
             }
-        });
-        return done.Task;
+        }
     }
 
     private void Work()

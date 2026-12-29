@@ -18,6 +18,10 @@ internal static class CounterRoutes
     {
         pages.MapPut("/checkout/customer", AttachAsync).Needs(Permissions.Sell).WithName("checkout.customer");
         pages.MapPost("/checkout/customer", AddAsync).Needs(Permissions.WriteCustomers).WithName("checkout.customer.add");
+        pages
+            .MapPut("/checkout/customer/{id:guid}", EditAsync)
+            .Needs(Permissions.WriteCustomers)
+            .WithName("checkout.customer.edit");
         pages.MapPost("/checkout/held", HoldAsync).Needs(Permissions.Sell).WithName("checkout.hold");
         pages.MapPost("/checkout/held/{id:guid}", RecallAsync).Needs(Permissions.Sell).WithName("checkout.recall");
         pages.MapPost("/checkout/momo/code", CodeAsync).Needs(Permissions.TakeMomo).WithName("checkout.momo.code");
@@ -49,6 +53,21 @@ internal static class CounterRoutes
         var cashier = await registers.CashierAsync(http, user, ct);
         var id = await customers.CreateAsync(user.Context(), form.Id, form.Fields, ct);
         await counter.AttachAsync(cashier, id, ct);
+        return Back("/checkout");
+    }
+
+    private static async Task<IResult> EditAsync(
+        Guid id,
+        CustomerForm form,
+        HttpContext http,
+        BrowserRegister registers,
+        CustomerCommands customers,
+        CancellationToken ct
+    )
+    {
+        var user = WebUser.Of(http);
+        await registers.CashierAsync(http, user, ct);
+        await customers.UpdateAsync(user.Context(), id, form.Fields, ct);
         return Back("/checkout");
     }
 

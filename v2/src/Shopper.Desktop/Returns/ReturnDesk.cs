@@ -26,7 +26,8 @@ public sealed record ReturnOrder(
     string Reason,
     string? CardReference = null,
     Guid? ManagerId = null,
-    string? Pin = null
+    string? Pin = null,
+    Guid? ApprovalId = null
 );
 
 /// <summary>Takes goods back. A sale made here works offline; one from another register is decided by the server first.</summary>
@@ -109,6 +110,12 @@ public sealed partial class ReturnDesk(
         var unfinished = new ReturnOrder(Guid.CreateVersion7(), lines, method, "preview", "preview");
         var rounding = await store.ReadAsync(db => catalogue.References(db).Settings.CashRounding);
         return Build(cashier, found, unfinished, null, null, rounding).Refund;
+    }
+
+    public Task<ApprovalView> RequestAsync(Cashier cashier, ApprovalAsk ask, CancellationToken ct = default)
+    {
+        cashier.Require(Permissions.RequestRefund, clock.Read().Server);
+        return client.AskAsync(ask, cashier.Session.Token, ct);
     }
 
     /// <summary>Whether the till knows a MoMo wallet to pay back to.</summary>

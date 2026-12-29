@@ -32,6 +32,33 @@ public sealed class PrintedBytesTests
         Assert.Equal(29, Data["receipts"]!.AsArray().Count);
     }
 
+    [Theory]
+    [InlineData(58, 48)]
+    [InlineData(80, 72)]
+    public void A_signed_reprint_on_an_Xprinter_includes_the_verification_image(int paper, int stride)
+    {
+        var receipt = Data["receipts"]![0]!["receipt"].Deserialize(DomainJson.Default.ReceiptDocument)!;
+        using var signed = JsonDocument.Parse("""{"sdcId":"TEST","counter":17,"qr":"https://evat.example.test/verify?n=1"}""");
+        var copy = receipt with { Header = receipt.Header with { VatInvoice = true }, Fiscal = signed.RootElement };
+        var bytes = ReceiptPrint.Encode(copy, "xprinter", paper, true, false);
+        var at = bytes.AsSpan().IndexOf(new byte[] { 0x1D, 0x76, 0x30, 0 });
+        Assert.True(at > 0, "Xprinter requires an ESC/POS raster image.");
+        Assert.Equal(stride, BitConverter.ToUInt16(bytes, at + 4));
+        var height = BitConverter.ToUInt16(bytes, at + 6);
+        Assert.InRange(height, 100, stride * 8);
+        var raster = bytes[(at + 8)..(at + 8 + height * stride)];
+        Assert.Contains(raster, b => b != 0);
+        Assert.Contains(
+            "E-VAT TEST #17",
+            Encoding.ASCII.GetString(bytes, at + 8 + raster.Length, bytes.Length - at - 8 - raster.Length)
+        );
+        if (Environment.GetEnvironmentVariable("SHOPPER_SHOTS") is { } folder)
+            File.WriteAllBytes(
+                Path.Combine(folder, $"print{paper}.pbm"),
+                [.. Encoding.ASCII.GetBytes($"P4\n{stride * 8} {height}\n"), .. raster]
+            );
+    }
+
     [Fact]
     public void Account_slips_and_test_pages_print_as_v1_prints_them()
     {

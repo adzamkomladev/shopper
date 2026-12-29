@@ -6,7 +6,10 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Shopper.Desktop.Printing;
 
-/// <summary>A printer on a COM port: opened for one job, eight data bits, no parity, no flow control, as v1 does.</summary>
+/// <summary>
+/// A COM port: eight data bits, no parity, no flow control, as v1 does. A printer's is opened for one job, a scanner's or a
+/// scale's for as long as it is listened to.
+/// </summary>
 [SupportedOSPlatform("windows")]
 internal static partial class WindowsSerial
 {
@@ -21,22 +24,48 @@ internal static partial class WindowsSerial
 
     public static void Write(string port, int speed, byte[] bytes)
     {
+        // A letter takes ten bits. Twice that time and five seconds more, and the printer is not listening.
+        using var handle = Open(port, speed, new Patience { WriteTotal = (uint)(5_000 + bytes.Length * 20_000L / speed) });
+        if (!WriteFile(handle, bytes, bytes.Length, out var written, 0) || written != bytes.Length || !FlushFileBuffers(handle))
+            throw PrinterFault.Halfway(new Win32Exception());
+    }
+
+    /// <summary>Opens a scanner's or a scale's port. A read gives what is there at once, and waits a moment for the first letter.</summary>
+    public static SafeFileHandle Listen(string port, int speed, int milliseconds) =>
+        Open(
+            port,
+            speed,
+            new Patience
+            {
+                ReadInterval = uint.MaxValue,
+                ReadPerByte = uint.MaxValue,
+                ReadTotal = (uint)milliseconds,
+            }
+        );
+
+    /// <summary>What has arrived, or 0 when nothing did in time. Throws when the port is gone.</summary>
+    public static int Read(SafeFileHandle port, byte[] into) =>
+        ReadFile(port, into, into.Length, out var count, 0)
+            ? count
+            : throw new IOException("The device was unplugged.", new Win32Exception());
+
+    private static SafeFileHandle Open(string port, int speed, Patience patience)
+    {
         // The long form also opens COM10 and above.
-        using var handle = CreateFile($@"\\.\{port}", ReadAndWrite, 0, 0, OpenExisting, 0, 0);
+        var handle = CreateFile($@"\\.\{port}", ReadAndWrite, 0, 0, OpenExisting, 0, 0);
         if (handle.IsInvalid)
             throw new PrinterFault($"Nothing answers on {port}.", cause: new Win32Exception());
         var line = new Line { Length = (uint)Marshal.SizeOf<Line>() };
-        // A letter takes ten bits. Twice that time and five seconds more, and the printer is not listening.
-        var patience = new Patience { WriteTotal = (uint)(5_000 + bytes.Length * 20_000L / speed) };
         if (
-            !GetCommState(handle, ref line)
-            || !BuildCommDCB($"baud={speed} parity=N data=8 stop=1 xon=off odsr=off octs=off dtr=on rts=on idsr=off", ref line)
-            || !SetCommState(handle, in line)
-            || !SetCommTimeouts(handle, in patience)
+            GetCommState(handle, ref line)
+            && BuildCommDCB($"baud={speed} parity=N data=8 stop=1 xon=off odsr=off octs=off dtr=on rts=on idsr=off", ref line)
+            && SetCommState(handle, in line)
+            && SetCommTimeouts(handle, in patience)
         )
-            throw new PrinterFault($"{port} does not work at that speed.", cause: new Win32Exception());
-        if (!WriteFile(handle, bytes, bytes.Length, out var written, 0) || written != bytes.Length || !FlushFileBuffers(handle))
-            throw PrinterFault.Halfway(new Win32Exception());
+            return handle;
+        var why = new Win32Exception();
+        handle.Dispose();
+        throw new PrinterFault($"{port} does not work at that speed.", cause: why);
     }
 
     /// <summary>Windows' DCB. Only its size and speed are named here; the rest is Windows' to fill in.</summary>
@@ -92,6 +121,10 @@ internal static partial class WindowsSerial
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool WriteFile(SafeFileHandle port, byte[] bytes, int count, out int written, nint overlapped);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool ReadFile(SafeFileHandle port, [Out] byte[] into, int most, out int count, nint overlapped);
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

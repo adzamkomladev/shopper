@@ -53,6 +53,20 @@ internal static class SaleRecords
             """,
             ct
         );
+        if (
+            await db.FirstAsync(
+                $"SELECT surface = 'browser' FROM device WHERE org_id = {scope.OrgId} AND id = {sale.DeviceId}",
+                r => r.GetBoolean(0),
+                ct
+            )
+        )
+        {
+            var pdf = ReceiptPdf.Create(receipt);
+            await db.ExecuteAsync(
+                $"INSERT INTO browser_receipt (org_id, sale_id, pdf, sha256) VALUES ({scope.OrgId}, {sale.Id}, {pdf.Bytes}, {pdf.Sha256})",
+                ct
+            );
+        }
         foreach (var line in sale.Lines)
         {
             var detail = JsonSerializer.SerializeToNode(line, DomainJson.Default.SaleLine);

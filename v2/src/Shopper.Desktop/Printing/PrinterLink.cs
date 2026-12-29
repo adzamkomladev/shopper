@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net.Sockets;
+using Shopper.Desktop.Devices;
 using Shopper.Desktop.Registers;
 
 namespace Shopper.Desktop.Printing;
@@ -32,7 +33,7 @@ internal static class PrinterLink
         if (!OperatingSystem.IsWindows() && to.Kind == "usb")
             throw new PrinterFault("USB printers need Windows.");
         if (!OperatingSystem.IsWindows())
-            ToDevice(to.Path!, bytes);
+            ToDevice(to.Path!, to.BaudRate!.Value, bytes);
         else if (to.Kind == "usb")
             WindowsSpooler.Print(to.PrinterName!, bytes);
         else
@@ -99,13 +100,12 @@ internal static class PrinterLink
         }
     }
 
-    /// <summary>shortcut: outside Windows the port keeps the speed the computer gave it (stty). Set it here if a shop needs it.</summary>
-    private static void ToDevice(string path, byte[] bytes)
+    private static void ToDevice(string path, int speed, byte[] bytes)
     {
         FileStream port;
         try
         {
-            port = new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.ReadWrite, bufferSize: 0);
+            port = new FileStream(UnixSerial.Open(path, speed, write: true), FileAccess.Write, bufferSize: 0);
         }
         catch (Exception missing) when (missing is IOException or UnauthorizedAccessException)
         {
@@ -113,8 +113,6 @@ internal static class PrinterLink
         }
         using (port)
         {
-            if (port.CanSeek)
-                throw new PrinterFault($"{path} is a file, not a printer.");
             try
             {
                 port.Write(bytes);

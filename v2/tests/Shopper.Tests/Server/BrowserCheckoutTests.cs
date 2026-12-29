@@ -84,7 +84,10 @@ public sealed class BrowserCheckoutTests
         }
         var basket = await Open();
         var payments = golden.Tenders.Select(t => new Payment(t.Kind, t.Amount, t.ApprovalCode, t.Last4)).ToList();
-        var momo = new MomoPayments(commands, new Paystack(new PaystackSettings(null, null, PaystackSettings.Live)));
+        var momo = new MomoPayments(
+            commands,
+            new MomoGateways(new Paystack(new PaystackSettings(null, null, PaystackSettings.Live)))
+        );
         await new BrowserCharge(commands, momo, "test").ChargeAsync(cashier, basket.Id, basket.Revision, payments, default);
 
         Assert.Equal(

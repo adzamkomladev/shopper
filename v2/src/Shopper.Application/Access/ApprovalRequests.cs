@@ -27,6 +27,15 @@ public sealed class ApprovalRequests(CommandRunner commands)
                     || (ask.Kind == "refund") != ask.SaleId.HasValue
                     || ask.SaleId is { Version: not 7 }
                     || ask.Id is { Version: not 7 }
+                    || (
+                        ask.Goods is { } goods
+                        && (
+                            ask.Kind != "refund"
+                            || goods.Method is not ("cash" or "momo" or "card")
+                            || goods.Lines.Count == 0
+                            || goods.Lines.Any(line => line is not { Name.Length: > 0, Unit.Length: > 0, Quantity: > 0 })
+                        )
+                    )
                 )
                     throw new RuleException(
                         "MALFORMED",
@@ -36,7 +45,7 @@ public sealed class ApprovalRequests(CommandRunner commands)
                 if (!await Grants.HoldsAsync(scope.Db, scope.OrgId, actor, permission, branch, DateTimeOffset.UtcNow, ct))
                     throw new RuleException("FORBIDDEN", "You cannot ask for this approval.");
                 var id = ask.Id ?? Guid.CreateVersion7();
-                var subject = new ApprovalSubject(ask.Amount, reason, ask.SaleId, ask.ReceiptNumber);
+                var subject = new ApprovalSubject(ask.Amount, reason, ask.SaleId, ask.ReceiptNumber, ask.Goods);
                 var json = JsonSerializer.SerializeToNode(subject, ContractsJson.Default.ApprovalSubject);
                 var row = await scope.Db.FirstAsync(
                     $"""

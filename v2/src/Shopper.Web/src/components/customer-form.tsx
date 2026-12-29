@@ -10,23 +10,24 @@ const KINDS = [
 ] as const
 
 type Props = {
-  customer?: Customer
+  customer?: Pick<Customer, 'id' | 'name' | 'phone' | 'kind' | 'businessName' | 'tin'>
+  invoice?: boolean
   name?: string
   /** Where a new customer is sent, when not to the customer list. */
-  at?: { url: string; method: 'post' }
+  at?: { url: string; method: 'post' | 'put' }
   onDone: () => void
   onCancel: () => void
 }
 
 /** Adds a customer, or edits one. The id is made here, so a form sent twice adds one customer. */
-export function CustomerForm({ customer, name = '', at = routes.customers.add(), onDone, onCancel }: Props) {
+export function CustomerForm({ customer, name = '', at, invoice = false, onDone, onCancel }: Props) {
   const [id] = useState(() => customer?.id ?? uuidv7())
   const phoneTyped = /^[\d\s+-]{3,}$/.test(name)
   const form = useForm({
     id,
     name: customer?.name ?? (phoneTyped ? '' : name),
     phone: customer?.phone ?? (phoneTyped ? name : ''),
-    kind: (customer?.kind ?? 'individual') as 'individual' | 'business',
+    kind: (customer?.kind ?? (invoice ? 'business' : 'individual')) as 'individual' | 'business',
     businessName: customer?.businessName ?? '',
     tin: customer?.tin ?? '',
   })
@@ -38,7 +39,7 @@ export function CustomerForm({ customer, name = '', at = routes.customers.add(),
   const save = (event: FormEvent) => {
     event.preventDefault()
     form.transform((data) => ({ ...data, businessName: business ? data.businessName : null }))
-    form.submit(customer ? routes.customers.edit(id) : at, {
+    form.submit(at ?? (customer ? routes.customers.edit(id) : routes.customers.add()), {
       preserveScroll: true,
       preserveState: true,
       onSuccess: onDone,
@@ -92,7 +93,10 @@ export function CustomerForm({ customer, name = '', at = routes.customers.add(),
       />
       <Field
         id="tin"
-        label="TIN or Ghana Card number (optional)"
+        label={invoice ? 'TIN or Ghana Card number' : 'TIN or Ghana Card number (optional)'}
+        required={invoice}
+        needs="Enter a TIN for the invoice."
+        autoFocus={invoice && !!customer && !customer.tin}
         autoComplete="off"
         note="Needed for a VAT invoice in their name."
         problem={about(/TIN/)}

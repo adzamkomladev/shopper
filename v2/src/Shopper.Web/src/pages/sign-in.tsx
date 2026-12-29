@@ -1,10 +1,10 @@
-import { Head, useForm } from '@inertiajs/react'
+import { Head, Link, useForm } from '@inertiajs/react'
 import { Button, Field } from '../components/controls'
 import { routes } from '../../types/routes'
 import type { SignInPage } from '../../types/inertia'
 
-export default function SignIn({ shop }: SignInPage) {
-  const form = useForm({ email: '', password: '' })
+export default function SignIn({ shop, hosted, signup }: SignInPage) {
+  const form = useForm({ shopCode: '', email: '', password: '' })
   const problem = (form.errors as Record<string, string>)['form']
   const query = typeof window === 'undefined' ? '' : window.location.search
   return (
@@ -26,12 +26,22 @@ export default function SignIn({ shop }: SignInPage) {
         }}
       >
         <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
+        {hosted && (
+          <Field
+            label="Shop code"
+            required
+            needs="Enter your shop code."
+            value={form.data.shopCode}
+            autoFocus
+            onChange={(event) => form.setData('shopCode', event.target.value)}
+          />
+        )}
         <Field
           label="Email"
           needs="Type your email address."
           type="email"
           autoComplete="username"
-          autoFocus
+          autoFocus={!hosted}
           required
           value={form.data.email}
           onChange={(event) => form.setData('email', event.target.value)}
@@ -49,6 +59,11 @@ export default function SignIn({ shop }: SignInPage) {
         <Button type="submit" look="primary" busy={form.processing} className="h-12">
           {form.processing ? 'Signing in…' : 'Sign in'}
         </Button>
+        {signup && (
+          <Link className="grid min-h-11 place-items-center font-medium text-brand" href={routes.signup.url()}>
+            Set up a shop
+          </Link>
+        )}
       </form>
     </div>
   )

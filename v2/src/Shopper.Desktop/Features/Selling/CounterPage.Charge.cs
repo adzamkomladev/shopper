@@ -14,7 +14,14 @@ public sealed partial class CounterPage
     {
         if (FocusIsIn("payment"))
             Charge();
-        else if (_finished is null && _basket.Quote.Sellable)
+        else
+            Tender();
+    }
+
+    [Command]
+    private void Tender()
+    {
+        if (_finished is null && _basket.Quote.Sellable)
         {
             SetQuantity();
             Focus(MoneyBox);
@@ -62,6 +69,7 @@ public sealed partial class CounterPage
             Show(paid.Basket);
             _finished = paid.Receipt;
             _last = paid.Receipt ?? _last;
+            Face();
         });
         if (!taken)
         {

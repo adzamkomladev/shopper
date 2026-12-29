@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Npgsql;
 using Shopper.Contracts;
 using Shopper.Domain;
@@ -6,6 +7,19 @@ using Shopper.Persistence;
 using Shopper.Persistence.Commands;
 
 namespace Shopper.Application.Access;
+
+public sealed record WaitingApproval(
+    Guid Id,
+    string Kind,
+    string Branch,
+    string Register,
+    string Cashier,
+    long Amount,
+    string? Receipt,
+    string? Reason,
+    ReturnGoods? Goods,
+    DateTimeOffset ExpiresAt
+);
 
 public static class ApprovalInbox
 {
@@ -64,6 +78,44 @@ public static class ApprovalInbox
         return rows;
     }
 
+    public static async Task<List<WaitingApproval>> WaitingAsync(
+        NpgsqlConnection db,
+        CommandContext context,
+        CancellationToken ct
+    )
+    {
+        var inbox = await ReadAsync(db, context, null, ct);
+        var ids = inbox.Where(row => row.RequestedBy != context.ActorId).Select(row => row.Id).ToArray();
+        return await db.QueryAsync(
+            $"""
+            SELECT a.*,b.name AS branch,d.name AS register,u.name AS cashier
+            FROM approval_request a
+            JOIN branch b ON b.org_id=a.org_id AND b.id=a.branch_id
+            JOIN device d ON d.org_id=a.org_id AND d.id=a.device_id
+            JOIN "user" u ON u.org_id=a.org_id AND u.id=a.requested_by
+            WHERE a.org_id={context.OrgId} AND a.id=ANY({ids}) AND a.status='pending' AND a.expires_at>now()
+            ORDER BY a.expires_at
+            """,
+            r =>
+            {
+                var ask = Read(r);
+                return new WaitingApproval(
+                    ask.Id,
+                    ask.Kind,
+                    (string)r["branch"],
+                    (string)r["register"],
+                    (string)r["cashier"],
+                    ask.Subject.Amount,
+                    ask.Subject.ReceiptNumber,
+                    ask.Subject.Reason,
+                    ask.Subject.Goods,
+                    ask.ExpiresAt
+                );
+            },
+            ct
+        );
+    }
+
     internal static ApprovalView Read(NpgsqlDataReader r)
     {
         var subject = System.Text.Json.Nodes.JsonNode.Parse(r.GetString(r.GetOrdinal("subject")))!;
@@ -77,7 +129,8 @@ public static class ApprovalInbox
                 subject["amount"]!.GetValue<long>(),
                 subject["reason"]?.GetValue<string>(),
                 subject["saleId"]?.GetValue<Guid>(),
-                subject["receiptNumber"]?.GetValue<string>()
+                subject["receiptNumber"]?.GetValue<string>(),
+                subject["goods"]?.Deserialize(ContractsJson.Default.ReturnGoods)
             ),
             r.GetString(r.GetOrdinal("status")),
             r.Maybe<Guid>(r.GetOrdinal("decided_by")),

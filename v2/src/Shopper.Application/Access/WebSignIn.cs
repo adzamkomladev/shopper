@@ -8,11 +8,24 @@ namespace Shopper.Application.Access;
 /// <summary>Signs a person in to the back office with their email and password.</summary>
 public sealed class WebSignIn(CommandRunner commands, NpgsqlDataSource source, string appVersion)
 {
-    public async Task<(Identity? Who, SignInRefusal? Refused)> SignInAsync(string email, string password, CancellationToken ct)
+    public async Task<(Identity? Who, SignInRefusal? Refused)> SignInAsync(
+        string email,
+        string password,
+        CancellationToken ct,
+        string? shopCode = null
+    )
     {
-        var orgId = await ShopAsync(ct);
+        var orgId = await ShopAsync(shopCode, ct);
         if (orgId == Guid.Empty)
-            return (null, new SignInRefusal("This server has no shop yet.", 401));
+            return (
+                null,
+                new SignInRefusal(
+                    string.IsNullOrWhiteSpace(shopCode)
+                        ? "This server has no shop yet."
+                        : "That email and password do not match.",
+                    401
+                )
+            );
         var (userId, matches) = await Identities.MatchesAsync(source, orgId, email.Trim(), password, ct);
         return await commands.RunAsync<(Identity?, SignInRefusal?)>(
             "user.login",
@@ -59,10 +72,12 @@ public sealed class WebSignIn(CommandRunner commands, NpgsqlDataSource source, s
         );
     }
 
-    /// <summary>shortcut: a box serves one shop, so the oldest is the one; the hosted service will take it from the address.</summary>
-    private async Task<Guid> ShopAsync(CancellationToken ct)
+    /// <summary>A local box has a default shop. A hosted sign-in can select a shop by its public code.</summary>
+    private async Task<Guid> ShopAsync(string? code, CancellationToken ct)
     {
         await using var db = await source.OpenConnectionAsync(ct);
+        if (!string.IsNullOrWhiteSpace(code))
+            return await db.FirstAsync($"SELECT id FROM org WHERE slug={code.Trim().ToLowerInvariant()}", r => r.GetGuid(0), ct);
         return await db.FirstAsync($"SELECT id FROM org ORDER BY id LIMIT 1", r => r.GetGuid(0), ct);
     }
 }

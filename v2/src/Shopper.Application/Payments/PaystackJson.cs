@@ -6,7 +6,14 @@ namespace Shopper.Application.Payments;
 
 internal sealed record PaystackMomo(string Phone, string Provider);
 
-internal sealed record PaystackCharge(string Email, long Amount, string Currency, string Reference, PaystackMomo MobileMoney);
+internal sealed record PaystackCharge(
+    string Email,
+    long Amount,
+    string Currency,
+    string Reference,
+    PaystackMomo MobileMoney,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Subaccount
+);
 
 internal sealed record PaystackCode(string Reference, string Otp);
 
@@ -25,6 +32,7 @@ internal sealed record PaystackData(
     JsonElement? Amount = null,
     string? TransactionReference = null,
     string? RefundReference = null,
+    string? AuthorizationUrl = null,
     string? Currency = null
 )
 {
@@ -42,6 +50,7 @@ internal sealed record PaystackEvent(string Event, PaystackData? Data = null);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.SnakeCaseLower)]
 [JsonSerializable(typeof(PaystackCharge))]
+[JsonSerializable(typeof(PaystackCheckout))]
 [JsonSerializable(typeof(PaystackCode))]
 [JsonSerializable(typeof(PaystackRefund))]
 [JsonSerializable(typeof(PaystackAnswer))]

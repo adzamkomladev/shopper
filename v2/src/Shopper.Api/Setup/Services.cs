@@ -7,15 +7,17 @@ using Npgsql;
 using Shopper.Api.Live;
 using Shopper.Api.Pages;
 using Shopper.Application.Access;
+using Shopper.Application.Assets;
 using Shopper.Application.Catalogue;
-using Shopper.Application.Checkout;
 using Shopper.Application.Customers;
 using Shopper.Application.Fiscal;
+using Shopper.Application.Orders;
 using Shopper.Application.Payments;
 using Shopper.Application.Refunds;
 using Shopper.Application.Registers;
 using Shopper.Application.Sales;
 using Shopper.Application.Setup;
+using Shopper.Application.Shifts;
 using Shopper.Application.Stock;
 using Shopper.Contracts;
 using Shopper.Domain;
@@ -27,10 +29,17 @@ namespace Shopper.Api.Setup;
 internal static class Services
 {
     public const string SignInLimit = "sign-in";
+    public const string OrderLimit = "shop-order";
 
     public static void AddShopper(this WebApplicationBuilder builder, string database)
     {
         var services = builder.Services;
+        services.AddSingleton<IReceiptObjects, ReceiptBucket>();
+        services.AddSingleton<ReceiptFiles>();
+        services.AddSingleton(s => new Shopper.Application.Reports.Statements(
+            s.GetRequiredService<CommandRunner>(),
+            builder.Configuration["SHOPPER_LINK_SECRET"]
+        ));
         services.ConfigureHttpJsonOptions(o =>
         {
             var json = o.SerializerOptions;
@@ -49,6 +58,7 @@ internal static class Services
         services.AddSingleton<CashierLogin>();
         services.AddSingleton<SaleAcceptance>();
         services.AddSingleton<StockAcceptance>();
+        services.AddSingleton<ShiftAcceptance>();
         services.AddSingleton<SaleUpload>();
         services.AddSingleton<SessionGrants>();
         services.AddSingleton<OfflineSessions>();
@@ -60,6 +70,7 @@ internal static class Services
         services.AddSingleton<AccountPayments>();
         services.AddSingleton<AccountUpkeep>();
         services.AddSingleton<LoyaltyProgramme>();
+        services.AddSingleton<StorefrontOrders>();
         AddMomo(builder);
         AddFiscal(builder);
         services.AddSingleton<DemoShop>();
@@ -69,23 +80,13 @@ internal static class Services
             s.GetRequiredService<NpgsqlDataSource>(),
             Build.Version
         ));
-        services.AddSingleton(s => new BrowserCheckout(s.GetRequiredService<CommandRunner>(), Build.Version));
-        services.AddSingleton(s => new BrowserCounter(s.GetRequiredService<CommandRunner>(), Build.Version));
-        services.AddSingleton(s => new BrowserCharge(
-            s.GetRequiredService<CommandRunner>(),
-            s.GetRequiredService<MomoPayments>(),
-            Build.Version
-        ));
-        services.AddSingleton(s => new BrowserRefunds(
-            s.GetRequiredService<CommandRunner>(),
-            s.GetRequiredService<NpgsqlDataSource>(),
-            Build.Version
-        ));
+        services.AddCheckout();
         services.AddShopperJobs(database);
         services.AddSingleton<ILivePublisher, LivePublisher>();
         AddLive(services);
         AddSecurity(builder);
         services.AddExceptionHandler<FailureLog>();
+        builder.AddPublicServices();
         services.AddPages();
     }
 
@@ -97,7 +98,8 @@ internal static class Services
         builder.Services.AddSingleton(
             new PaystackSettings(Secret("SHOPPER_PAYSTACK_KEY"), Secret("SHOPPER_PAYSTACK_WEBHOOK_SECRET"), address)
         );
-        builder.Services.AddSingleton<IMomoProvider, Paystack>();
+        builder.Services.AddSingleton<Paystack>();
+        builder.Services.AddSingleton<IMomoProvider>(s => s.GetRequiredService<Paystack>());
         builder.Services.AddSingleton<Settlements>();
         builder.Services.AddSingleton<MomoPayments>();
         builder.Services.AddSingleton<MomoUpdates>();
@@ -162,6 +164,14 @@ internal static class Services
                 l.QueueLimit = 32;
                 l.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
             });
+            // Anyone can place an unpaid order, and each one keeps stock from others for half an hour.
+            o.AddPolicy(OrderLimit, http =>
+                RateLimitPartition.GetFixedWindowLimiter(http.Connection.RemoteIpAddress, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 20,
+                    Window = TimeSpan.FromMinutes(1),
+                })
+            );
         });
     }
 }

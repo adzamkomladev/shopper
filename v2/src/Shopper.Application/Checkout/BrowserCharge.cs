@@ -33,6 +33,8 @@ public sealed class BrowserCharge(CommandRunner commands, MomoPayments momo, str
                 if (await SoldAsync(scope, cashier, basketId, ct))
                     return new Outcome<Guid?>(basketId, null);
                 var open = await RequireAsync(scope, cashier, basketId, revision, ct);
+                // Part payments too: that cash is already in the drawer.
+                var shift = await ShiftBook.RequireAsync(scope, cashier, ct);
                 var taking = new BasketTenders(scope, cashier, open, momo);
                 foreach (var payment in payments)
                     await taking.AddAsync(payment, ct);
@@ -55,6 +57,7 @@ public sealed class BrowserCharge(CommandRunner commands, MomoPayments momo, str
                         await AccountHolds.RenewAsync(scope, hold, ct);
                 var sale = await BuildAsync(scope, cashier, open, tenders, settlement, ct);
                 var recorded = await SaleAcceptance.AcceptAsync(scope, cashier.Register, sale, cashier.Proof, ct);
+                await ShiftBook.LinkAsync(scope, shift, ShiftBook.Sale, basketId, ct);
                 await scope.Db.ExecuteAsync(
                     $"UPDATE register_basket SET sold_at = now(), updated_at = now() WHERE org_id = {scope.OrgId} AND id = {basketId}",
                     ct
@@ -86,6 +89,23 @@ public sealed class BrowserCharge(CommandRunner commands, MomoPayments momo, str
                 var audit = new JsonObject { ["tenderId"] = tenderId.ToString(), ["kind"] = tender.Kind };
                 return new Outcome<bool>(true, left.Audit(audit));
             },
+            ct
+        );
+
+    /// <summary>A lost reply is resolved under the same lock as the original charge. Never submit a new payment here.</summary>
+    public Task<bool> CheckAsync(Cashier cashier, Guid basketId, CancellationToken ct) =>
+        commands.RunAsync<bool>(
+            "basket.check",
+            cashier.Context(appVersion),
+            async scope =>
+                new(
+                    await scope.Db.FirstAsync(
+                        $"SELECT true FROM sale WHERE org_id={scope.OrgId} AND device_id={cashier.Register.DeviceId} AND id={basketId}",
+                        r => r.GetBoolean(0),
+                        ct
+                    ),
+                    null
+                ),
             ct
         );
 

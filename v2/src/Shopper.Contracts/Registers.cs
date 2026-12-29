@@ -69,7 +69,8 @@ public sealed record HandshakeResponse(
     long? HeldStock = null,
     long? HeldRefunds = null,
     long? HeldPayments = null,
-    long? HeldCustomers = null
+    long? HeldCustomers = null,
+    long? HeldShifts = null
 );
 
 public static class Protocol

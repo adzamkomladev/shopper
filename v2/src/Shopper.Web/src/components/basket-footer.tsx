@@ -5,8 +5,6 @@ const HINTS = [
   ['F2', 'scan'],
   ['↑ ↓', 'choose line'],
   ['F4', 'quantity'],
-  ['Del', 'remove'],
-  ['F5', 'payment'],
 ] as const
 
 type Props = {
@@ -14,9 +12,11 @@ type Props = {
   hold: Ref<HTMLButtonElement>
   onHold: (name: string) => void
   onClear: () => void
+  discount: boolean
+  onPrice: (discount: boolean) => void
 }
 
-export function BasketFooter({ hold, onHold, onClear }: Props) {
+export function BasketFooter({ hold, onHold, onClear, discount, onPrice }: Props) {
   const [naming, setNaming] = useState(false)
   const name = useRef<HTMLInputElement>(null)
   const save = (event: FormEvent) => {
@@ -25,15 +25,16 @@ export function BasketFooter({ hold, onHold, onClear }: Props) {
     onHold(name.current?.value ?? '')
   }
   return (
-    <footer className="flex min-h-15 items-center justify-between gap-4 border-t border-line px-4 py-2 lg:px-6">
+    <footer className="flex min-h-15 items-center justify-between gap-1 border-t border-line px-4 py-2 lg:px-6">
       {naming ? (
         <form
           onSubmit={save}
           onKeyDown={(event) => {
-            if (event.key === 'F6') event.currentTarget.requestSubmit()
-            else if (event.key === 'Escape') setNaming(false)
-            else return
+            if (event.key !== 'F6' && event.key !== 'Escape') return
             event.preventDefault()
+            if (event.repeat) return
+            if (event.key === 'Escape') setNaming(false)
+            else event.currentTarget.requestSubmit()
           }}
           className="flex w-full items-center gap-2"
         >
@@ -55,14 +56,22 @@ export function BasketFooter({ hold, onHold, onClear }: Props) {
         </form>
       ) : (
         <>
-          <p className="hidden gap-4 text-sm whitespace-nowrap text-quiet xl:flex">
+          <p className="hidden gap-4 text-sm whitespace-nowrap text-quiet 2xl:flex">
             {HINTS.map(([key, does]) => (
               <span key={key}>
                 <kbd className="font-sans font-medium text-ink">{key}</kbd> {does}
               </span>
             ))}
           </p>
-          <div className="ml-auto flex gap-1">
+          <div className="ml-auto flex flex-wrap justify-end gap-1">
+            <Button look="quiet" className="max-sm:px-2" onClick={() => onPrice(false)} keys="Alt+O">
+              Price
+            </Button>
+            {discount && (
+              <Button look="quiet" className="max-sm:px-2" onClick={() => onPrice(true)} keys="Alt+D">
+                Discount
+              </Button>
+            )}
             <ClearBasket onClear={onClear} />
             <Button ref={hold} keys="F6" onClick={() => setNaming(true)}>
               Hold
@@ -79,6 +88,8 @@ function ClearBasket({ onClear }: { onClear: () => void }) {
   const [asked, setAsked] = useState(false)
   return (
     <Button
+      id="empty-basket"
+      className="max-sm:px-2"
       look={asked ? 'danger' : 'quiet'}
       onBlur={() => setAsked(false)}
       onClick={() => {

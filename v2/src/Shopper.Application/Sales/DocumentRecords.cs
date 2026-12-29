@@ -16,7 +16,8 @@ internal static class DocumentRecords
         Guid storeId,
         Guid branchId,
         (Guid? SaleId, Guid? RefundId) source,
-        CancellationToken ct
+        CancellationToken ct,
+        Guid? orderId = null
     )
     {
         if (!receipt.Header.VatInvoice || receipt.Header.ReceiptNumber is null)
@@ -25,8 +26,8 @@ internal static class DocumentRecords
         var kind = source.RefundId is null ? "invoice" : "credit_note";
         await scope.Db.ExecuteAsync(
             $"""
-            INSERT INTO fiscal_doc (id, org_id, store_id, branch_id, kind, sale_id, refund_id, invoice_number, payload)
-            VALUES ({id}, {scope.OrgId}, {storeId}, {branchId}, {kind}, {source.SaleId}, {source.RefundId},
+            INSERT INTO fiscal_doc (id, org_id, store_id, branch_id, kind, sale_id, refund_id, order_id, invoice_number, payload)
+            VALUES ({id}, {scope.OrgId}, {storeId}, {branchId}, {kind}, {source.SaleId}, {source.RefundId}, {orderId},
               {receipt.Header.ReceiptNumber}, {FiscalInvoice.Of(receipt)})
             """,
             ct

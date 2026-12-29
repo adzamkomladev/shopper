@@ -77,13 +77,22 @@ public sealed class FakePaystack : IDisposable
             var path = call.Request.Url!.AbsolutePath;
             using var reader = new StreamReader(call.Request.InputStream);
             var text = await reader.ReadToEndAsync();
-            _asked.Enqueue((path, text == "" ? null : JsonNode.Parse(text)));
+            var request = text == "" ? null : JsonNode.Parse(text);
+            _asked.Enqueue((path, request));
             var answer = Answers
                 .OrderByDescending(a => a.Key.Length)
                 .FirstOrDefault(a => call.Request.Url.PathAndQuery.StartsWith(a.Key, StringComparison.Ordinal))
                 .Value;
+            var auth =
+                path.StartsWith("/merchantaccount/") || path.StartsWith("/transactions/")
+                    ? $"Basic {Convert.ToBase64String(Encoding.UTF8.GetBytes($"merchant:{Secret}"))}"
+                    : $"Bearer {Key}";
             var said =
-                call.Request.Headers["Authorization"] == $"Bearer {Key}"
+                (
+                    path == "/turnstile/v0/siteverify" ? (string?)request?["secret"] == Key
+                    : path == "/api/v2/sms/send" ? call.Request.Headers["api-key"] == Key
+                    : call.Request.Headers["Authorization"] == auth
+                )
                     ? answer?.Invoke()
                     : (401, """{"message":"Invalid key"}""");
             if (said is not { } reply)
@@ -92,7 +101,9 @@ public sealed class FakePaystack : IDisposable
                 continue;
             }
             call.Response.StatusCode = reply.Item1;
-            await call.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes(reply.Item2));
+            var bytes = Encoding.UTF8.GetBytes(reply.Item2);
+            call.Response.ContentLength64 = bytes.Length;
+            await call.Response.OutputStream.WriteAsync(bytes);
             call.Response.Close();
         }
     }

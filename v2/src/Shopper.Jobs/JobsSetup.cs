@@ -6,6 +6,7 @@ using Shopper.Application.Access;
 using Shopper.Application.Archives;
 using Shopper.Application.Billing;
 using Shopper.Application.Orders;
+using Shopper.Application.Payments;
 using Shopper.Application.Reports;
 using Shopper.Application.Verification;
 using Shopper.Application.Workflows;
@@ -20,6 +21,10 @@ public static class JobsSetup
     {
         services.AddSingleton<IJobOutbox, RunwickOutbox>();
         services.AddSingleton<OrderHolds>();
+        services.AddSingleton<OrderRefunds>();
+        services.AddSingleton<MomoGateways>();
+        services.AddSingleton<OrderPayments>();
+        services.AddSingleton<OrderPrompts>();
         services.AddSingleton<CaseFlow, BillingFlow>();
         services.AddSingleton<CaseFlow, RenewalFlow>();
         services.AddSingleton<CaseFlow, OrderPaymentFlow>();
@@ -42,6 +47,19 @@ public static class JobsSetup
         {
             r.Application("shopper");
             r.UsePostgres(connectionString);
+            r.AddJob<ReturnOrderPayment>();
+            r.AddJob<CollectOrder>();
+            r.AddHandler<CollectOrder, CollectOrderHandler>();
+            r.AddHandler<ReturnOrderPayment, ReturnOrderHandler>();
+            r.AddWorkflow<OrderRefundFlow, OrderRefundFlowHandler>();
+            r.AddJob<OrderText>();
+            r.AddHandler<OrderText, OrderTextHandler>();
+            r.AddJob<OrderMail>();
+            r.AddHandler<OrderMail, OrderMailHandler>();
+            r.AddJob<ShopCode>();
+            r.AddHandler<ShopCode, ShopCodeHandler>();
+            r.AddJob<VerificationMail>();
+            r.AddHandler<VerificationMail, VerificationHandler>();
             r.AddJob<StoreChangedJob>();
             r.AddHandler<StoreChangedJob, StoreChangedHandler>();
             r.AddJob<OpenPriceWindowJob>();
@@ -107,6 +125,20 @@ internal sealed class RunwickOutbox(IServiceProvider services) : IJobOutbox
     public Task StageAsync(Job job, NpgsqlTransaction transaction, CancellationToken ct) =>
         job switch
         {
+            OrderCollection c => Jobs.StageAsync(
+                new CollectOrder(c.OrgId, c.Order, c.Payment, c.Verify),
+                transaction,
+                cancellationToken: ct
+            ),
+            OrderRefundDue r => Jobs.StageAsync(new ReturnOrderPayment(r.OrgId, r.Refund), transaction, cancellationToken: ct),
+            OrderTextDue t => Jobs.StageAsync(new OrderText(t.OrgId, t.OrderId, t.Review), transaction, cancellationToken: ct),
+            OrderConfirmed o => Jobs.StageAsync(new OrderMail(o.OrgId, o.OrderId), transaction, cancellationToken: ct),
+            ShopCodeRequested s => Jobs.StageAsync(new ShopCode(s.OrgId, s.Login, s.Send), transaction, cancellationToken: ct),
+            VerificationRequested v => Jobs.StageAsync(
+                new VerificationMail(v.OrgId, v.RequestId),
+                transaction,
+                cancellationToken: ct
+            ),
             ExportRequested e => Jobs.StageAsync(new StartExportJob(e.OrgId, e.JobId), transaction, cancellationToken: ct),
             ImportCheckRequested i => Jobs.StageAsync(
                 new CheckImportJob(i.OrgId, i.ImportId, i.RequestId),

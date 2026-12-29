@@ -1,16 +1,19 @@
 using System.Text.Json;
 using Npgsql;
 using Shopper.Api.Setup;
+using Shopper.Application.Billing;
+using Shopper.Application.Orders;
 using Shopper.Application.Payments;
 using Shopper.Application.Registers;
 using Shopper.Contracts;
 using Shopper.Domain;
 using Shopper.Domain.Access;
+using Shopper.Persistence;
 using Shopper.Persistence.Commands;
 
 namespace Shopper.Api.Registers;
 
-/// <summary>Mobile money: a till asks for it and follows it, and Paystack reports on it.</summary>
+/// <summary>Mobile money: a till asks for it and follows it, and the provider reports on it.</summary>
 internal static class PaymentApi
 {
     private const long LargestBody = 16 * 1024;
@@ -23,6 +26,7 @@ internal static class PaymentApi
         momo.MapGet("", UnusedAsync);
         momo.MapGet("/{reference}", OneAsync);
         momo.MapPost("/{reference}/otp", CodeAsync);
+        api.MapPost("/webhooks/hubtel", HubtelAsync).WithMetadata(new RequestSize(LargestBody));
         // Public: the signature is what proves the sender.
         api.MapPost("/webhooks/paystack", WebhookAsync).WithMetadata(new RequestSize(LargestEvent));
     }
@@ -68,11 +72,62 @@ internal static class PaymentApi
         return Results.Json(view, ContractsJson.Default.MomoView);
     }
 
+    // Hubtel sends no signature. Use the callback only to find a reference to check against the provider.
+    private static async Task<IResult> HubtelAsync(
+        HttpContext http,
+        NpgsqlDataSource source,
+        MomoGateways gateways,
+        MomoUpdates updates,
+        OrderPayments orders,
+        CancellationToken ct
+    )
+    {
+        if (gateways.For("hubtel") is not { } hubtel)
+            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+        var received = Results.Text("""{"received":true}""", "application/json");
+        if (await Hubtel.ReadCallbackAsync(http.Request.Body, ct) is not { } reference)
+            return received;
+        await using var db = await source.OpenConnectionAsync(ct);
+        var payment = await db.FirstAsync(
+            $"""
+            SELECT amount,false FROM payment WHERE reference={reference} AND provider='hubtel' AND status<>'confirmed'
+            UNION ALL
+            SELECT amount,true FROM order_payment WHERE id={Guid.Parse(reference)} AND provider='hubtel' AND status<>'confirmed'
+            """,
+            r => (Amount: r.GetInt64(0), Order: r.GetBoolean(1)),
+            ct
+        );
+        await db.CloseAsync();
+        if (payment.Amount == 0)
+            return received;
+        var answer = await hubtel.VerifyAsync(reference, payment.Amount, ct);
+        if (answer.Status is not (MomoStatus.Confirmed or MomoStatus.Failed))
+            return received;
+        var kind = answer.Status == MomoStatus.Confirmed ? "charge.success" : "charge.failed";
+        var sent = new ProviderEvent(
+            kind,
+            reference,
+            payment.Amount,
+            answer.Message,
+            Currency: "GHS",
+            Provider: "hubtel",
+            TransactionId: answer.ProviderReference
+        );
+        if (payment.Order)
+            await orders.ApplyAsync(sent, Build.Version, ct);
+        else
+            await updates.ApplyAsync(sent, Build.Version, ct);
+        return received;
+    }
+
     private static async Task<IResult> WebhookAsync(
         HttpContext http,
         PaystackSettings settings,
         MomoUpdates updates,
         MomoRefunds refunds,
+        LicenceSales licences,
+        OrderPayments orders,
+        OrderRefunds orderRefunds,
         CancellationToken ct
     )
     {
@@ -98,7 +153,12 @@ internal static class PaymentApi
         if (sent is null)
             throw new RuleException("SIGN_IN", "Invalid Paystack signature");
         // An event about nothing here is still received: refusing it would have Paystack send it for days.
-        if (!await updates.ApplyAsync(sent, Build.Version, ct))
+        if (
+            !await orderRefunds.ApplyAsync(sent, Build.Version, ct)
+            && !await orders.ApplyAsync(sent, Build.Version, ct)
+            && !await licences.ApplyAsync(sent, Build.Version, ct)
+            && !await updates.ApplyAsync(sent, Build.Version, ct)
+        )
             await refunds.ApplyAsync(sent, Build.Version, ct);
         return Results.Text("""{"received":true}""", "application/json");
     }

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { router } from '@inertiajs/react'
+import { Link, router, usePage } from '@inertiajs/react'
 import { amount } from '../lib/format'
 import { routes } from '../../types/routes'
 import type { CustomerFile, CustomerRights } from '../../types/inertia'
@@ -20,7 +20,10 @@ type Props = {
 }
 
 export function CustomerPanel({ file, number, may, points, onClose }: Props) {
-  const [doing, setDoing] = useState<Doing>(null)
+  const { url } = usePage()
+  const [doing, setDoing] = useState<Doing>(() =>
+    may.manage && new URLSearchParams(url.split('?')[1]).get('action') === 'pay' ? 'pay' : null,
+  )
   const [problem, setProblem] = useState('')
   const { customer, account } = file
   const done = () => setDoing(null)
@@ -57,7 +60,7 @@ export function CustomerPanel({ file, number, may, points, onClose }: Props) {
       {doing === null && (
         <div className="grid gap-2 p-4 lg:px-6">
           {may.manage && (
-            <Button look={account.balance > 0 ? 'primary' : 'plain'} onClick={() => setDoing('pay')}>
+            <Button id="take-payment" look={account.balance > 0 ? 'primary' : 'plain'} onClick={() => setDoing('pay')}>
               Take a payment
             </Button>
           )}
@@ -66,6 +69,14 @@ export function CustomerPanel({ file, number, may, points, onClose }: Props) {
             {may.edit && !archived && <Button onClick={() => setDoing('edit')}>Edit</Button>}
             {may.manage && <Button onClick={archive}>{archived ? 'Bring back' : 'Archive'}</Button>}
           </div>
+          {may.statements && !archived && (
+            <Link
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line font-medium hover:bg-sunk"
+              href={`/customers/${customer.id}/statements`}
+            >
+              Statement links
+            </Link>
+          )}
           {problem && (
             <p role="alert" className="text-sm text-danger">
               {problem}

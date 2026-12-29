@@ -20,6 +20,7 @@ internal sealed class Exchange(
 )
 {
     private readonly Outbox _outbox = new(register, store, commands);
+    private readonly ReceiptUploads _receipts = new(register, client, store, commands);
     private readonly DocumentUploads _documents = new(register, client, store, commands);
     private readonly Downloads _downloads = new(register, store, commands, catalogue);
     private readonly MomoAnswers _momo = new(register, client, store, commands);
@@ -39,6 +40,7 @@ internal sealed class Exchange(
             News++;
         await progress();
         while (await ReceiveAsync(ct)) { }
+        await _receipts.RunAsync(ct);
         if (DateTimeOffset.UtcNow - _approversAt < ApproversAge)
             return;
         await approvals.ReplaceAsync(await client.ApproversAsync(ct));
@@ -124,7 +126,8 @@ internal sealed class Exchange(
                     "PROTOCOL",
                     "This till and the server are different versions. Update the older one."
                 );
-            await _downloads.ReplaceAsync(snapshot);
+            // Asked after the snapshot was taken: whatever is signed later is past its cursor and comes by the feed.
+            await _downloads.ReplaceAsync(snapshot, await FiscalCopy.SkippedAsync(register, store, client, ct));
             return true;
         }
         if (page.Changes!.Count > 0 || page.Cursor != at.Cursor)

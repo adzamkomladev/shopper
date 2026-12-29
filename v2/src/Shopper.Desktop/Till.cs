@@ -1,5 +1,6 @@
 using System.Reflection;
 using Shopper.Desktop.Customers;
+using Shopper.Desktop.Devices;
 using Shopper.Desktop.Printing;
 using Shopper.Desktop.Registers;
 using Shopper.Desktop.Returns;
@@ -35,12 +36,12 @@ public sealed class Till : IAsyncDisposable
         var commands = new LocalCommands(store, register.OrgId, register.DeviceId, register.BranchId, Version);
         var catalogue = new LocalCatalogue(register.OrgId, register.BranchId);
         Stock = new StockDesk(register, store, commands, clock);
-        Shifts = new Shifts(register, store, commands, clock);
-        Counter = new Counter(register, Client, store, commands, catalogue, Shifts, clock, Version);
+        Approvals = new Approvals(register, store, commands, clock);
+        Shifts = new Shifts(register, store, commands, Approvals, clock, Version);
+        Counter = new Counter(register, Client, store, commands, catalogue, Shifts, Approvals, clock, Version);
         Customers = new LocalCustomers(register, store, commands, clock);
         Accounts = new AccountDesk(register, commands, Shifts, Client, clock);
         SignIn = new CashierSignIn(register, Client, store, commands, clock);
-        Approvals = new Approvals(register, store, commands, clock);
         Returns = new ReturnDesk(register, Client, store, commands, catalogue, Shifts, Approvals, clock, Version);
         Settings = new SettingsDesk(register, store, commands, clock);
         Printing = new PrintDesk(register, store, commands, Shifts, clock);
@@ -60,6 +61,7 @@ public sealed class Till : IAsyncDisposable
     public Approvals Approvals { get; }
     public SettingsDesk Settings { get; }
     public PrintDesk Printing { get; }
+    public DeviceDesk Devices { get; } = new();
     public CashierSignIn SignIn { get; }
     public SyncStatus Status => _sync.Status;
 
@@ -80,7 +82,9 @@ public sealed class Till : IAsyncDisposable
                 db.First($"SELECT clock_offset_ms FROM till_state WHERE device_id = {register.DeviceId}", r => r.GetInt64(0))
             )
         );
-        return new Till(register, secrets, store, clock);
+        var till = new Till(register, secrets, store, clock);
+        await till.Devices.ApplyAsync((await till.Settings.ReadAsync()).Value);
+        return till;
     }
 
     /// <summary>Starts keeping in step with the server.</summary>
@@ -98,6 +102,7 @@ public sealed class Till : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        await Devices.DisposeAsync();
         await _live.DisposeAsync();
         await _sync.DisposeAsync();
         await Printing.DisposeAsync();

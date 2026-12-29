@@ -1,4 +1,7 @@
+using System.Text.Json;
+using Shopper.Contracts;
 using Shopper.Domain;
+using Shopper.Domain.Refunds;
 using Shopper.Persistence;
 using Shopper.Persistence.Commands;
 
@@ -12,7 +15,7 @@ internal sealed record ApprovalUse(
     Guid DocumentId,
     long Amount,
     DateTimeOffset At,
-    Guid? SaleId = null
+    RefundSnapshot? Refund = null
 );
 
 /// <summary>
@@ -30,7 +33,7 @@ internal static class RemoteApprovals
         var found = await scope.Db.FirstAsync(
             $"""
             SELECT status, decided_by, consumed_by, kind, device_id, (subject->>'saleId')::uuid, (subject->>'amount')::bigint,
-              requested_by, branch_id
+              requested_by, branch_id, subject->>'reason', subject->>'goods'
             FROM approval_request WHERE org_id = {scope.OrgId} AND id = {use.Id} FOR UPDATE
             """,
             r => new
@@ -43,6 +46,8 @@ internal static class RemoteApprovals
                 Amount = r.GetInt64(6),
                 RequestedBy = r.GetGuid(7),
                 Branch = r.GetGuid(8),
+                Reason = r.Text(9),
+                Goods = r.Text(10) is { } goods ? JsonSerializer.Deserialize(goods, ContractsJson.Default.ReturnGoods) : null,
             },
             ct
         );
@@ -55,8 +60,11 @@ internal static class RemoteApprovals
             _ when found.For != (use.Kind, use.DeviceId) => "was for something else",
             _ when found.RequestedBy != scope.Context.ActorId || found.Branch != scope.Context.BranchId =>
                 "was for a different cashier or branch",
-            _ when found.Amount != use.Amount || (use.SaleId is not null && found.SaleId != use.SaleId) =>
+            _ when found.Amount != use.Amount || (use.Refund is not null && found.SaleId != use.Refund.OriginalSaleId) =>
                 "does not match this sale and amount",
+            _ when use.Refund is { } refund
+                    && found.Goods is not null
+                    && (found.Goods != ReturnGoods.Of(refund) || found.Reason != refund.Reason) => "does not match the return",
             _ => null,
         };
         if (wrong is not null)

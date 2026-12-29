@@ -2,6 +2,7 @@ using Npgsql;
 using Shopper.Api.Setup;
 using Shopper.Application.Access;
 using Shopper.Application.Changes;
+using Shopper.Application.Fiscal;
 using Shopper.Application.Registers;
 using Shopper.Application.Sales;
 using Shopper.Contracts;
@@ -20,7 +21,19 @@ internal static class SyncApi
         api.MapPost("/sync/sessions", AdoptAsync);
         api.MapGet("/sync/changes", ChangesAsync);
         api.MapGet("/sync/snapshot", SnapshotAsync);
+        api.MapPost("/sync/snapshot/signatures", SignaturesAsync);
         api.MapGet("/sync/approvers", ApproversAsync);
+    }
+
+    private static async Task<IResult> SignaturesAsync(
+        SignaturesRequest asked,
+        HttpContext http,
+        NpgsqlDataSource source,
+        CancellationToken ct
+    )
+    {
+        var register = await RegisterAuth.RequireAsync(http, source, ct);
+        return Results.Json(await FiscalMarks.ForAsync(source, register, asked, ct), ContractsJson.Default.SignaturesReply);
     }
 
     private static async Task<IResult> AdoptAsync(
@@ -56,7 +69,8 @@ internal static class SyncApi
               (SELECT count(*) FROM stock_document WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId}),
               (SELECT count(*) FROM refund WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId}),
               count(*) FILTER (WHERE command = 'customer.payment'),
-              count(*) FILTER (WHERE command IN ('customer.till.update', 'customer.till.create', 'customer.sale.create'))
+              count(*) FILTER (WHERE command IN ('customer.till.update', 'customer.till.create', 'customer.sale.create')),
+              (SELECT count(*) FROM shift WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId})
             FROM audit_log WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId}
             """,
             r =>
@@ -65,7 +79,8 @@ internal static class SyncApi
                     Stock: r.GetInt64(1),
                     Refunds: r.GetInt64(2),
                     Payments: r.GetInt64(3),
-                    Customers: r.GetInt64(4)
+                    Customers: r.GetInt64(4),
+                    Shifts: r.GetInt64(5)
                 ),
             ct
         );
@@ -80,7 +95,8 @@ internal static class SyncApi
                 held.Stock,
                 held.Refunds,
                 held.Payments,
-                held.Customers
+                held.Customers,
+                held.Shifts
             ),
             ContractsJson.Default.HandshakeResponse
         );

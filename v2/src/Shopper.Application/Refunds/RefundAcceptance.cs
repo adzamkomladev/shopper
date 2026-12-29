@@ -113,15 +113,7 @@ public sealed class RefundAcceptance(CommandRunner commands)
         scope.Context = scope.Context with { Role = session.RoleName };
         if (refund.ApprovalId is { } approval)
         {
-            var use = new ApprovalUse(
-                approval,
-                "refund",
-                refund.DeviceId,
-                refund.Id,
-                refund.Totals.Gross,
-                at,
-                refund.OriginalSaleId
-            );
+            var use = new ApprovalUse(approval, "refund", refund.DeviceId, refund.Id, refund.Totals.Gross, at, refund);
             if (await RemoteApprovals.UseAsync(scope, use, ct) != refund.ApproverId)
                 throw new RuleException(
                     RemoteApprovals.Refused,

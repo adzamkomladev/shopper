@@ -13,11 +13,13 @@ public sealed class LiveConnection : IAsyncDisposable
     private readonly HubConnection _hub;
     private readonly CancellationTokenSource _stop = new();
     private readonly Action _connected;
+    private readonly Action _look;
     private Task _running = Task.CompletedTask;
 
     public LiveConnection(Uri server, ServerTrust trust, DeviceCredential device, Action look, Action connected)
     {
         _connected = connected;
+        _look = look;
         _hub = new HubConnectionBuilder()
             .WithUrl(new Uri(server, "/hubs/store"), o =>
             {
@@ -31,11 +33,11 @@ public sealed class LiveConnection : IAsyncDisposable
             .AddJsonProtocol(o => o.PayloadSerializerOptions.TypeInfoResolverChain.Insert(0, ContractsJson.Default))
             .WithAutomaticReconnect(new Forever())
             .Build();
-        _hub.On<StoreSignal>("changed", _ => look());
+        _hub.On<StoreSignal>("changed", _ => _look());
         // Losing it usually means the server went away, and the till should say so now rather than at its next check.
         _hub.Reconnecting += _ =>
         {
-            look();
+            _look();
             return Task.CompletedTask;
         };
         // The server may end a connection for good. A till wants the next one.
@@ -75,6 +77,10 @@ public sealed class LiveConnection : IAsyncDisposable
             }
             catch (Exception) when (!_stop.IsCancellationRequested)
             {
+                // A failed initial handshake or a clean server close can bypass Reconnecting.
+                // Ask sync to check the box once. Its own backoff controls offline retries.
+                if (attempt == 0)
+                    _look();
                 await Task.Delay(Forever.After(attempt), _stop.Token).ContinueWith(_ => { }, TaskScheduler.Default);
             }
             catch (OperationCanceledException)

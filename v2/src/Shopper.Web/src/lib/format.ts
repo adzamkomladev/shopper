@@ -4,12 +4,19 @@ const PESEWA = 100
 
 const grouped = new Intl.NumberFormat('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-export const amount = (value: number) => grouped.format(Math.round(value / PESEWA) / 100)
+export function roundedPesewas(value: number) {
+  const magnitude = Math.abs(value)
+  const remainder = magnitude % PESEWA
+  const pieces = (magnitude - remainder) / PESEWA + (remainder >= PESEWA / 2 ? 1 : 0)
+  return value < 0 && pieces !== 0 ? -pieces : pieces
+}
+
+export const amount = (value: number) => grouped.format(roundedPesewas(value) / 100)
 
 export const cedis = (value: number) => `GH₵ ${amount(value)}`
 
 /** Fills a money field: "45.50", with no grouping to trip over while editing. */
-export const typed = (value: number) => (Math.round(value / PESEWA) / 100).toFixed(2)
+export const typed = (value: number) => (roundedPesewas(value) / 100).toFixed(2)
 
 export const MONEY_PATTERN = /([0-9]{1,9}|[0-9]{1,3}(?:,[0-9]{3}){1,2})(?:\.([0-9]{0,2}))?/
 const money = new RegExp(`^${MONEY_PATTERN.source}$`)

@@ -42,11 +42,15 @@ public sealed class ApprovalScopeTests
         await stranger.PostAsync(decision, approve);
         using var cashier = await ManagerAsync(box, "efua@makola.test", "makola-cashier");
         Assert.Equal(HttpStatusCode.Forbidden, await cashier.StatusAsync("/approvals"));
+        Assert.Equal(HttpStatusCode.Forbidden, await cashier.StatusAsync("/manage/approvals"));
+        await cashier.PostAsync($"/manage/approvals/{ask.Id}", approve);
         Assert.Equal(HttpStatusCode.Forbidden, await cashier.StatusAsync($"/approvals/{ask.Id}"));
         await cashier.PostAsync(decision, approve);
 
         using var yaw = await ManagerAsync(box, "yaw@makola.test", "makola-manager");
         await yaw.PostAsync(decision, approve, forged: true);
+        await yaw.PostAsync($"/manage/approvals/{ask.Id}", approve, forged: true);
+        Assert.Contains(ask.Id.ToString()!, await yaw.ReadAsync("/manage/approvals"));
         Assert.Equal(HttpStatusCode.OK, await yaw.StatusAsync($"/approvals/{ask.Id}"));
         // Yaw now works at another branch only.
         await database.RunAsync(
@@ -58,6 +62,8 @@ public sealed class ApprovalScopeTests
             """
         );
         Assert.DoesNotContain(ask.Id.ToString()!, await yaw.ReadAsync("/approvals"));
+        Assert.DoesNotContain(ask.Id.ToString()!, await yaw.ReadAsync("/manage/approvals"));
+        await yaw.PostAsync($"/manage/approvals/{ask.Id}", approve);
         Assert.Equal(HttpStatusCode.NotFound, await yaw.StatusAsync($"/approvals/{ask.Id}"));
         Assert.Contains("NOT_FOUND", await yaw.PostAsync(decision, approve));
         Assert.Equal("pending", await database.OneAsync("SELECT status FROM approval_request"));

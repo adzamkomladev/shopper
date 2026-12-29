@@ -28,10 +28,12 @@ internal static class RegisterApi
         api.MapPost("/cashiers/login", LoginAsync).RequireRateLimiting(Services.SignInLimit);
         api.MapPost("/prices/{productId:guid}", SetPriceAsync);
         api.MapSync();
+        api.MapReceiptUploads();
         api.MapPost("/sync/stock", StockAsync);
         api.MapCustomers();
         api.MapPayments();
         api.MapRefunds();
+        api.MapShifts();
         api.MapApprovals(app);
     }
 

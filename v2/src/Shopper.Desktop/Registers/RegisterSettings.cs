@@ -28,10 +28,14 @@ public sealed record PrinterConnection(
         };
 }
 
+/// <summary>A scanner or a scale on a serial port, in v1's shape for its scanner.</summary>
+public sealed record SerialDevice(string Kind, string Path, int BaudRate);
+
 /// <summary>
-/// How the shop set this till up, in v1's own shape. Older rows leave out what came later. The scanner, the display, the
-/// drawer's limit and the cart have no screen in v2 yet: what v1 saved for them is kept.
+/// How the shop set this till up, in v1's own shape. Older rows leave out what came later.
+/// Preserve the cart preference on edits even when it is hidden.
 /// </summary>
+/// <param name="CustomerScreen">Shows the sale in a second window, for the customer.</param>
 public sealed record RegisterSettings(
     string? StoreName = null,
     string? RegisterName = null,
@@ -42,8 +46,10 @@ public sealed record RegisterSettings(
     int ReturnWindowDays = 30,
     long VarianceThreshold = 50_000,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] Printer? Printer = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] JsonElement? Scanner = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] JsonElement? Display = null
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] SerialDevice? Scanner = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] SerialDevice? Display = null,
+    SerialDevice? Scale = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool CustomerScreen = false
 )
 {
     [JsonIgnore]
@@ -56,15 +62,25 @@ public sealed record RegisterSettings(
     {
         var defaults = new SavedSettings(0, new(register.BranchName, register.RegisterName));
         var saved = db.First(
-            $"SELECT revision, payload FROM till_setting WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId}",
-            r => (Revision: r.GetInt32(0), Payload: r.GetString(1))
+            $"""
+            SELECT s.revision, s.payload, p.scale_path, p.scale_speed, p.customer_screen
+            FROM till_setting s LEFT JOIN till_peripheral p USING (org_id, device_id, revision)
+            WHERE s.org_id = {register.OrgId} AND s.device_id = {register.DeviceId}
+            """,
+            r =>
+                (
+                    Revision: r.GetInt32(0),
+                    Payload: r.GetString(1),
+                    Scale: r.Text(2) is { } path ? new SerialDevice("serial", path, r.GetInt32(3)) : null,
+                    Monitor: r.Long(4) == 1
+                )
         );
         try
         {
             return
                 saved.Payload is { } payload
                 && JsonSerializer.Deserialize(payload, LocalJson.Default.RegisterSettings) is { } value
-                ? new(saved.Revision, value)
+                ? new(saved.Revision, value with { Scale = saved.Scale, CustomerScreen = saved.Monitor })
                 : defaults;
         }
         catch (JsonException)

@@ -31,7 +31,13 @@ internal static class SaleRows
               {JsonSerializer.Serialize(receipt, DomainJson.Default.ReceiptDocument)})
             """
         );
-        db.Execute($"INSERT INTO receipt_output (sale_id, org_id) VALUES ({sale.Id}, {sale.OrgId})");
+        var pdf = ReceiptPdf.Create(receipt);
+        db.Execute(
+            $"""
+            INSERT INTO receipt_output (sale_id, org_id, pdf, pdf_sha256, pdf_size)
+            VALUES ({sale.Id}, {sale.OrgId}, {pdf.Bytes}, {pdf.Sha256}, {pdf.Bytes.Length})
+            """
+        );
         foreach (var line in sale.Lines)
         {
             db.Execute(

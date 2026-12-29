@@ -1,8 +1,10 @@
 using System.Security.Cryptography;
+using Microsoft.AspNetCore.SignalR;
 using Npgsql;
 using Shopper.Api.Live;
 using Shopper.Api.Pages;
 using Shopper.Api.Registers;
+using Shopper.Application.Verification;
 
 namespace Shopper.Api.Setup;
 
@@ -13,20 +15,40 @@ internal static class Pipeline
     public static string NonceOf(HttpContext http) =>
         (string)(http.Items[Nonce] ??= Convert.ToBase64String(RandomNumberGenerator.GetBytes(16)));
 
+    private static bool Public(PathString path) =>
+        path.StartsWithSegments("/verify-registration")
+        || path.StartsWithSegments("/statement")
+        || path.StartsWithSegments("/signup")
+        || path.StartsWithSegments(ShopVisit.Root);
+
     public static void UseShopper(this WebApplication app)
     {
         var development = app.Environment.IsDevelopment();
+        var challenge = app.Services.GetRequiredService<ShopChallenge>().SiteKey is not null;
+        if (app.Configuration["SHOPPER_SHOP_URL"] is { Length: > 0 } previous)
+            ForwardStoreLinks(app, PublicServices.Endpoint(previous));
         app.Use(
             (http, next) =>
             {
                 var headers = http.Response.Headers;
                 headers.XContentTypeOptions = "nosniff";
                 headers["Referrer-Policy"] = "same-origin";
+                if (Public(http.Request.Path) || http.Request.Path.StartsWithSegments("/api/public"))
+                {
+                    headers.CacheControl = "private, no-store";
+                    headers["Referrer-Policy"] = "no-referrer";
+                }
                 // Vite's dev server serves scripts from its own origin, so the policy is for published builds.
                 if (!development)
+                {
+                    var widget =
+                        challenge && http.Request.Path.StartsWithSegments(ShopVisit.Root)
+                            ? " https://challenges.cloudflare.com"
+                            : "";
                     headers.ContentSecurityPolicy =
-                        $"default-src 'self'; script-src 'self' 'nonce-{NonceOf(http)}'; style-src 'self' 'unsafe-inline'; "
+                        $"default-src 'self'; script-src 'self' 'nonce-{NonceOf(http)}'{widget}; frame-src 'self'{widget}; style-src 'self' 'unsafe-inline'; "
                         + "img-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+                }
                 return next(http);
             }
         );
@@ -43,6 +65,16 @@ internal static class Pipeline
         );
         app.UseInertiaErrorPages();
         app.UseRouting();
+        app.Use(
+            async (http, next) =>
+            {
+                // A persistent socket can exhaust the worker's shutdown window. Tills reconnect by cursor.
+                using var disconnect = http.GetEndpoint()?.Metadata.GetMetadata<HubMetadata>() is null
+                    ? default
+                    : app.Lifetime.ApplicationStopping.Register(http.Abort);
+                await next(http);
+            }
+        );
         app.UseInertia();
         app.UseAuthentication();
         app.UseAuthorization();
@@ -61,7 +93,7 @@ internal static class Pipeline
                                 new Dictionary<string, string> { ["form"] = "This page was open too long. Try that again." }
                             );
                 });
-                pages.Use(WebUser.LoadAsync);
+                pages.UseWhen(http => !Public(http.Request.Path), staff => staff.Use(WebUser.LoadAsync));
             }
         );
         // A refused socket looks like a successful connection followed by an immediate close.
@@ -84,5 +116,30 @@ internal static class Pipeline
         );
         app.MapInertiaLiveHub();
         app.MapHub<StoreHub>("/hubs/store");
+    }
+
+    // V1 served /{shop} on its own domain. A signed review or order key must travel only to our configured site.
+    private static void ForwardStoreLinks(WebApplication app, Uri previous)
+    {
+        var site = app.Services.GetRequiredService<PublicSite>().Origin;
+        if (site is null || site.Authority.Equals(previous.Authority, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Set SHOPPER_PUBLIC_ORIGIN and a separate v1 storefront host.");
+        app.Use(
+            (http, next) =>
+            {
+                var request = http.Request;
+                if (!previous.Authority.Equals(request.Host.Value, StringComparison.OrdinalIgnoreCase))
+                    return next(http);
+                http.Response.Headers.CacheControl = "private, no-store";
+                http.Response.Headers["Referrer-Policy"] = "no-referrer";
+                if (!HttpMethods.IsGet(request.Method) && !HttpMethods.IsHead(request.Method))
+                    return Results.NotFound().ExecuteAsync(http);
+                return Results
+                    .Redirect(
+                        $"{site.GetLeftPart(UriPartial.Authority)}{ShopVisit.Root}{request.Path.ToUriComponent()}{request.QueryString.ToUriComponent()}"
+                    )
+                    .ExecuteAsync(http);
+            }
+        );
     }
 }

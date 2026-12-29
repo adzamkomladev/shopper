@@ -5,12 +5,15 @@
     <InertiaNetVersion>1.15.4</InertiaNetVersion>
   </PropertyGroup>
   <ItemGroup>
+    <PackageVersion Include="AWSSDK.S3" Version="4.1.100.2" />
     <PackageVersion Include="CushtyUI" Version="0.2.1" />
     <PackageVersion Include="Inertia.Net" Version="$(InertiaNetVersion)" />
     <PackageVersion Include="Inertia.Net.Live.SignalR" Version="$(InertiaNetVersion)" />
     <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Data.Sqlite.Core" Version="10.0.16" />
+    <PackageVersion Include="Net.Codecrete.QrCodeGenerator" Version="3.2.1" />
     <PackageVersion Include="Npgsql" Version="10.0.4" />
+    <PackageVersion Include="NSec.Cryptography" Version="26.4.0" />
     <PackageVersion Include="Runwick" Version="$(RunwickVersion)" />
     <PackageVersion Include="Runwick.Postgres" Version="$(RunwickVersion)" />
     <PackageVersion Include="SQLite3MC.PCLRaw.bundle" Version="2.8.0" />

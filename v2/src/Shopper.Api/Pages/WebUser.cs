@@ -36,6 +36,7 @@ internal sealed record WebUser(Identity Who, HashSet<string> Permissions, Guid[]
     /// <summary>A deactivated person's cookie stops working on their next click.</summary>
     public static async Task LoadAsync(HttpContext http, RequestDelegate next)
     {
+        // A public page never learns who is signed in, so it has nothing about staff to show.
         if (
             Guid.TryParse(http.User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)
             && Guid.TryParse(http.User.FindFirstValue(LiveEvents.OrgClaim), out var orgId)

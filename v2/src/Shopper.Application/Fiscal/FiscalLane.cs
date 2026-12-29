@@ -135,18 +135,24 @@ public sealed class FiscalLane(CommandRunner commands, NpgsqlDataSource source, 
                       accepted_at = CASE WHEN {signed is not null} THEN now() END,
                       rejection_code = {answer.Code}, rejection_message = {(rejected ? answer.Message : null)}
                     WHERE org_id = {scope.OrgId} AND id = {sent.Id} AND status = 'submitted'
-                    RETURNING sale_id, refund_id, date_trunc('hour', accepted_at, 'UTC')
+                    RETURNING sale_id, refund_id, date_trunc('hour', accepted_at, 'UTC'), order_id
                     """,
                     r =>
-                        ((Guid? Sale, Guid? Refund, DateTimeOffset? Hour)?)
-                            (r.Maybe<Guid>(0), r.Maybe<Guid>(1), r.Maybe<DateTimeOffset>(2)),
+                        ((Guid? Sale, Guid? Refund, DateTimeOffset? Hour, Guid? Order)?)
+                            (r.Maybe<Guid>(0), r.Maybe<Guid>(1), r.Maybe<DateTimeOffset>(2), r.Maybe<Guid>(3)),
                     ct
                 );
                 // Another process took over after this one lost the lane, and settled it already.
                 if (source is not { } from)
                     return new Outcome<bool>(false, null);
                 if (signed is not null)
-                    await ChangeFeed.RecordAsync(scope, [Signed(sent.Id, (from.Sale, from.Refund), signed)], [storeId], ct);
+                {
+                    var mark = Signed(sent.Id, (from.Sale, from.Refund), signed);
+                    await FiscalCopy.IssueAsync(scope, from.Sale, from.Order, from.Refund, mark.Payload, ct);
+                    // An online invoice belongs to the shop. No desktop register issued it.
+                    if (from.Order is null)
+                        await ChangeFeed.RecordAsync(scope, [mark], [storeId], ct);
+                }
                 if (from.Hour is { } hour)
                     await FiscalArchives.StartAsync(scope, storeId, hour, ct);
                 var audit = new JsonObject { ["status"] = status, ["attempts"] = sent.Attempts };
@@ -160,7 +166,7 @@ public sealed class FiscalLane(CommandRunner commands, NpgsqlDataSource source, 
         );
 
     /// <summary>What v1's feed tells the store's tills, so a reprint can carry the signature.</summary>
-    private static FeedRow Signed(Guid id, (Guid? Sale, Guid? Refund) from, SdcSignature signed) =>
+    internal static FeedRow Signed(Guid id, (Guid? Sale, Guid? Refund) from, SdcSignature signed) =>
         new(
             "fiscal-doc",
             id,

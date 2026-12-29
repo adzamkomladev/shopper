@@ -41,7 +41,13 @@ export default function Customers({ search, customers = [], selected, loyalty, m
   }
   const beside = aside || selected
   return (
-    <Shell ref={shortcuts({ '/': () => box.current?.select(), ...(beside && { Escape: close }) })}>
+    <Shell
+      ref={shortcuts({
+        '/': () => box.current?.select(),
+        ...(beside && { Escape: close }),
+        ...(may.manage && { 'Alt+A': () => document.getElementById('take-payment')?.click() }),
+      })}
+    >
       <Head title="Customers" />
       <div className={`grid h-full ${beside ? 'lg:grid-cols-[minmax(0,1fr)_25rem]' : ''}`}>
         <SearchList

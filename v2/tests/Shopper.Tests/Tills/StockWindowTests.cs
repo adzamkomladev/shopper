@@ -173,10 +173,8 @@ public sealed class StockWindowTests
         See(window, "Type how much arrived.");
         window.Key(Keys.A, KeyModifiers.Ctrl);
         window.Type("12");
-        window.Focus("Supplier (optional)");
-        window.Type("Auntie Esi");
-        window.Focus("Invoice (optional)");
-        window.Type("INV-7");
+        window.TypeInto("Supplier (optional)", "Auntie Esi");
+        window.TypeInto("Invoice (optional)", "INV-7");
         NothingToTripOn(window);
         window.Key(Keys.F5);
         See(window, "Delivery saved: 1 product");

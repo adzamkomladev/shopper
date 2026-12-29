@@ -7,7 +7,12 @@ namespace Shopper.Desktop.Features.Settings;
 /// <summary>Which printer, how it is reached, and whether it answers.</summary>
 public sealed partial class SettingsPage
 {
-    private static readonly (string Kind, string Name)[] Ways = [("network", "Network"), ("usb", "USB"), ("serial", "COM port")];
+    private static readonly (string Kind, string Name)[] Ways =
+    [
+        ("network", "Network"),
+        ("usb", "USB"),
+        ("serial", "Serial port"),
+    ];
     private static readonly SelectOption[] Speeds =
     [
         .. SettingsDesk.Speeds.Select(s => new SelectOption(s.ToString(CultureInfo.InvariantCulture))),
@@ -109,8 +114,8 @@ public sealed partial class SettingsPage
             using (Row().Gap(12).ItemsStart())
             {
                 using (Field("Port", At("SETTINGS_PATH")).Share())
-                    Choice(_path, _ports, "path", "COM3");
-                using (Field("Speed", id: "speed").Width(140))
+                    Choice(_path, _ports, "path", SettingsDesk.PortExample);
+                using (Field("Printer speed", id: "speed").Width(168))
                     Select(_speed, Speeds, PickedCommand).FillWidth().MinHeight(48);
             }
     }

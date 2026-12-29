@@ -45,6 +45,11 @@ internal static class RefundRecords
             """,
             ct
         );
+        var pdf = ReceiptPdf.Create(receipt);
+        await db.ExecuteAsync(
+            $"INSERT INTO credit_note_receipt(org_id,refund_id,pdf,sha256) VALUES({scope.OrgId},{refund.Id},{pdf.Bytes},{pdf.Sha256})",
+            ct
+        );
         var fiscalDocId = await DocumentRecords.FiscalAsync(
             scope,
             receipt,

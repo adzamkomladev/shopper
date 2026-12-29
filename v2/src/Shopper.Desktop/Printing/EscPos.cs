@@ -1,4 +1,5 @@
 using System.Text;
+using Shopper.Domain.Receipts;
 
 namespace Shopper.Desktop.Printing;
 
@@ -61,10 +62,14 @@ internal sealed class EscPos(PrinterModel model, int paperMm)
 
     public EscPos Qr(string payload)
     {
-        // shortcut: a printer that cannot draw a QR prints the reference under it only; v2 signs nothing for E-VAT yet, so
-        // this is only a second copy of a sale v1 signed. Draw it as a picture, as v1 does, when v2 signs receipts.
         if (!model.DrawsQr)
-            return this;
+        {
+            var stride = (byte)(Columns == 32 ? 48 : 72);
+            if (FiscalCode.Thermal(payload, stride * 8) is not { } raster)
+                return this;
+            var height = raster.Length / stride;
+            return Send(Gs, 0x76, 0x30, 0, stride, 0, (byte)height, (byte)(height >> 8)).Raw(raster);
+        }
         byte[] data = [0x31, 0x50, 0x30, .. Encoding.ASCII.GetBytes(Ascii(payload))];
         return Symbol(0x31, 0x41, 0x32, 0).Symbol(0x31, 0x43, 6).Symbol(0x31, 0x45, 0x31).Symbol(data).Symbol(0x31, 0x51, 0x30);
     }

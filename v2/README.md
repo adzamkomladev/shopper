@@ -1,13 +1,14 @@
 # Shopper v2
 
-A supermarket till for Ghana that keeps selling when the network is down. Two native programs and nothing else to install:
+A supermarket till for Ghana that keeps selling when the network is down. Shopper has two native programs.
 
 - **The box**: one process that serves the back office, the browser checkout, the tills' API, live updates, jobs and
   workflows. PostgreSQL holds the record.
 - **The till**: a native window with its own encrypted store. It sells offline and sends each sale once.
 
 The rules for working here are in [AGENTS.md](AGENTS.md). See [Day 1 evidence](docs/day1.md) and
-[Day 2 progress and stock-count limitations](docs/day2.md).
+[Day 2 progress and stock-count limitations](docs/day2.md). The [Day 3 guide](docs/day3.md) covers the checkout,
+receipts, public site, operator console and Linux package.
 
 ## Develop
 
@@ -48,7 +49,9 @@ docker compose -f compose.test.yaml up -d --wait && dotnet run -c Release --proj
 
 `SHOPPER_BOX` and `SHOPPER_TILL` name published files to test in place of this checkout's builds.
 
-For the Chromium checkout tests, start the box on port 5180 with a disposable demo database. The tests create registers,
+For the Chromium checkout tests, use a fresh database. Set `SHOPPER_LINK_SECRET` to a disposable secret of
+at least 32 characters. From `src/Shopper.Api` run `dotnet run -- demo online` once, then start the server on
+port 5180 with the same configuration. This seeds the public shop as well as the tills. The tests create registers,
 record sales and refunds, and add an account payment. With the parent workspace's Playwright and Chromium installed,
 run this from `v2/`.
 
@@ -69,9 +72,10 @@ docker compose up -d --build
 ```
 
 Caddy signs the shop's certificate itself. Browsers must be told to trust `https://<box>/ca.crt`; a till does it during set-up.
-Mobile money needs `SHOPPER_PAYSTACK_KEY` in `.env`. The box asks Paystack for each result itself, so it works behind a shop's
-router. Where the internet can reach the box, set the webhook to `https://<box>/api/webhooks/paystack` and its secret in
-`SHOPPER_PAYSTACK_WEBHOOK_SECRET`: results then arrive at once.
+For Paystack, set `SHOPPER_PAYSTACK_KEY` in `.env`. The box can check a payment from behind a shop’s router.
+For immediate updates on a reachable box, register `https://<box>/api/webhooks/paystack` with the provider and set
+`SHOPPER_PAYSTACK_WEBHOOK_SECRET`. Shops using Hubtel need their [merchant and callback settings](docs/day3.md#hosted-services).
+The provider chosen when the payment started stays with that payment until it is resolved.
 
 A till prints once **Settings** names its printer: by network address, Windows printer name or serial port.
 

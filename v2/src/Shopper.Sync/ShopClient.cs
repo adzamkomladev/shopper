@@ -69,6 +69,15 @@ public sealed partial class ShopClient : IDisposable
     public Task<ApproverList> ApproversAsync(CancellationToken ct = default) =>
         GetAsync("/api/sync/approvers", ContractsJson.Default.ApproverList, ct);
 
+    public Task<SignaturesReply> SignaturesAsync(SignaturesRequest asked, CancellationToken ct = default) =>
+        PostAsync(
+            "/api/sync/snapshot/signatures",
+            asked,
+            ContractsJson.Default.SignaturesRequest,
+            ContractsJson.Default.SignaturesReply,
+            ct
+        );
+
     /// <summary>A price belongs to the whole shop, so changing one needs the server and the person signed in.</summary>
     public Task<SetPriceResponse> SetPriceAsync(
         Guid productId,
@@ -111,7 +120,8 @@ public sealed partial class ShopClient : IDisposable
                 return await response.Content.ReadFromJsonAsync(shape, patience.Token) ?? throw new JsonException("Empty answer");
             // A gateway's or a crash's answer says nothing about this request; a limiter's says to wait.
             var refusal = await RefusalAsync(response, patience.Token);
-            if ((int)response.StatusCode >= 500 || refusal is null)
+            // Storage that is switched off is the server's own answer, not a fault.
+            if (refusal is null || ((int)response.StatusCode >= 500 && refusal.Code != "STORAGE_OFF"))
                 throw new ServerUnreachable($"The server answered {(int)response.StatusCode}.");
             throw new ServerRefused((int)response.StatusCode, refusal.Code, refusal.Error, refusal.LockedUntil);
         }

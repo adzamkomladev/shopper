@@ -10,7 +10,8 @@ public sealed partial class CustomerFinder(
     Cashier cashier,
     Action<LocalCustomer> chosen,
     Action<string> add,
-    Action closed
+    Action closed,
+    bool invoice = false
 ) : TillPage
 {
     private readonly TextEditor _who = new() { MaxLength = 80 };
@@ -27,7 +28,7 @@ public sealed partial class CustomerFinder(
     {
         using (Dialog().Width(520).Pad(24).Gap(16).OnDismiss(CloseCommand).DismissOnScrim())
         {
-            DialogTitle("Who is buying?");
+            DialogTitle(invoice ? "Create invoice" : "Who is buying?");
             TextField(_who, "024 111 2222 or Auntie Esi", id: "who", label: "Customer’s phone or name")
                 .FillWidth()
                 .MinHeight(52)

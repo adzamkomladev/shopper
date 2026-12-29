@@ -126,13 +126,14 @@ public sealed record RefundForm(
     string? Take,
     string? Method,
     string? Reason,
-    string? CardReference,
-    Guid? ManagerId,
-    string? Pin
+    string? CardReference = null,
+    Guid? ManagerId = null,
+    string? Pin = null,
+    Guid? ApprovalId = null
 )
 {
     public RefundOrder Order =>
-        new(Id, SaleId, Parse(Take), Method ?? TenderKinds.Cash, Reason ?? "", CardReference, ManagerId, Pin);
+        new(Id, SaleId, Parse(Take), Method ?? TenderKinds.Cash, Reason ?? "", CardReference, ManagerId, Pin, ApprovalId);
 
     /// <summary>Reads "line:thousandths" pairs. Anything else is left out, and the refund then says it is empty.</summary>
     public static List<ReturnedLine> Parse(string? take) =>
@@ -151,6 +152,10 @@ internal static class RefundRoutes
     {
         pages.MapGet("/refunds", RefundsPage.Handle).Needs(Permissions.RequestRefund).WithName("refunds");
         pages.MapPost("/refunds", MakeAsync).Needs(Permissions.RequestRefund).WithName("refunds.make");
+        pages
+            .MapGet("/refunds/{id:guid}/receipt.pdf", CreditNotes.DownloadAsync)
+            .Needs(Permissions.RequestRefund)
+            .WithName("refunds.download");
         pages.MapGet("/refunds/{id:guid}", ShowAsync).Needs(Permissions.RequestRefund).WithName("refunds.show");
     }
 
@@ -173,12 +178,16 @@ internal static class RefundRoutes
         var user = WebUser.Of(http);
         var receipt = await db.FirstAsync(
             $"""
-            SELECT receipt::text FROM refund WHERE org_id = {user.OrgId} AND id = {id}
+            SELECT receipt::text, EXISTS(SELECT FROM credit_note_receipt WHERE org_id={user.OrgId} AND refund_id={id})
+            FROM refund WHERE org_id = {user.OrgId} AND id = {id}
               AND (cardinality({user.Branches}) = 0 OR branch_id = ANY({user.Branches}))
             """,
-            r => StoredReceipts.Read(r.GetString(0)),
+            r => new { Document = StoredReceipts.Read(r.GetString(0)), Pdf = r.GetBoolean(1) },
             ct
         );
-        return receipt is null ? Results.NotFound() : Render(new SalePage(receipt));
+        if (receipt is null)
+            return Results.NotFound();
+        var stamp = await ReceiptStamp.ReadAsync(db, user.OrgId, id, receipt.Document, ct);
+        return Render(new SalePage(receipt.Document, receipt.Pdf ? $"/refunds/{id}/receipt.pdf" : null, stamp));
     }
 }

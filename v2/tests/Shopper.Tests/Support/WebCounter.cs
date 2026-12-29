@@ -5,6 +5,7 @@ using Shopper.Application.Payments;
 using Shopper.Domain;
 using Shopper.Domain.Customers;
 using Shopper.Domain.Sales;
+using Shopper.Domain.Shifts;
 using Shopper.Persistence.Commands;
 
 namespace Shopper.Tests.Support;
@@ -18,17 +19,24 @@ public sealed class WebCounter(Database database, DemoRegister register, Command
     public const string Tomatoes = "2000001012369";
 
     public Cashier Cashier { get; private set; } = null!;
+    public BrowserPricing Pricing { get; } = new(commands, database.Source, "test");
     public BrowserCheckout Checkout { get; } = new(commands, "test");
     public BrowserCounter People { get; } = new(commands, "test");
     public BrowserCharge Charges { get; } = new(commands, momo, "test");
     public BrowserRefunds Refunds { get; } = new(commands, database.Source, "test");
+    public BrowserShifts Shifts { get; } = new(commands, "test");
+    public BrowserShiftClose Closing { get; } = new(commands, database.Source, "test");
+    public AccountPayments Accounts { get; } = new(commands);
 
     public static async Task<WebCounter> OpenAsync(Database database, MomoWorker? worker = null, string who = "Efua Mensah")
     {
         var (shop, register) = await DemoRegister.CreateAsync(database, browser: true);
         var commands = worker?.Commands ?? shop.Commands;
         var momo = worker?.Payments
-            ?? new MomoPayments(commands, new Paystack(new PaystackSettings(null, null, PaystackSettings.Live)));
+            ?? new MomoPayments(
+                commands,
+                new MomoGateways(new Paystack(new PaystackSettings(null, null, PaystackSettings.Live)))
+            );
         var counter = new WebCounter(database, register, commands, momo);
         await counter.SignInAsync(shop, who, who.StartsWith("Yaw", StringComparison.Ordinal) ? "1357" : "1234");
         return counter;
@@ -51,6 +59,22 @@ public sealed class WebCounter(Database database, DemoRegister register, Command
         await using var db = await database.Source.OpenConnectionAsync();
         return await OpenBasket.ReadAsync(db, Cashier, default);
     }
+
+    /// <summary>The shift this register has open, or counted and waiting for a manager.</summary>
+    public async Task<BrowserShift?> ShiftAsync()
+    {
+        await using var db = await database.Source.OpenConnectionAsync();
+        return await ShiftBook.FindAsync(db, Cashier.Register, default);
+    }
+
+    public async Task<ShiftTotals> TotalsAsync()
+    {
+        await using var db = await database.Source.OpenConnectionAsync();
+        return await ShiftBook.TotalsAsync(db, Cashier.OrgId, (await ShiftAsync())!, default);
+    }
+
+    /// <summary>A drawer holding this much, counted in ten-pesewa coins.</summary>
+    public static DrawerTally Counted(long cash) => new(new Dictionary<string, int> { ["1000"] = (int)(cash / 1_000) }, 0, 0);
 
     public async Task ScanAsync(params string[] codes)
     {

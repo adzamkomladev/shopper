@@ -17,6 +17,12 @@ type Props = {
 /** A barcode, SKU or scale label goes straight in on Enter. Anything else searches by name. */
 const isCode = (text: string) => /^\d{4,}$/.test(text)
 
+/** One word with a digit may be a label nobody registered, so Enter takes a suggestion only once one is chosen. */
+const looksScanned = (text: string) => /^\S*\d\S*$/.test(text.trim())
+
+// A barcode can mean a whole pack. Sending only its product id would sell a single unit.
+const selection = (item: ProductRow | undefined, text: string) => (item && item.barcode !== text ? item.id : text)
+
 export function ScanBox({ ref, matches, find, busy, problem, onAdd, onEdit }: Props) {
   const list = useId()
   const [text, setText] = useState('')
@@ -25,17 +31,16 @@ export function ScanBox({ ref, matches, find, busy, problem, onAdd, onEdit }: Pr
   const fresh = text.trim() !== '' && find === text.trim()
   const open = fresh && !isCode(text) && matches.length > 0
 
-  const search = (wanted: string, then?: (found: ProductRow[]) => void) =>
+  const search = (wanted: string) =>
     router.reload({
       only: ['matches', 'find'],
       data: { find: wanted },
       replace: true,
       showProgress: false,
-      onSuccess: (page) => then?.((page.props as unknown as { matches: ProductRow[] }).matches),
     })
   const type = (next: string) => {
     setText(next)
-    setAt(0)
+    setAt(looksScanned(next) ? -1 : 0)
     onEdit()
     clearTimeout(timer.current)
     if (next.trim() && !isCode(next)) timer.current = setTimeout(() => search(next.trim()), 160)
@@ -48,19 +53,17 @@ export function ScanBox({ ref, matches, find, busy, problem, onAdd, onEdit }: Pr
   const enter = () => {
     const wanted = text.trim()
     if (!wanted) return
-    if (isCode(wanted)) add(wanted)
-    else if (fresh) add(matches[at]?.id ?? wanted)
-    else {
-      // Enter came before the results: look now, and take the first.
-      clearTimeout(timer.current)
-      search(wanted, (found) => add(found[0]?.id ?? wanted))
-    }
+    // Clear the field and queue the whole scan before another label reaches the input.
+    // If the suggestions have not arrived, the box resolves the text with the basket edit.
+    add(open && at >= 0 ? selection(matches[at], wanted) : wanted)
   }
   const press = (event: KeyboardEvent) => {
+    if (event.ctrlKey || event.metaKey) return
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
     if (event.key === 'Enter') enter()
     else if (event.key === 'Escape') setText('')
-    else if (step && open) setAt((at + step + matches.length) % matches.length)
+    else if (step && open)
+      setAt(at < 0 && step < 0 ? matches.length - 1 : (at + step + matches.length) % matches.length)
     else return
     event.preventDefault()
   }
@@ -75,7 +78,7 @@ export function ScanBox({ ref, matches, find, busy, problem, onAdd, onEdit }: Pr
         aria-label="Scan, or type a product name"
         aria-expanded={open}
         aria-controls={list}
-        aria-activedescendant={open ? `${list}-${at}` : undefined}
+        aria-activedescendant={open && at >= 0 ? `${list}-${at}` : undefined}
         aria-invalid={problem ? true : undefined}
         aria-describedby={problem ? `${list}-problem` : undefined}
         autoComplete="off"
@@ -109,7 +112,7 @@ export function ScanBox({ ref, matches, find, busy, problem, onAdd, onEdit }: Pr
             aria-selected={index === at}
             onPointerMove={() => setAt(index)}
             onMouseDown={(event) => event.preventDefault()}
-            onClick={() => add(product.id)}
+            onClick={() => add(selection(product, text.trim()))}
             className="flex min-h-14 cursor-pointer items-center gap-4 px-4 py-2 aria-selected:bg-tint"
           >
             <span className="min-w-0 flex-1 truncate font-medium">{product.name}</span>

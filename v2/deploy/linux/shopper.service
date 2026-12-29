@@ -1,0 +1,21 @@
+[Unit]
+Description=Shopper box
+After=network.target postgresql.service
+
+[Service]
+DynamicUser=yes
+StateDirectory=shopper
+WorkingDirectory=/opt/shopper/current
+Environment=ASPNETCORE_URLS=http://127.0.0.1:8080
+Environment=ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
+Environment=PGGSSENCMODE=disable
+Environment=SHOPPER_KEYS=/var/lib/shopper/keys
+EnvironmentFile=/etc/shopper/box.env
+ExecStart=/opt/shopper/current/shopper
+Restart=on-failure
+TimeoutStopSec=30
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

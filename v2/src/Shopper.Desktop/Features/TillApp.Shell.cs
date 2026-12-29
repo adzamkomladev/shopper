@@ -13,25 +13,33 @@ public sealed partial class TillApp
         Sales,
         Settings,
         Stock,
-    }
-
-    private enum Leaving
-    {
-        SignOut,
-        Close,
+        Shift,
     }
 
     private void Working()
     {
         // v1's numbers. Its Ctrl+1 is the dashboard, which v2 does not have yet.
+        Shortcut(Keys.F1, HelpCommand);
+        Shortcut(Keys.Slash, KeyModifiers.Ctrl, HelpCommand);
+        Shortcut(Keys.S, KeyModifiers.Alt, GoCommand(Screen.Checkout));
         Shortcut(Keys.D2, KeyModifiers.Ctrl, GoCommand(Screen.Checkout));
         Shortcut(Keys.D3, KeyModifiers.Ctrl, GoCommand(Screen.Prices));
         if (MaySeeStock)
             Shortcut(Keys.D4, KeyModifiers.Ctrl, GoCommand(Screen.Stock));
         Shortcut(Keys.P, KeyModifiers.Alt, GoCommand(Screen.Sales));
+        if (MaySeeShift)
+        {
+            Shortcut(Keys.H, KeyModifiers.Alt, GoCommand(Screen.Shift));
+            if (_cashier!.May(Permissions.OpenShift))
+            {
+                Shortcut(Keys.K, KeyModifiers.Alt, DropCommand(false));
+                Shortcut(Keys.J, KeyModifiers.Alt, DropCommand(true));
+            }
+        }
         if (MaySetUp)
             Shortcut(Keys.T, KeyModifiers.Alt, GoCommand(Screen.Settings));
         Shortcut(Keys.F8, SyncCommand);
+        Shortcut(Keys.F10, ToggleStatusCommand);
         Shortcut(Keys.L, KeyModifiers.Ctrl | KeyModifiers.Shift, SignOutCommand);
         using (Column().Grow())
         {
@@ -45,6 +53,8 @@ public sealed partial class TillApp
                     if (MaySeeStock)
                         To("Stock", Screen.Stock, "Ctrl+4");
                     To("Sales", Screen.Sales, "Alt+P");
+                    if (MaySeeShift)
+                        To("Shift", Screen.Shift, "Alt+H");
                     if (MaySetUp)
                         To("Settings", Screen.Settings, "Alt+T");
                 }
@@ -58,6 +68,8 @@ public sealed partial class TillApp
                     .Ellipsis()
                     .MaxWidth(ByWidth(1200, 115, 180))
                     .Tooltip(_till.Register.RegisterName);
+                if (!Below(1200))
+                    Button("Help", HelpCommand, ButtonKind.Ghost).MinHeight(44).Tooltip("F1");
                 Button("Sign out", SignOutCommand, ButtonKind.Ghost).MinHeight(44).Tooltip("Ctrl+Shift+L");
             }
             Divider();
@@ -69,22 +81,12 @@ public sealed partial class TillApp
                         Screen.Stock => _stock!,
                         Screen.Sales => _sales!,
                         Screen.Settings => _settings!,
+                        Screen.Shift => _drawer!,
                         _ => (View)_counter!,
                     }
                 );
-            if (_leaving is { } way)
-                using (Dialog().Width(480).Pad(24).Gap(16).OnDismiss(StayCommand))
-                {
-                    DialogTitle("Discard unsaved stock?");
-                    Text("The count or delivery on the Stock screen has not been saved.").Wrap();
-                    using (Row().Gap(12))
-                    {
-                        Spacer();
-                        Button("Cancel", StayCommand).MinHeight(48);
-                        var action = way == Leaving.Close ? "Discard and close" : "Discard and sign out";
-                        Button(action, DiscardCommand, ButtonKind.Destructive).MinHeight(48);
-                    }
-                }
+            Keyboard();
+            RegisterStatus();
         }
     }
 
@@ -107,7 +109,7 @@ public sealed partial class TillApp
         using (Row(role: Role.Status).Gap(8).ItemsCenter().Tooltip(status.Problem))
         {
             Box().Size(8).Radius(4).Fill(colour);
-            Text(Server(status.Server)).Small();
+            Button(Server(status.Server), ToggleStatusCommand, ButtonKind.Ghost).MinHeight(44).Tooltip("Register status · F10");
             if (status.Blocked > 0)
                 Text($"{status.Blocked} refused, call support").Small().Bold().TextColor(Colors.Error);
             else if (status.Pending > 0)
@@ -133,6 +135,8 @@ public sealed partial class TillApp
             _counter!.Refresh(arrived: true);
         else if (screen == Screen.Stock)
             _stock!.Open();
+        else if (screen == Screen.Shift)
+            _drawer!.Open();
         else if (screen == Screen.Prices)
         {
             _prices!.Refresh();
@@ -148,48 +152,6 @@ public sealed partial class TillApp
             _settings!.Refresh();
             Focus("settings");
         }
-    }
-
-    /// <summary>A person closing the window is asked first. A computer shutting down is not held up.</summary>
-    public override bool OnCloseRequested(UiContext ui, CloseReason reason)
-    {
-        if (_discarded || _stock?.Unsaved != true || reason is CloseReason.Shutdown or CloseReason.LogOff)
-            return base.OnCloseRequested(ui, reason);
-        _leaving = Leaving.Close;
-        Invalidate();
-        return false;
-    }
-
-    [Command]
-    private void SignOut()
-    {
-        if (_stock?.Unsaved == true)
-            _leaving = Leaving.SignOut;
-        else
-            Leave();
-    }
-
-    [Command]
-    private void Stay() => _leaving = null;
-
-    [Command]
-    private void Discard()
-    {
-        if (_leaving == Leaving.SignOut)
-            Leave();
-        else
-        {
-            _discarded = true;
-            Context.Quit();
-        }
-    }
-
-    private async void Leave()
-    {
-        if (_cashier is not { } leaving)
-            return;
-        AskWho();
-        await _till!.SignIn.SignOutAsync(leaving);
     }
 
     [Command]

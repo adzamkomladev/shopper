@@ -88,14 +88,41 @@ public sealed partial class CounterPage
     }
 
     [Command]
-    private void Who()
+    private void Who() => FindBuyer(false);
+
+    [Command]
+    private void Invoice() => FindBuyer(true);
+
+    private void FindBuyer(bool invoice)
     {
         if (_finished is not null || !cashier.May(Permissions.ReadCustomers))
             return;
-        Ask(new CustomerFinder(till, cashier, Attach, AddNew, Answered), "who");
-    }
+        if (invoice && _basket.Customer is { } attached)
+        {
+            Choose(attached);
+            return;
+        }
+        Ask(new CustomerFinder(till, cashier, Choose, typed => EditBuyer(null, typed), Answered, invoice), "who");
 
-    private void AddNew(string typed) => Fill(new CustomerForm(till, cashier, null, typed, Attach, Answered));
+        void Choose(LocalCustomer customer)
+        {
+            if (invoice && customer.Fields.Tin is null)
+                EditBuyer(customer, "");
+            else
+                Attach(customer);
+        }
+
+        void EditBuyer(LocalCustomer? customer, string typed)
+        {
+            if (!cashier.May(Permissions.WriteCustomers))
+            {
+                Answered();
+                Problem = "Ask a manager to add the customer's TIN before creating their invoice.";
+                return;
+            }
+            Fill(new CustomerForm(till, cashier, customer, typed, Attach, Answered, invoice));
+        }
+    }
 
     [Command]
     private void Correct()

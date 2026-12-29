@@ -12,6 +12,8 @@ public static class Permissions
     public const string OverridePrice = "sale.price_override";
     public const string EnrollDevice = "device.enroll";
     public const string OpenShift = "shift.write";
+    public const string ReadShifts = "shift.read";
+    public const string ApproveShift = "shift.approve";
     public const string ReadReports = "report.read";
     public const string ReadCustomers = "customer.read";
     public const string WriteCustomers = "customer.write";
@@ -24,5 +26,5 @@ public static class Permissions
     public const string ApproveRefund = "refund.approve";
 
     /// <summary>What somebody else may allow on a till by typing their PIN there.</summary>
-    public static readonly string[] Approvals = [ApproveRefund, "sale.void", OverridePrice, "shift.approve", "staff.unlock"];
+    public static readonly string[] Approvals = [ApproveRefund, "sale.void", OverridePrice, ApproveShift, "staff.unlock"];
 }

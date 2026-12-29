@@ -27,6 +27,51 @@ public sealed class SettingsWindowTests
         Assert.Equal(3, printer.Jobs.Count);
     }
 
+    [Fact]
+    public async Task A_manager_can_set_a_stricter_shift_limit_for_this_till_even_offline()
+    {
+        await using var database = await Database.EmptyAsync();
+        var (shop, _) = await DemoRegister.CreateAsync(database);
+        await using var box = await Box.StartAsync(database);
+        await using var till = await TestTill.EnrolAsync(box, database, shop);
+        var manager = await till.ReadyAsync("Yaw Boateng", "1357");
+        var folder = await till.LeaveAsync();
+        await box.KillAsync();
+        await OnItsThread(folder, "Yaw Boateng Admin", "1357", window =>
+        {
+            window.Key(Keys.T, KeyModifiers.Alt);
+            See(window, "Shift difference allowed, GH₵");
+            window.TypeInto("Shift difference allowed, GH₵", "9999");
+            window.Key(Keys.F5);
+            See(window, "Enter an amount from 0 to 1,000.00.");
+            NothingToTripOn(window);
+            window.Key(Keys.A, KeyModifiers.Ctrl);
+            window.Type("0.50");
+            window.Key(Keys.F5);
+            See(window, "Settings saved");
+            NothingToTripOn(window);
+        });
+        var after = await TestTill.OpenAsync(folder);
+        try
+        {
+            Assert.Equal(
+                "50000|5000",
+                await after.OneAsync(
+                    "SELECT payload ->> '$.varianceThreshold.before', payload ->> '$.varianceThreshold.after' FROM till_audit WHERE command='till.settings.save'"
+                )
+            );
+            var shifts = after.Till.Shifts;
+            await shifts.CountAsync(manager, NativeShiftCloseTests.Count((2_000_000, 1), (10_000, 1)));
+            var decision = await shifts.CountedAsync(manager);
+            Assert.Equal(5_000, decision.Threshold);
+            Assert.True(decision.NeedsManager);
+        }
+        finally
+        {
+            await after.LeaveAsync();
+        }
+    }
+
     private static void Walk(string folder, FakePrinter printer)
     {
         using var fonts = FontLibrary.CreateDefault();

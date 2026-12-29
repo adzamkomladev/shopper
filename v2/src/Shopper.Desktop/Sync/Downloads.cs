@@ -46,7 +46,9 @@ internal sealed class Downloads(RegisterFile register, LocalStore store, LocalCo
             foreach (var change in page.Changes!)
                 Apply(db, change);
             MoveTo(db, page.Cursor!);
-            catalogue.Forget();
+            // Sale and stock acknowledgements do not change the quoting data used for the next scan.
+            if (page.Changes!.Any(change => Snapshotted.Contains(change.Entity)))
+                catalogue.Forget();
             var payload = new JsonObject
             {
                 ["cursor"] = page.Cursor,
@@ -56,7 +58,8 @@ internal sealed class Downloads(RegisterFile register, LocalStore store, LocalCo
             return (0, new LocalAudit(payload));
         });
 
-    public Task ReplaceAsync(SnapshotResponse snapshot)
+    /// <param name="marks">What the SDC signed in the part of the feed this snapshot skips.</param>
+    public Task ReplaceAsync(SnapshotResponse snapshot, List<JsonElement> marks)
     {
         if (snapshot.OrgId != register.OrgId || snapshot.StoreId != register.StoreId)
             throw new RuleException("SCOPE", "The server sent another shop's catalogue.");
@@ -80,6 +83,8 @@ internal sealed class Downloads(RegisterFile register, LocalStore store, LocalCo
             CustomerLookup.Replace(db, register.OrgId, from.Customers);
             var settings = JsonSerializer.Serialize(from.Settings, DomainJson.Default.OrgSettings);
             Put(db, Entities.Settings, register.OrgId, settings);
+            foreach (var mark in marks)
+                FiscalCopy.Apply(db, register.OrgId, mark);
             MoveTo(db, snapshot.Cursor);
             db.Execute(
                 $"""
@@ -103,6 +108,8 @@ internal sealed class Downloads(RegisterFile register, LocalStore store, LocalCo
                 CustomerLookup.Project(db, register.OrgId, change.Payload.Deserialize(DomainJson.Default.Customer)!);
             return;
         }
+        if (change is { Entity: "fiscal-doc", Op: "upsert" })
+            FiscalCopy.Apply(db, register.OrgId, change.Payload);
         var product = change is { Entity: Entities.Product, Op: not "delete" }
             ? change.Payload.Deserialize(DomainJson.Default.Product)
             : null;

@@ -43,7 +43,12 @@ public sealed partial class ReturnPage
             foreach (var pair in Reasons.Chunk(2))
                 using (Row(id: pair[0]).Gap(8))
                     foreach (var reason in pair)
-                        Button(reason, BecauseCommand(reason), id: reason).Share().PadX(0).MinHeight(44).Focusable(false);
+                        Button(reason, BecauseCommand(reason), id: reason)
+                            .Share()
+                            .PadX(0)
+                            .FontSize(14)
+                            .MinHeight(44)
+                            .Focusable(false);
             if (found.NeedsManager)
                 Approval();
         }
@@ -62,7 +67,7 @@ public sealed partial class ReturnPage
                 .MinHeight(60)
                 .FontSize(18)
                 .Tooltip("F5")
-                .Disabled(Busy || _preview is null);
+                .Disabled(Busy || _preview is null || (_remote && !Approved));
         }
     }
 
@@ -107,7 +112,11 @@ public sealed partial class ReturnPage
     {
         _reason.SetText(reason);
         _reasonProblem = null;
-        Focus(found.NeedsManager ? "pin" : "reason");
+        Focus(
+            _remote ? "ask"
+            : found.NeedsManager ? "pin"
+            : "reason"
+        );
     }
 
     [Command]
@@ -119,12 +128,13 @@ public sealed partial class ReturnPage
             Typed();
             return;
         }
-        if (_preview is null || Busy)
+        if (_preview is null || Busy || (_remote && !Approved))
             return;
         _slipProblem =
             _method == TenderKinds.Card && _slip.Value.Trim().Length == 0 ? "Type the reference the machine printed." : null;
         _reasonProblem = _reason.Value.Trim().Length == 0 ? "Say why, or tap a reason." : null;
-        _pinProblem = found.NeedsManager && _managers.Count > 0 && _pin.Length == 0 ? "The manager types their PIN." : null;
+        _pinProblem =
+            !_remote && found.NeedsManager && _managers.Count > 0 && _pin.Length == 0 ? "The manager types their PIN." : null;
         if ((_slipProblem ?? _reasonProblem ?? _pinProblem) is not null)
         {
             Focus(
@@ -140,8 +150,9 @@ public sealed partial class ReturnPage
             _method,
             _reason.Value.Trim(),
             _method == TenderKinds.Card ? _slip.Value.Trim() : null,
-            found.NeedsManager ? _manager : null,
-            found.NeedsManager ? _pin.Value : null
+            found.NeedsManager && !_remote ? _manager : null,
+            found.NeedsManager && !_remote ? _pin.Value : null,
+            _remote ? _answer?.Id : null
         );
         ReceiptDocument? note = null;
         await OnceAsync(async () => note = await till.Returns.RefundAsync(cashier, found, order));
@@ -149,7 +160,9 @@ public sealed partial class ReturnPage
         if (note is null)
         {
             // Said at the box it is about, which then comes into view.
-            if (ProblemCode?.StartsWith("APPROVAL_", StringComparison.Ordinal) == true)
+            if (ProblemCode == "APPROVAL")
+                _asked = null;
+            if (!_remote && ProblemCode?.StartsWith("APPROVAL_", StringComparison.Ordinal) == true)
                 (_pinProblem, Problem) = (Problem, null);
             // The sale grew too old for this, or its answer was lost, since the page was opened.
             if (ProblemCode is "APPROVAL_REQUIRED" or "REFUND_UNANSWERED")
@@ -159,6 +172,7 @@ public sealed partial class ReturnPage
             await AskManagersAsync();
             Focus(
                 found.Unanswered is not null ? "again"
+                : _remote ? "ask"
                 : found.NeedsManager ? "pin"
                 : "reason"
             );

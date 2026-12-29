@@ -77,3 +77,15 @@ public interface IJobOutbox
 
 /// <summary>A store's trading day, or the organization's anchor for that date.</summary>
 public sealed record DayScheduled(Guid OrgId, Guid? StoreId, DateOnly Day) : Job(OrgId);
+
+public sealed record VerificationRequested(Guid OrgId, Guid RequestId) : Job(OrgId);
+
+public sealed record OrderConfirmed(Guid OrgId, Guid OrderId) : Job(OrgId);
+
+public sealed record OrderRefundDue(Guid OrgId, Guid Refund) : Job(OrgId);
+
+public sealed record OrderCollection(Guid OrgId, Guid Order, Guid Payment, bool Verify) : Job(OrgId);
+
+public sealed record ShopCodeRequested(Guid OrgId, Guid Login, int Send) : Job(OrgId);
+
+public sealed record OrderTextDue(Guid OrgId, Guid OrderId, bool Review) : Job(OrgId);

@@ -90,6 +90,15 @@ public sealed partial class PrintDesk(
     public Task TestAsync(Cashier cashier, Printer printer, int paperMm) =>
         TryOutAsync(cashier, printer, () => SlipPrint.Test(printer.Model, paperMm, printer.Connection.Describe()));
 
+    public Task NoSaleAsync(Cashier cashier, string reason) =>
+        TurnAsync(async () =>
+        {
+            if ((await SettingsAsync()).Printer is not { } printer)
+                throw new RuleException("NO_PRINTER", "Connect a drawer printer in Settings.");
+            await shifts.NoSaleAsync(cashier, reason);
+            await SendAsync(null, printer, SlipPrint.Drawer(printer.Model), quiet: true);
+        });
+
     public Task OpenDrawerAsync(Cashier cashier, Printer printer) =>
         TryOutAsync(cashier, printer, () => SlipPrint.Drawer(printer.Model), () => shifts.NoSaleAsync(cashier, "Drawer test"));
 

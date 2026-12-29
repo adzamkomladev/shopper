@@ -1,5 +1,6 @@
 using Npgsql;
 using Shopper.Api.Live;
+using Shopper.Api.Setup;
 using Shopper.Application.Access;
 using Shopper.Application.Customers;
 using Shopper.Domain;
@@ -9,7 +10,7 @@ using Shopper.Persistence.Commands;
 
 namespace Shopper.Api.Pages;
 
-public sealed record CustomerRights(bool Edit, bool Manage);
+public sealed record CustomerRights(bool Edit, bool Manage, bool Statements);
 
 public sealed record CustomersPage(
     string Search,
@@ -50,7 +51,8 @@ public sealed record CustomersPage(
                 }),
                 new CustomerRights(
                     user.Permissions.Contains(Permissions.WriteCustomers),
-                    user.Permissions.Contains(Permissions.ManageCustomers)
+                    user.Permissions.Contains(Permissions.ManageCustomers),
+                    user.Branches.Length == 0 && user.Permissions.Contains(Permissions.ManageCustomers)
                 )
             )
         );
@@ -140,17 +142,23 @@ internal static class CustomerRoutes
         AccountPaymentForm form,
         HttpContext http,
         AccountPayments payments,
+        BrowserRegister registers,
         CancellationToken ct
     )
     {
+        var user = WebUser.Of(http);
+        // At a register the money goes into its drawer, so into its shift. Anywhere else it is the back office's.
+        var atRegister = user.Permissions.Contains(Permissions.Sell) && await registers.ScopeAsync(http, user, ct) is not null;
+        var cashier = atRegister ? await registers.CashierAsync(http, user, ct) : null;
         await payments.RecordAsync(
-            WebUser.Of(http).Context(),
+            cashier?.Context(Build.Version) ?? user.Context(),
             form.Id,
             id,
             form.Method ?? "",
             Amount(form.Amount),
             form.Reference,
-            ct
+            ct,
+            cashier
         );
         return Open(id);
     }

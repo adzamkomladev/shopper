@@ -24,6 +24,8 @@ internal static class ApiErrors
                 "NOT_ELIGIBLE" or "MOMO_OFF" or "CREDIT_LIMIT" or "LOYALTY_OFF" or "ARCHIVED" or "POINTS_SHORT" =>
                     StatusCodes.Status409Conflict,
                 "MALFORMED" => StatusCodes.Status400BadRequest,
+                "FILE_TOO_LARGE" => StatusCodes.Status413PayloadTooLarge,
+                "STORAGE_OFF" => StatusCodes.Status503ServiceUnavailable,
                 _ => StatusCodes.Status422UnprocessableEntity,
             };
             return Results.Json(

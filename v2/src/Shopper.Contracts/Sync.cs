@@ -48,6 +48,16 @@ public sealed record SnapshotReference(
     IReadOnlyList<Customer> Customers
 );
 
+/// <summary>The papers a till still holds as provisional, asked about when a snapshot skips the feed rows that signed them.</summary>
+public sealed record SignaturesRequest(IReadOnlyList<Guid> SaleIds, IReadOnlyList<Guid> RefundIds)
+{
+    /// <summary>Sales, and as many refunds, that one request may name.</summary>
+    public const int Most = 500;
+}
+
+/// <summary>Each mark exactly as the feed would have carried it.</summary>
+public sealed record SignaturesReply(IReadOnlyList<JsonElement> Signatures);
+
 /// <summary>What the live connection says: this store's topic moved to this head. The receiver pulls; the message carries no data.</summary>
 public sealed record StoreSignal(Guid StoreId, string Topic, long Head);
 

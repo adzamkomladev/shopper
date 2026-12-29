@@ -1,3 +1,4 @@
+import { ManagerPin } from './refund/pin'
 import { useForm } from '@inertiajs/react'
 import { useState, type FormEvent } from 'react'
 import { amount } from '../lib/format'
@@ -6,6 +7,7 @@ import { routes } from '../../types/routes'
 import type { RefundableSale, RefundsPage } from '../../types/inertia'
 import { Button, Choice, Field } from './controls'
 import { uuidv7 } from './customer-form'
+import { useReturnApproval } from './refund/approval'
 import { Total } from './total'
 
 const REASONS = ['Damaged', 'Expired', 'Wrong item', 'Changed their mind']
@@ -30,13 +32,18 @@ export function RefundForm({ sale, quote, managers, taking, method, onMethod, re
   const chosen = asked(taking)
   const fresh = chosen ? quote : undefined
   // Someone who may approve refunds is sent no managers: they are the manager.
-  const ask = sale.needsManager && managers.length > 0
+  const approval = useReturnApproval(
+    { saleId: sale.id, take: chosen, method, reason: data.reason.trim() },
+    !!fresh && !fresh.problem,
+  )
+  const blocked = approval.remote && !approval.id
+  const ask = !approval.remote && sale.needsManager && managers.length > 0
   const onPin = ask && code === 'APPROVAL_REFUSED'
   const methods = ['cash', ...(sale.paidBy.includes('momo') ? ['momo'] : []), 'card']
 
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!fresh || fresh.problem || form.processing) return
+    if (!fresh || fresh.problem || form.processing || blocked) return
     const fields = new FormData(event.currentTarget)
     form.transform((typed) => ({
       ...typed,
@@ -44,6 +51,7 @@ export function RefundForm({ sale, quote, managers, taking, method, onMethod, re
       saleId: sale.id,
       take: chosen,
       method,
+      approvalId: approval.id,
       managerId: ask ? typed.managerId : null,
       pin: fields.get('pin'),
       cardReference: fields.get('reference'),
@@ -132,37 +140,15 @@ export function RefundForm({ sale, quote, managers, taking, method, onMethod, re
           ))}
         </div>
       </div>
+      {approval.controls}
       {ask && (
-        <fieldset className="grid gap-3 rounded-lg bg-sunk p-4">
-          <legend className="sr-only">Manager’s approval</legend>
-          <p>This sale is over 30 days old, so a manager has to allow it.</p>
-          <label className="grid gap-1.5 text-sm font-medium">
-            Manager
-            <select
-              value={data.managerId}
-              onChange={(event) => setData('managerId', event.target.value)}
-              className="h-11 rounded-lg border border-field bg-surface px-3 text-base font-normal"
-            >
-              {managers.map((manager) => (
-                <option key={manager.id} value={manager.id}>
-                  {manager.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Field
-            id="pin"
-            label="Their PIN"
-            type="password"
-            inputMode="numeric"
-            autoComplete="off"
-            required
-            needs="The manager types their own PIN."
-            problem={onPin ? problem : undefined}
-            key={`${chosen}-${method}-${data.managerId}-${invalid}`}
-            name="pin"
-          />
-        </fieldset>
+        <ManagerPin
+          key={`${chosen}-${method}-${data.managerId}-${invalid}`}
+          managers={managers}
+          selected={data.managerId}
+          choose={(value) => setData('managerId', value)}
+          error={onPin ? problem : undefined}
+        />
       )}
       <div className="mt-auto grid gap-3">
         {problem && !onPin && (
@@ -174,7 +160,7 @@ export function RefundForm({ sale, quote, managers, taking, method, onMethod, re
           type="submit"
           look="primary"
           busy={form.processing}
-          disabled={!chosen || !fresh || !!fresh.problem}
+          disabled={!chosen || !fresh || !!fresh.problem || blocked}
           className="h-16 text-lg"
         >
           {form.processing

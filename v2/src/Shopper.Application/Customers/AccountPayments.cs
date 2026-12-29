@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Shopper.Application.Access;
+using Shopper.Application.Checkout;
 using Shopper.Application.Ledger;
 using Shopper.Application.Registers;
 using Shopper.Contracts;
@@ -14,7 +15,7 @@ using Shopper.Persistence.Commands;
 namespace Shopper.Application.Customers;
 
 /// <summary>Money customers pay onto their account. Paying more than is owed leaves a deposit they can spend.</summary>
-public sealed class AccountPayments(CommandRunner commands)
+public sealed partial class AccountPayments(CommandRunner commands)
 {
     private const string Command = "customer.payment";
 
@@ -64,7 +65,7 @@ public sealed class AccountPayments(CommandRunner commands)
         );
     }
 
-    /// <summary>A payment taken in the back office or at the browser checkout.</summary>
+    /// <summary>A payment taken in the back office, or with a <paramref name="cashier"/> into their register's shift.</summary>
     public Task<AcceptedAccountPayment> RecordAsync(
         CommandContext context,
         Guid id,
@@ -72,14 +73,15 @@ public sealed class AccountPayments(CommandRunner commands)
         string method,
         long amount,
         string? reference,
-        CancellationToken ct
+        CancellationToken ct,
+        Cashier? cashier = null
     )
     {
         if (method is not (TenderKinds.Cash or TenderKinds.Card or TenderKinds.Momo))
             throw new RuleException("PAYMENT_INVALID", "Choose how they paid.");
         var trace = method == TenderKinds.Momo ? reference?.Trim() : null;
         var entry = new Entry(id, customerId, method, amount, IsoTime.Truncate(DateTimeOffset.UtcNow), null, trace);
-        return commands.RunAsync(Command, context, scope => RecordAsync(scope, entry, ct), ct);
+        return commands.RunAsync(Command, context, scope => RecordAsync(scope, entry, ct, cashier), ct);
     }
 
     private sealed record Entry(
@@ -92,7 +94,12 @@ public sealed class AccountPayments(CommandRunner commands)
         string? Reference
     );
 
-    private static async Task<Outcome<AcceptedAccountPayment>> RecordAsync(CommandScope scope, Entry entry, CancellationToken ct)
+    private static async Task<Outcome<AcceptedAccountPayment>> RecordAsync(
+        CommandScope scope,
+        Entry entry,
+        CancellationToken ct,
+        Cashier? cashier = null
+    )
     {
         if (entry.Amount is <= 0 or > Money.Max)
             throw new RuleException("PAYMENT_INVALID", "Enter an amount above zero.");
@@ -133,6 +140,7 @@ public sealed class AccountPayments(CommandRunner commands)
             return new Outcome<AcceptedAccountPayment>(new AcceptedAccountPayment(entry.Id, payer.Id, true), null);
         }
         await RefuseUsedAsync(scope, entry.Reference, ct);
+        var shiftId = cashier is null ? entry.ShiftId : await ShiftBook.RequireAsync(scope, cashier, ct);
         var amount = entry.ShiftId is null
             ? Settlement.Meant(
                 entry.Amount,
@@ -142,11 +150,13 @@ public sealed class AccountPayments(CommandRunner commands)
         await scope.Db.ExecuteAsync(
             $"""
             INSERT INTO credit_entry (id, org_id, customer_id, kind, amount, method, shift_id, actor_id, occurred_at)
-            VALUES ({entry.Id}, {scope.OrgId}, {payer.Id}, 'payment', {-amount}, {entry.Method}, {entry.ShiftId},
+            VALUES ({entry.Id}, {scope.OrgId}, {payer.Id}, 'payment', {-amount}, {entry.Method}, {shiftId},
               {scope.Context.ActorId}, {entry.At})
             """,
             ct
         );
+        if (cashier is not null)
+            await ShiftBook.LinkAsync(scope, shiftId!.Value, ShiftBook.Payment, entry.Id, ct);
         await Journal.PostAsync(
             scope,
             new JournalEntry("credit", entry.Id, entry.At, null, "Payment on account"),
@@ -161,40 +171,12 @@ public sealed class AccountPayments(CommandRunner commands)
             ["method"] = entry.Method,
             ["amount"] = amount,
             ["requestedAmount"] = entry.Amount,
-            ["shiftId"] = entry.ShiftId?.ToString(),
+            ["shiftId"] = shiftId?.ToString(),
             ["reference"] = entry.Reference,
         };
         return new Outcome<AcceptedAccountPayment>(
             new AcceptedAccountPayment(entry.Id, payer.Id, false),
             new AuditDetails(audit) { Entity = "customer", EntityId = payer.Id }
         );
-    }
-
-    /// <summary>One MoMo transfer is one payment, however often its id is typed in, and at whichever till.</summary>
-    private static async Task RefuseUsedAsync(CommandScope scope, string? reference, CancellationToken ct)
-    {
-        if (reference is null)
-            return;
-        var used = await scope.Db.FirstAsync(
-            $"""
-            SELECT EXISTS (SELECT 1 FROM audit_log WHERE org_id = {scope.OrgId} AND command = {Command}
-              AND lower(trim(payload->>'reference')) = lower({reference}))
-            """,
-            r => r.GetBoolean(0),
-            ct
-        );
-        if (used)
-            throw new RuleException("REFERENCE_USED", $"MoMo transaction {reference} was already paid onto an account.");
-    }
-
-    /// <summary>
-    /// Whose balance falls: a merged customer's payment goes to the one they became, and an archived customer can still pay
-    /// what they owe.
-    /// </summary>
-    private static async Task<Customer> PayerAsync(CommandScope scope, Guid id, CancellationToken ct)
-    {
-        var named = await CustomerReader.RequireAsync(scope.Db, scope.OrgId, id, true, ct);
-        var winner = await CustomerReader.WinnerAsync(scope.Db, named, ct);
-        return winner.Id == named.Id ? named : await CustomerReader.RequireAsync(scope.Db, scope.OrgId, winner.Id, true, ct);
     }
 }

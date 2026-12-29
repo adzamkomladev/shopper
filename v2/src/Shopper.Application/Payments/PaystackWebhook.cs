@@ -14,7 +14,9 @@ public sealed record ProviderEvent(
     string? Message = null,
     string? RefundId = null,
     string? RefundReference = null,
-    string? Currency = null
+    string? Currency = null,
+    string Provider = "paystack",
+    string? TransactionId = null
 )
 {
     public bool Refund => Kind.StartsWith("refund.", StringComparison.Ordinal);

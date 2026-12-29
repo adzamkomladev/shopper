@@ -1,8 +1,8 @@
 import { amount, PAID_BY, quantity } from '../lib/format'
-import type { ReceiptDocument } from '../../types/inertia'
+import type { ReceiptDocument, ReceiptStamp } from '../../types/inertia'
 
 /** Draws a stored receipt as it was made. It adds nothing up. */
-export function Receipt({ receipt }: { receipt: ReceiptDocument }) {
+export function Receipt({ receipt, stamp }: { receipt: ReceiptDocument; stamp: ReceiptStamp | null }) {
   const { header, taxSummary: tax, buyer } = receipt
   const refund = receipt.kind === 'refund'
   return (
@@ -65,6 +65,15 @@ export function Receipt({ receipt }: { receipt: ReceiptDocument }) {
       {tax.covid > 0 && <Row name="COVID levy" value={amount(tax.covid)} />}
       <Row name="VAT" value={amount(tax.vat)} />
       <Cut />
+      {stamp && (
+        <div className="mb-3 grid justify-items-center text-center wrap-anywhere">
+          {stamp.image && <img src={stamp.image} width={176} height={176} alt="Scan to verify this E-VAT document" />}
+          <p>
+            E-VAT {stamp.device} #{stamp.counter}
+          </p>
+          <p>{stamp.signature}</p>
+        </div>
+      )}
       <p className="text-center text-balance">{receipt.footer}</p>
     </article>
   )

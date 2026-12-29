@@ -11,11 +11,9 @@ using Shopper.Persistence.Commands;
 namespace Shopper.Application.Payments;
 
 /// <summary>One mobile money payment's record. What the payer does on their phone reaches it through its workflow.</summary>
-public sealed class MomoPayments(CommandRunner commands, IMomoProvider provider)
+public sealed class MomoPayments(CommandRunner commands, MomoGateways gateways)
 {
     internal const string Started = "payment.momo.started";
-
-    public bool Ready => provider.Ready;
 
     /// <summary>Writes the payment and starts asking the payer. The same reference asked for again is the same payment.</summary>
     public Task<MomoView> StartAsync(CommandContext context, MomoRequest request, CancellationToken ct) =>
@@ -63,14 +61,13 @@ public sealed class MomoPayments(CommandRunner commands, IMomoProvider provider)
             r => r.GetString(0),
             ct
         );
-        // shortcut: only Paystack is connected; a shop that chose Hubtel in v1 needs that client brought over first.
-        if (!provider.Ready || chosen != "paystack")
+        if (gateways.For(chosen) is null)
             throw new RuleException("MOMO_OFF", "Mobile money is not set up for this shop. Pay another way.");
         await scope.Db.ExecuteAsync(
             $"""
-            INSERT INTO payment (id, org_id, branch_id, device_id, cashier_id, reference, amount, phone, phone_fingerprint, network)
+            INSERT INTO payment (id, org_id, branch_id, device_id, cashier_id, reference, amount, phone, phone_fingerprint, network, provider)
             VALUES ({id}, {scope.OrgId}, {context.BranchId}, {context.DeviceId}, {context.ActorId}, {id.ToString()},
-              {request.Amount}, {Masked(phone)}, {fingerprint}, {request.Network})
+              {request.Amount}, {Masked(phone)}, {fingerprint}, {request.Network}, {chosen})
             """,
             ct
         );

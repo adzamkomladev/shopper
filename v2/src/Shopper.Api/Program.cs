@@ -5,6 +5,7 @@ using Shopper.Api.Setup;
 using Shopper.Application.Archives;
 using Shopper.Application.Fiscal;
 using Shopper.Application.Setup;
+using Shopper.Persistence.Commands;
 
 var builder = WebApplication.CreateSlimBuilder(
     // Published files sit beside the binary, wherever it is started from.
@@ -13,6 +14,9 @@ var builder = WebApplication.CreateSlimBuilder(
 );
 var database = builder.Configuration["SHOPPER_DATABASE"]
     ?? "Host=127.0.0.1;Port=55431;Database=shopper;Username=postgres;Password=dev";
+
+// Request URLs can contain guest credentials. Keep diagnostics without recording bearer links.
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 builder.AddShopper(database);
 
 var app = builder.Build();
@@ -20,6 +24,9 @@ await DatabaseStart.PrepareAsync(database, app.Lifetime.ApplicationStopping);
 if (args.Contains("demo"))
 {
     var made = await app.Services.GetRequiredService<DemoShop>().CreateAsync(Build.Version, default);
+    // "demo online" also opens its public shop, at /shop/makola.
+    if (made is { } shop && args.Contains("online"))
+        await new DemoStorefront(app.Services.GetRequiredService<CommandRunner>()).OpenAsync(new(shop, Build.Version), default);
     Console.WriteLine(made is null ? "This database already has a shop." : "Makola Fresh Market is ready. Sign in as:");
     foreach (var person in made is null ? [] : DemoShop.People)
         Console.WriteLine($"  {person.Name, -14} {person.Email, -18} password {person.Password, -16} PIN {person.Pin}");

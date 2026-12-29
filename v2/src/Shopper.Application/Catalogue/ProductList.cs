@@ -35,6 +35,23 @@ public static class ProductList
     public static async Task<ProductRow?> FindAsync(NpgsqlConnection db, Guid orgId, Guid productId, CancellationToken ct) =>
         (await ReadAsync(db, orgId, null, productId, null, 1, ct)).FirstOrDefault();
 
+    /// <summary>
+    /// Up to two products a typed name fits, to sell without showing a list. It never looks at SKUs, and a word with a digit
+    /// must be a whole word of the name, so a code nobody registered cannot sell what it merely resembles.
+    /// </summary>
+    public static Task<List<Guid>> NamedAsync(NpgsqlConnection db, Guid orgId, string name, CancellationToken ct)
+    {
+        string[] numbered = [.. name.Split(' ').Where(w => w.Any(char.IsDigit)).Select(w => w.ToUpperInvariant())];
+        return db.QueryAsync(
+            $"""
+            SELECT id FROM product WHERE org_id = {orgId} AND archived_at IS NULL AND name ILIKE ALL({SearchText.Words(name)})
+              AND {numbered} <@ regexp_split_to_array(upper(name), '[\s,()]+') LIMIT 2
+            """,
+            r => r.GetGuid(0),
+            ct
+        );
+    }
+
     private static Task<List<ProductRow>> ReadAsync(
         NpgsqlConnection db,
         Guid orgId,
@@ -49,8 +66,9 @@ public static class ProductList
         var words = SearchText.Words(text);
         return db.QueryAsync(
             $"""
-            SELECT p.id, p.sku, p.name, p.base_unit, c.code, b.code, now_price.amount, next.amount, next.valid_from FROM product p
+            SELECT p.id, p.sku, p.name, p.base_unit, c.code, coalesce(hit.code, b.code), now_price.amount, next.amount, next.valid_from FROM product p
             JOIN tax_class c ON c.org_id = p.org_id AND c.id = p.tax_class_id
+            LEFT JOIN product_barcode hit ON hit.org_id=p.org_id AND hit.product_id=p.id AND hit.code={text}
             LEFT JOIN LATERAL (SELECT code FROM product_barcode WHERE org_id = p.org_id AND product_id = p.id
               ORDER BY code LIMIT 1) b ON true
             LEFT JOIN LATERAL (SELECT amount FROM price WHERE org_id = p.org_id AND product_id = p.id
@@ -62,8 +80,8 @@ public static class ProductList
             WHERE p.org_id = {orgId} AND p.archived_at IS NULL AND ({productId}::uuid IS NULL OR p.id = {productId}::uuid) AND ({words.Length
                 == 0} OR p.name ILIKE ALL({words})
               OR upper(p.sku) LIKE upper({SearchText.Escape(text) + "%"})
-              OR EXISTS (SELECT 1 FROM product_barcode x WHERE x.org_id = p.org_id AND x.product_id = p.id AND x.code = {text}))
-            ORDER BY p.name, p.id LIMIT {limit}
+              OR hit.id IS NOT NULL)
+            ORDER BY (hit.id IS NOT NULL) DESC, (upper(p.sku) = upper({text})) DESC, p.name, p.id LIMIT {limit}
             """,
             r => new ProductRow(
                 r.GetGuid(0),

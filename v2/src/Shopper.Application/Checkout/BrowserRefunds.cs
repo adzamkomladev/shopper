@@ -22,10 +22,9 @@ public sealed record RefundOrder(
     string Reason,
     string? CardReference = null,
     Guid? ManagerId = null,
-    string? Pin = null
+    string? Pin = null,
+    Guid? ApprovalId = null
 );
-
-public sealed record Manager(Guid Id, string Name);
 
 /// <summary>Takes goods back on a browser register, with the till's own refund rules and event.</summary>
 public sealed class BrowserRefunds(CommandRunner commands, NpgsqlDataSource source, string appVersion)
@@ -36,7 +35,7 @@ public sealed class BrowserRefunds(CommandRunner commands, NpgsqlDataSource sour
 
     public async Task<Guid> RefundAsync(Cashier cashier, RefundOrder order, CancellationToken ct)
     {
-        var approver = await ApproverAsync(cashier, order, ct);
+        var approver = order.ApprovalId is null ? await ApproverAsync(cashier, order, ct) : null;
         return await commands.RunAsync(
             "refund.accept",
             cashier.Context(appVersion) with
@@ -57,11 +56,18 @@ public sealed class BrowserRefunds(CommandRunner commands, NpgsqlDataSource sour
                 if (made)
                     return new Outcome<Guid>(order.Id, null);
                 var sold = await RequireAsync(scope.Db, cashier, order.SaleId, ct);
-                if (approver is null && Policy.NeedsManager(sold, DateTimeOffset.UtcNow))
+                if (approver is null && order.ApprovalId is null && Policy.NeedsManager(sold, DateTimeOffset.UtcNow))
                     throw new RuleException("APPROVAL_REQUIRED", "This sale is over 30 days old. A manager has to approve it.");
+                var shift = await ShiftBook.RequireAsync(scope, cashier, ct);
                 var number = await BrowserReceipts.NextAsync(scope, cashier.Register.DeviceId, ct);
                 var refund = await BuildAsync(scope.Db, cashier, sold, order, approver, number, ct);
+                if (order.ApprovalId is { } id)
+                {
+                    var answer = (await ApprovalInbox.ReadAsync(scope.Db, scope.Context, id, ct)).Single();
+                    refund = answer.Authorize(refund);
+                }
                 var recorded = await RefundAcceptance.AcceptAsync(scope, cashier.Register, refund, cashier.Proof, ct);
+                await ShiftBook.LinkAsync(scope, shift, ShiftBook.Refund, order.Id, ct);
                 return new Outcome<Guid>(order.Id, recorded.Audit);
             },
             ct
@@ -78,21 +84,7 @@ public sealed class BrowserRefunds(CommandRunner commands, NpgsqlDataSource sour
 
     /// <summary>The people who may allow a refund here, by PIN.</summary>
     public static Task<List<Manager>> ManagersAsync(NpgsqlConnection db, Cashier cashier, CancellationToken ct) =>
-        db.QueryAsync(
-            $"""
-            SELECT u.id, u.name FROM member m JOIN "user" u ON u.org_id = m.org_id AND u.id = m.user_id
-            JOIN cashier_pin p ON p.org_id = m.org_id AND p.user_id = m.user_id
-            JOIN role_permission g ON g.org_id = m.org_id AND g.role_id = m.role_id
-            JOIN permission a ON a.org_id = g.org_id AND a.id = g.permission_id AND a.code = {Permissions.ApproveRefund}
-            WHERE m.org_id = {cashier.OrgId} AND m.deactivated_at IS NULL
-              AND (NOT EXISTS (SELECT 1 FROM member_branch b WHERE b.org_id = m.org_id AND b.member_id = m.id)
-                OR EXISTS (SELECT 1 FROM member_branch b WHERE b.org_id = m.org_id AND b.member_id = m.id
-                  AND b.branch_id = {cashier.Register.BranchId}))
-            ORDER BY u.name, u.id
-            """,
-            r => new Manager(r.GetGuid(0), r.GetString(1)),
-            ct
-        );
+        ManagerPins.ListAsync(db, cashier, Permissions.ApproveRefund, ct);
 
     private static async Task<SoldSale> RequireAsync(NpgsqlConnection db, Cashier cashier, Guid saleId, CancellationToken ct) =>
         await RefundLookup.ByIdAsync(db, cashier.OrgId, cashier.Register.StoreId, saleId, ct)
@@ -136,9 +128,7 @@ public sealed class BrowserRefunds(CommandRunner commands, NpgsqlDataSource sour
         return RefundBuilder.Build(sold, order.Lines, tender, order.Reason, approver, stamp, rounding!);
     }
 
-    /// <summary>
-    /// The manager's PIN is its own command: a wrong one has to count towards the lock even though no refund is made.
-    /// </summary>
+    /// <summary>Who allows it: the cashier when they may, or the manager who typed their PIN.</summary>
     private async Task<Guid?> ApproverAsync(Cashier cashier, RefundOrder order, CancellationToken ct)
     {
         if (order.ManagerId is not { } managerId)
@@ -148,23 +138,16 @@ public sealed class BrowserRefunds(CommandRunner commands, NpgsqlDataSource sour
             var own = await Grants.HoldsAsync(db, cashier.OrgId, cashier.UserId, Permissions.ApproveRefund, branch, now, ct);
             return own ? cashier.UserId : null;
         }
-        var matches = await Identities.MatchesAsync(source, cashier.OrgId, managerId, order.Pin ?? "", ct);
-        var refused = await commands.RunAsync(
+        var audit = new JsonObject { ["saleId"] = order.SaleId.ToString() };
+        await ManagerPins.RequireAsync(
+            commands,
+            source,
             "refund.approve",
             cashier.Context(appVersion),
-            async scope =>
-            {
-                var (_, wrong) = await Identities.ByPinAsync(scope, managerId, matches, ct);
-                var audit = new JsonObject
-                {
-                    ["managerId"] = managerId.ToString(),
-                    ["saleId"] = order.SaleId.ToString(),
-                    ["success"] = wrong is null,
-                };
-                return new Outcome<SignInRefusal?>(wrong, new AuditDetails(audit) { Entity = "refund", EntityId = order.Id });
-            },
+            (managerId, order.Pin),
+            new AuditDetails(audit) { Entity = "refund", EntityId = order.Id },
             ct
         );
-        return refused is null ? managerId : throw new RuleException("APPROVAL_REFUSED", refused.Message);
+        return managerId;
     }
 }

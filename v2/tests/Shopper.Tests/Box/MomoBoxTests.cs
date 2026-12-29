@@ -63,4 +63,26 @@ public sealed class MomoBoxTests
             return (await box.Http.SendAsync(message)).StatusCode;
         }
     }
+
+    [Fact]
+    public async Task A_till_payment_through_Paystack_settles_to_the_shops_own_payout_account()
+    {
+        using var paystack = new FakePaystack();
+        paystack.Say("/charge", "pay_offline");
+        await using var database = await Database.EmptyAsync();
+        var (shop, register) = await DemoRegister.CreateAsync(database);
+        await database.RunAsync(
+            "INSERT INTO kyb_case (org_id,business_name,subaccount_code) SELECT id,name,'ACCT_TILL' FROM org"
+        );
+        var efua = (await register.SignInAsync(shop, database, "Efua Mensah", "1234")).Token;
+        await using var box = await Box.StartAsync(database, paystack.Address);
+
+        var request = new MomoRequest(125_000, "0241234567", "mtn", Guid.CreateVersion7());
+        await box.SendAsync(HttpMethod.Post, "/api/payments/momo", request, register, efua);
+        await Until.TrueAsync(() => Task.FromResult(paystack.Asked.Count == 1), () => box.Log);
+
+        var charge = Assert.Single(paystack.Asked, a => a.Path == "/charge").Body!;
+        Assert.Equal("ACCT_TILL", (string?)charge["subaccount"]);
+        Assert.Equal(request.Reference.ToString(), (string?)charge["reference"]);
+    }
 }

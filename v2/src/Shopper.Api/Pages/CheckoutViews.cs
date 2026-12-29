@@ -8,12 +8,14 @@ using Shopper.Persistence;
 
 namespace Shopper.Api.Pages;
 
+/// <param name="ListPrice">Only on a line whose price was changed.</param>
 public sealed record BasketLine(
     Guid Id,
     string Name,
     string Unit,
     long Quantity,
     long UnitPrice,
+    long? ListPrice,
     long Discount,
     long Total,
     string? Problem
@@ -43,7 +45,7 @@ public sealed record BasketView(
     IReadOnlyList<MomoView> Unused
 )
 {
-    public static BasketView Of(OpenBasket open, IReadOnlyList<MomoView> unused, bool twin)
+    public static BasketView Of(OpenBasket open, IReadOnlyList<MomoView> unused, bool twin, bool editable)
     {
         var (gross, tenders) = (open.Quote.Totals.Gross, open.Tenders);
         var overpaid = open.Overpaid;
@@ -65,7 +67,7 @@ public sealed record BasketView(
             settled?.RoundingLine ?? 0,
             Money.Sum(open.Basket.Tenders.Where(open.Awaits).Select(t => t.Amount)),
             [.. open.Basket.Tenders.Select(t => TenderView.Of(t, open))],
-            BasketCustomer.Of(open, left, twin),
+            BasketCustomer.Of(open, left, twin, editable),
             [.. unused.Where(p => p.Status == MomoStatus.Confirmed && !used.Contains(p.Reference))]
         );
     }
@@ -78,11 +80,22 @@ public sealed record BasketView(
                 line.BaseUnit,
                 line.Tax.QuantityThousandths,
                 line.Tax.UnitPrice,
+                line.Override?.ListPrice,
                 line.Discount,
                 line.Tax.Gross,
                 null
             )
-            : new BasketLine(quoted.Draft.Id, quoted.Name, "each", quoted.Draft.QuantityThousandths, 0, 0, 0, quoted.Message);
+            : new BasketLine(
+                quoted.Draft.Id,
+                quoted.Name,
+                "each",
+                quoted.Draft.QuantityThousandths,
+                0,
+                null,
+                0,
+                0,
+                quoted.Message
+            );
 }
 
 /// <param name="Status">For MoMo: pending, otp, confirmed, failed or expired.</param>
@@ -136,10 +149,11 @@ public sealed record BasketCustomer(
     long? Available,
     int Points,
     int UsablePoints,
-    long PointValue
+    long PointValue,
+    Customer? Editable
 )
 {
-    public static BasketCustomer? Of(OpenBasket open, long left, bool twin) =>
+    public static BasketCustomer? Of(OpenBasket open, long left, bool twin, bool editable) =>
         open is not { Customer: { } customer, Account: { } account }
             ? null
             : new BasketCustomer(
@@ -150,7 +164,8 @@ public sealed record BasketCustomer(
                 account.Eligible ? account.Available : null,
                 account.Points,
                 account.LoyaltyEnabled ? Math.Max(0, Loyalty.Usable(account.Points, account.PointValue, left)) : 0,
-                account.PointValue
+                account.PointValue,
+                editable ? customer : null
             );
 }
 

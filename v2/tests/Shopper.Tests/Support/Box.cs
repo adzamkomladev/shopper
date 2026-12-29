@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
@@ -16,7 +17,7 @@ public sealed class Box : IAsyncDisposable
 {
     public static readonly string? Published = Environment.GetEnvironmentVariable("SHOPPER_BOX");
     private readonly Database _database;
-    private readonly List<string> _log = [];
+    private readonly ConcurrentQueue<string> _log = new();
     private Process _process = null!;
 
     private readonly Uri? _paystack;
@@ -25,6 +26,8 @@ public sealed class Box : IAsyncDisposable
 
     /// <summary>The revenue authority's SDC, from the next start on.</summary>
     public Uri? Sdc { get; set; }
+
+    public Dictionary<string, string> Settings { get; } = [];
 
     public Uri Address { get; private set; } = null!;
     public HttpClient Http { get; private set; } = null!;
@@ -38,13 +41,15 @@ public sealed class Box : IAsyncDisposable
         return box;
     }
 
-    public async Task StartAsync()
+    public Task StartAsync() => StartAsync(Published);
+
+    public async Task StartAsync(string? binary)
     {
         // The port stays the same across a restart, as a till expects.
         Address ??= new Uri($"http://127.0.0.1:{FreePort()}");
-        _process = Run(_database, _paystack, Sdc, "--urls", Address.ToString());
-        _process.OutputDataReceived += (_, line) => _log.Add(line.Data ?? "");
-        _process.ErrorDataReceived += (_, line) => _log.Add(line.Data ?? "");
+        _process = Run(_database, _paystack, Sdc, Settings, binary, "--urls", Address.ToString());
+        _process.OutputDataReceived += (_, line) => _log.Enqueue(line.Data ?? "");
+        _process.ErrorDataReceived += (_, line) => _log.Enqueue(line.Data ?? "");
         _process.BeginOutputReadLine();
         _process.BeginErrorReadLine();
         Http ??= new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = Address };
@@ -60,7 +65,7 @@ public sealed class Box : IAsyncDisposable
 
     public static async Task DemoAsync(Database database)
     {
-        using var process = Run(database, null, null, "demo");
+        using var process = Run(database, null, null, [], null, "demo");
         var said = await process.StandardOutput.ReadToEndAsync();
         await process.WaitForExitAsync();
         Assert.True(process.ExitCode == 0, said + await process.StandardError.ReadToEndAsync());
@@ -69,8 +74,20 @@ public sealed class Box : IAsyncDisposable
     /// <summary>Power loss: no shutdown code runs.</summary>
     public async Task KillAsync()
     {
-        _process.Kill();
+        if (!await ControlContainerAsync("kill"))
+            _process.Kill();
         await _process.WaitForExitAsync();
+    }
+
+    // A Compose deployment needs to kill and inspect the server inside the container, not the Docker client.
+    public static async Task<bool> ControlContainerAsync(string command)
+    {
+        if (Environment.GetEnvironmentVariable("SHOPPER_COMPOSE_CONTROL") is not { } controller)
+            return false;
+        using var operation = Process.Start(controller, command)!;
+        await operation.WaitForExitAsync();
+        Assert.Equal(0, operation.ExitCode);
+        return true;
     }
 
     /// <summary>Listens the way a till does, and remembers what it heard.</summary>
@@ -114,13 +131,20 @@ public sealed class Box : IAsyncDisposable
         Http.Dispose();
     }
 
-    private static Process Run(Database database, Uri? paystack, Uri? sdc, params string[] arguments)
+    private static Process Run(
+        Database database,
+        Uri? paystack,
+        Uri? sdc,
+        Dictionary<string, string> settings,
+        string? binary,
+        params string[] arguments
+    )
     {
         var configuration = typeof(Box).Assembly.GetCustomAttribute<AssemblyConfigurationAttribute>()!.Configuration;
         var built = Path.GetFullPath(
             Path.Combine(AppContext.BaseDirectory, $"../../../../../src/Shopper.Api/bin/{configuration}/net10.0/shopper")
         );
-        var start = new ProcessStartInfo(Published ?? built, arguments)
+        var start = new ProcessStartInfo(binary ?? Published ?? built, arguments)
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,
@@ -139,6 +163,8 @@ public sealed class Box : IAsyncDisposable
             start.Environment["SHOPPER_SDC_URL"] = sdc.ToString();
             start.Environment["SHOPPER_SDC_KEY"] = FakeSdc.Key;
         }
+        foreach (var setting in settings)
+            start.Environment[setting.Key] = setting.Value;
         return Process.Start(start)!;
     }
 

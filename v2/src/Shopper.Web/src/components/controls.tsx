@@ -29,7 +29,7 @@ export function Button({ look = 'plain', busy, keys, className = '', children, d
 
 export function Key({ children }: { children: ReactNode }) {
   return (
-    <kbd className="hidden rounded border border-current/35 px-1.5 font-sans text-xs leading-5 font-normal opacity-80 lg:inline">
+    <kbd className="hidden rounded border border-current/35 px-1.5 font-sans text-xs leading-5 font-normal lg:inline">
       {children}
     </kbd>
   )
@@ -44,7 +44,9 @@ type FieldProps = ComponentProps<'input'> & {
   big?: boolean
 }
 
-export function Field({ label, note, needs, big, className = '', id = label, onChange, ...rest }: FieldProps) {
+export function Field({ label, note, needs, big, className = '', id: suppliedId, onChange, ...rest }: FieldProps) {
+  const fallback = useId()
+  const id = suppliedId ?? fallback
   const [wrong, setWrong] = useState(false)
   const decimal = rest.inputMode === 'decimal'
   const problem = wrong ? (decimal ? 'Enter 12.50 or 1,250.00.' : needs) : rest.problem

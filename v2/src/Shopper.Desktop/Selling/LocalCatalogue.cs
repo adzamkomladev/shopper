@@ -8,7 +8,7 @@ using Shopper.Domain.Sales;
 
 namespace Shopper.Desktop.Selling;
 
-public sealed record FoundProduct(Guid Id, string Sku, string Name, string Unit, long? Price);
+public sealed record FoundProduct(Guid Id, string Sku, string Name, string Unit, long? Price, string? MatchedBarcode = null);
 
 /// <summary>
 /// The products, prices and taxes this till sells from. Kept in memory between changes, so a scan does not read the whole
@@ -35,6 +35,7 @@ public sealed class LocalCatalogue(Guid orgId, Guid branchId)
     {
         var query = typed.Trim();
         var ids = db.Query($"SELECT product_id FROM product_barcode WHERE org_id = {orgId} AND code = {query}", r => r.Id(0));
+        var exact = ids.FirstOrDefault();
         if (query.Length == 0)
             ids.AddRange(
                 db.Query($"SELECT product_id FROM product_lookup WHERE org_id = {orgId} ORDER BY name LIMIT {MostResults}", r =>
@@ -64,7 +65,14 @@ public sealed class LocalCatalogue(Guid orgId, Guid branchId)
                 .Select(id => references.Products.GetValueOrDefault(id))
                 .OfType<Product>()
                 .Take(MostResults)
-                .Select(p => new FoundProduct(p.Id, p.Sku, p.Name, p.BaseUnit, references.PriceAt(p.Id, branchId, at)?.Amount)),
+                .Select(p => new FoundProduct(
+                    p.Id,
+                    p.Sku,
+                    p.Name,
+                    p.BaseUnit,
+                    references.PriceAt(p.Id, branchId, at)?.Amount,
+                    p.Id == exact ? query : null
+                )),
         ];
     }
 

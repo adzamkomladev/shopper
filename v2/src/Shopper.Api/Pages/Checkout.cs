@@ -14,7 +14,13 @@ using Shopper.Persistence.Commands;
 namespace Shopper.Api.Pages;
 
 /// <param name="Momo">They may take mobile money, and the shop has it set up.</param>
-public readonly record struct CheckoutRights(bool Momo, bool FindCustomers, bool AddCustomers);
+public readonly record struct CheckoutRights(
+    bool Momo,
+    bool FindCustomers,
+    bool AddCustomers,
+    bool Discount,
+    List<Manager>? PriceManagers
+);
 
 public sealed record CheckoutPage(
     RegisterView? Register,
@@ -35,7 +41,7 @@ public sealed record CheckoutPage(
         string? who,
         HttpContext http,
         BrowserRegister registers,
-        MomoPayments momo,
+        MomoGateways gateways,
         NpgsqlDataSource source,
         CancellationToken ct
     )
@@ -58,6 +64,14 @@ public sealed record CheckoutPage(
                 )
             );
         var cashier = await registers.CashierAsync(http, user, ct);
+        List<Manager>? managers = null;
+        bool momo;
+        await using (var db = await source.OpenConnectionAsync(ct))
+        {
+            if (!user.Permissions.Contains(Permissions.OverridePrice))
+                managers = await ManagerPins.ListAsync(db, cashier, Permissions.OverridePrice, ct);
+            momo = user.Permissions.Contains(Permissions.TakeMomo) && await gateways.AvailableAsync(db, user.OrgId, ct);
+        }
         return Render(
             new CheckoutPage(
                 await DescribeAsync(source, register, ct),
@@ -71,7 +85,10 @@ public sealed record CheckoutPage(
                             ? await MomoPayments.UnusedAsync(db, cashier.Context(Build.Version), ct)
                             : [];
                         var twin = open.Customer is { } customer && await CustomerReader.HasTwinAsync(db, customer, ct);
-                        return BasketView.Of(open, unused, twin);
+                        var canEdit =
+                            user.Permissions.Contains(Permissions.ReadCustomers)
+                            && user.Permissions.Contains(Permissions.WriteCustomers);
+                        return BasketView.Of(open, unused, twin, canEdit);
                     })
                     .Live(LiveEvents.Of(user.OrgId, Topics.Catalogue))
                     .Live(LiveEvents.Of(user.OrgId, Topics.Payments))
@@ -98,15 +115,17 @@ public sealed record CheckoutPage(
                     return await BrowserCounter.HeldAsync(db, cashier, ct);
                 }),
                 new CheckoutRights(
-                    user.Permissions.Contains(Permissions.TakeMomo) && momo.Ready,
+                    momo,
                     user.Permissions.Contains(Permissions.ReadCustomers),
-                    user.Permissions.Contains(Permissions.WriteCustomers)
+                    user.Permissions.Contains(Permissions.WriteCustomers),
+                    user.Permissions.Contains(Permissions.Discount),
+                    managers
                 )
             )
         );
     }
 
-    private static async Task<RegisterView?> DescribeAsync(NpgsqlDataSource source, RegisterScope register, CancellationToken ct)
+    internal static async Task<RegisterView?> DescribeAsync(NpgsqlDataSource source, RegisterScope register, CancellationToken ct)
     {
         await using var db = await source.OpenConnectionAsync(ct);
         return await db.FirstAsync(

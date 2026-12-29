@@ -10,7 +10,12 @@ internal sealed partial class FailureLog(ILogger<FailureLog> log) : IExceptionHa
 {
     public ValueTask<bool> TryHandleAsync(HttpContext http, Exception exception, CancellationToken ct)
     {
-        Failed(log, exception, http.Request.Method, http.Features.Get<IExceptionHandlerPathFeature>()?.Path);
+        Failed(
+            log,
+            exception,
+            http.Request.Method,
+            http.Features.Get<IExceptionHandlerFeature>()?.Endpoint is RouteEndpoint route ? route.RoutePattern.RawText : null
+        );
         return ValueTask.FromResult(false);
     }
 

@@ -10,14 +10,57 @@ public sealed class Browser : IDisposable
     private readonly CookieContainer _cookies = new();
     private readonly HttpClient _http;
 
-    public Browser(Uri address)
+    public Browser(Uri address, DelegatingHandler? transport = null)
     {
-        _http = new HttpClient(new HttpClientHandler { CookieContainer = _cookies, AllowAutoRedirect = false })
-        {
-            BaseAddress = address,
-        };
+        var handler = new HttpClientHandler { CookieContainer = _cookies, AllowAutoRedirect = false };
+        if (transport is not null)
+            transport.InnerHandler = handler;
+        _http = new HttpClient((HttpMessageHandler?)transport ?? handler) { BaseAddress = address };
         _http.DefaultRequestHeaders.Accept.ParseAdd("text/html, application/xhtml+xml");
     }
+
+    public async Task RegisterAsync(Database db, string name)
+    {
+        await PostAsync(
+            "/sign-in",
+            new
+            {
+                shopCode = "makola",
+                email = "ama@makola.test",
+                password = "makola-owner",
+            }
+        );
+        var branchId = await db.OneAsync("SELECT id FROM branch LIMIT 1");
+        await PostAsync("/checkout/register", new { branchId, name });
+    }
+
+    public async Task<Guid> ScanAsync()
+    {
+        var page = WebUtility.HtmlDecode(await PostAsync("/checkout/lines", new { code = WebCounter.Milo }));
+        const string start = "\"basket\":{\"id\":\"";
+        Assert.Contains(start, page);
+        return Guid.Parse(page.AsSpan(page.IndexOf(start, StringComparison.Ordinal) + start.Length, 36));
+    }
+
+    public Task<string> ChargeAsync(Guid basketId) =>
+        PostAsync(
+            "/checkout/charge",
+            new
+            {
+                basketId,
+                revision = 1,
+                method = "cash",
+                received = "70",
+            }
+        );
+
+    public void Challenge(string token)
+    {
+        _http.DefaultRequestHeaders.Remove("X-Shopper-Challenge");
+        _http.DefaultRequestHeaders.Add("X-Shopper-Challenge", token);
+    }
+
+    public Task<HttpResponseMessage> GetAsync(string path) => _http.GetAsync(path);
 
     public async Task<HttpStatusCode> StatusAsync(string path) => (await _http.GetAsync(path)).StatusCode;
 
@@ -33,7 +76,10 @@ public sealed class Browser : IDisposable
         };
         request.Headers.Add("X-Inertia", "true");
         request.Headers.Add("X-Requested-With", "XMLHttpRequest");
-        request.Headers.Referrer = new Uri(_http.BaseAddress!, "/sign-in");
+        request.Headers.Referrer = new Uri(
+            _http.BaseAddress!,
+            path.StartsWith("/checkout/", StringComparison.Ordinal) ? "/checkout" : "/sign-in"
+        );
         if (!forged)
             request.Headers.Add(
                 "X-XSRF-TOKEN",

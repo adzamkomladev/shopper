@@ -116,7 +116,8 @@ internal sealed class Outbox(RegisterFile register, LocalStore store, LocalComma
                 Stock: Count(new("stock_document")),
                 Refunds: Count(new("refund")),
                 Payments: Count(new("account_payment")),
-                Customers: Count(new("customer_upload"))
+                Customers: Count(new("customer_upload")),
+                Shifts: Count(new("shift"))
             );
         });
         var lostSales = acknowledged.Sales > box.Held;
@@ -127,6 +128,7 @@ internal sealed class Outbox(RegisterFile register, LocalStore store, LocalComma
             && !(acknowledged.Refunds > box.HeldRefunds)
             && !(acknowledged.Payments > box.HeldPayments)
             && !(acknowledged.Customers > box.HeldCustomers)
+            && !(acknowledged.Shifts > box.HeldShifts)
         )
             return;
         await commands.RunAsync("till.sync.replay", new LocalActor(), db =>
@@ -146,6 +148,7 @@ internal sealed class Outbox(RegisterFile register, LocalStore store, LocalComma
             Resend(new("customer_upload"));
             Resend(new("account_payment"));
             Resend(new("refund"));
+            Resend(new("shift"));
             // A crash after sending can leave even the attempt count at zero. Never risk a second wallet payout.
             db.Execute(
                 $"""
@@ -162,9 +165,11 @@ internal sealed class Outbox(RegisterFile register, LocalStore store, LocalComma
                 ["heldRefunds"] = box.HeldRefunds,
                 ["heldPayments"] = box.HeldPayments,
                 ["heldCustomers"] = box.HeldCustomers,
+                ["heldShifts"] = box.HeldShifts,
             };
             if (!lostSales)
                 return (0, new LocalAudit(audit));
+            db.Execute($"UPDATE receipt_output SET uploaded_at=NULL,next_upload_at=NULL WHERE org_id={register.OrgId}");
             var sales = db.Query(
                 $"""
                 SELECT local_id, payload FROM local_sale WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId}

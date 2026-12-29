@@ -68,6 +68,19 @@ public sealed partial class ShopClient
     public Task<SoldSale> SaleAsync(string receiptNumber, CancellationToken ct = default) =>
         GetAsync($"/api/sync/sales/lookup?receipt={Uri.EscapeDataString(receiptNumber)}", ContractsJson.Default.SoldSale, ct);
 
+    public Task<ApprovalView> AskAsync(ApprovalAsk ask, string proof, CancellationToken ct = default) =>
+        SignedAsync(
+            HttpMethod.Post,
+            "/api/approvals",
+            proof,
+            JsonContent.Create(ask, ContractsJson.Default.ApprovalAsk),
+            ContractsJson.Default.ApprovalView,
+            ct
+        );
+
+    public Task<ApprovalView> ApprovalAsync(Guid id, string proof, CancellationToken ct = default) =>
+        SignedAsync(HttpMethod.Get, $"/api/approvals/{id}", proof, null, ContractsJson.Default.ApprovalView, ct);
+
     public Task<MomoView> StartMomoAsync(MomoRequest request, string proof, CancellationToken ct = default) =>
         SignedAsync(
             HttpMethod.Post,

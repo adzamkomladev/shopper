@@ -89,7 +89,7 @@ internal static class ReceiptPrint
             paper.Fit($"  {detail}");
     }
 
-    /// <summary>The tax authority's mark. Only a sale signed in v1 has one.</summary>
+    /// <summary>The tax authority's mark. Present after the SDC signs and the till receives the mark.</summary>
     private static void Signature(EscPos paper, JsonElement signed)
     {
         if (signed.TryGetProperty("qr", out var qr) && qr.GetString() is { Length: > 0 } code)

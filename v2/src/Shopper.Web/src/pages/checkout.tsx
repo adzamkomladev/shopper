@@ -1,15 +1,18 @@
 import { Head } from '@inertiajs/react'
 import { useRef, useState } from 'react'
-import { BasketCustomer, type Finding } from '../components/basket-customer'
+import { BasketCustomer, type Finding } from '../components/buyer'
 import { BasketFooter } from '../components/basket-footer'
 import { BasketLines } from '../components/basket-lines'
 import { PaymentSheet } from '../components/sheet'
 import { HeldSales } from '../components/held-sales'
+import { Interrupted, useInterrupted } from '../components/interrupted'
+import { LinePrice } from '../components/pricing'
 import { Payment } from '../components/payment'
 import type { Method } from '../components/payment-fields'
 import { RegisterSetup } from '../components/register-setup'
 import { ScanBox } from '../components/scan-box'
 import { Shell } from '../components/shell'
+import { availableMethods, usePaymentKeys } from '../lib/methods'
 import { useWide } from '../lib/layout'
 import { useQueue } from '../lib/queue'
 import { shortcuts } from '../lib/shortcuts'
@@ -17,6 +20,8 @@ import { routes } from '../../types/routes'
 import type { BasketView, CheckoutPage, RegisterView } from '../../types/inertia'
 
 export default function Checkout({ register, basket, ...page }: CheckoutPage) {
+  const pending = useInterrupted()
+  if (pending && register) return <Interrupted id={pending} />
   if (register && basket) return <Selling {...page} register={register} basket={basket} />
   return (
     <Shell>
@@ -26,17 +31,12 @@ export default function Checkout({ register, basket, ...page }: CheckoutPage) {
   )
 }
 
-const CANNOT: Partial<Record<Method, string>> = {
-  momo: 'MoMo is not set up at this register.',
-  credit: 'Add a customer with credit left to sell on account.',
-  loyalty: 'Add a customer with points to pay with points.',
-}
-
 type SellingProps = Omit<CheckoutPage, 'register' | 'basket'> & { register: RegisterView; basket: BasketView }
 
 function Selling({ register, basket, matches = [], find, people = [], who, held = [], may }: SellingProps) {
   const wide = useWide()
   const { send, busy } = useQueue()
+  const [pricing, setPricing] = useState<React.ComponentProps<typeof LinePrice> | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
   const [problem, setProblem] = useState('')
   const [wanted, setMethod] = useState<Method>('cash')
@@ -47,10 +47,7 @@ function Selling({ register, basket, matches = [], find, people = [], who, held 
   const { lines, customer } = basket
   const current = lines.find((line) => line.id === picked) ?? lines.at(-1)
   const report = { onError: setProblem, onSuccess: () => setProblem('') }
-  const methods: Method[] = ['cash', ...(may.momo ? (['momo'] as const) : []), 'card']
-  const used = (kind: Method) => basket.tenders.some((tender) => tender.kind === kind)
-  if (customer?.available && !used('credit')) methods.push('credit')
-  if (customer?.usablePoints && !used('loyalty')) methods.push('loyalty')
+  const { methods, used } = availableMethods(basket, may)
   // A customer taken off the sale takes their account and points with them.
   const method = methods.includes(wanted) ? wanted : 'cash'
 
@@ -63,18 +60,11 @@ function Selling({ register, basket, matches = [], find, people = [], who, held 
       setMethod('cash')
     },
   }
-  const add = (code: string) =>
-    send(
-      routes.checkout.lines.add(),
-      { code },
-      {
-        ...report,
-        onSuccess: (touched) => {
-          setProblem('')
-          setPicked(touched ?? null)
-        },
-      },
-    )
+  const added = (touched?: string) => {
+    setProblem('')
+    setPicked(touched ?? null)
+  }
+  const add = (code: string) => send(routes.checkout.lines.add(), { code }, { ...report, onSuccess: added })
   const remove = (id: string) => send(routes.checkout.lines.remove(id), {}, lines.length === 1 ? reset : report)
   const change = (id: string, quantity: string) => send(routes.checkout.lines.quantity(id), { quantity }, report)
   const recall = (id: string) => send(routes.checkout.recall(id), {}, reset)
@@ -83,47 +73,61 @@ function Selling({ register, basket, matches = [], find, people = [], who, held 
     if (next) setPicked(next.id)
   }
   const focus = (id: string) => (document.getElementById(id) as HTMLInputElement | null)?.select()
-  // On a narrow window the payment form lives in the sheet, so its keys open that first.
-  const pay = (act: (form: HTMLFormElement) => void) => {
-    if (finding === 'add') return
-    const form = document.querySelector<HTMLFormElement>('#payment')
-    if (wide && form) act(form)
-    else if (!wide && basket.sellable) sheet.current?.showModal()
-  }
-  // Saying nothing would leave the cashier charging in cash what they meant to take another way.
-  const choose = (next: Method) => () => {
-    if (finding === 'add') return
-    if (methods.includes(next)) setMethod(next)
-    else setProblem(used(next) ? 'Remove the existing payment to change it.' : (CANNOT[next] ?? ''))
-  }
   const openHeld = () => {
     if (lines.length > 0) setProblem('Hold this sale (F6) or finish it before opening another.')
     else if (held[0] && held.length === 1) recall(held[0].id)
     else document.querySelector<HTMLElement>('#held button')?.focus()
   }
 
+  const price = (discount: boolean) => {
+    if (!current || busy || (discount && !may.discount)) return
+    setPricing({
+      basket,
+      line: current,
+      may,
+      discount,
+      onClose: () => {
+        setPricing(null)
+        scan.current?.focus()
+      },
+    })
+  }
+  const goToLine = () => current && focus(`quantity-${current.id}`)
+  const paused = finding !== null && finding !== 'find'
+  const buyer = (mode: Finding) => {
+    if (!may.findCustomers || paused) return
+    if (!wide) sheet.current?.showModal()
+    setFinding(mode)
+  }
   const keys = {
+    F3: goToLine,
+    'Alt+C': goToLine,
+    'Alt+O': () => price(false),
+    'Alt+D': () => price(true),
+    F11: () => {
+      const button = document.getElementById('empty-basket')
+      button?.focus()
+      button?.click()
+    },
     F2: () => scan.current?.select(),
-    F4: () => current && focus(`quantity-${current.id}`),
-    // As on the till: F5 goes to the money first, and only pressed there does it charge.
-    F5: () =>
-      pay((form) => {
-        const money = form.querySelector<HTMLInputElement>('input:not([type=radio])')
-        if (!money || form.contains(document.activeElement)) form.requestSubmit()
-        else money.select()
-      }),
+    F4: goToLine,
     F6: () => hold.current?.click(),
     F7: openHeld,
-    'Alt+1': choose('cash'),
-    'Alt+2': choose('momo'),
-    'Alt+3': choose('card'),
-    'Alt+5': choose('credit'),
-    'Alt+6': choose('loyalty'),
-    'Alt+U': () => {
-      if (customer || !may.findCustomers || finding === 'add') return
-      if (!wide) sheet.current?.showModal()
-      setFinding('find')
-    },
+    ...usePaymentKeys({
+      account: may.findCustomers ? (customer?.id ?? null) : undefined,
+      wide,
+      openSheet: () => sheet.current?.showModal(),
+      paused,
+      sellable: basket.sellable,
+      methods,
+      used,
+      setMethod,
+      setProblem,
+    }),
+    'Alt+U': () => !customer && buyer('find'),
+    'Alt+I': () => (!customer || customer.editable) && buyer(customer ? 'tax' : 'invoice'),
+    'Alt+E': () => customer?.editable && buyer('edit'),
+    'Alt+R': () => !paused && customer && send(routes.checkout.customer(), { customerId: null }, report),
     ArrowUp: () => move(-1),
     ArrowDown: () => move(1),
     Delete: () => current && remove(current.id),
@@ -145,7 +149,7 @@ function Selling({ register, basket, matches = [], find, people = [], who, held 
         key={lines.length === 0 ? 'empty' : `${basket.id}-${basket.tenders.length}-${customer?.id}`}
         {...{ id, basket, method, methods }}
         busy={busy}
-        paused={finding === 'add'}
+        paused={paused}
         onMethod={setMethod}
         onUndo={(tender) => send(routes.checkout.tenders.remove(tender), {}, report)}
       />
@@ -161,6 +165,7 @@ function Selling({ register, basket, matches = [], find, people = [], who, held 
       }
     >
       <Head title="Checkout" />
+      {pricing && <LinePrice {...pricing} />}
       <div className="grid h-full grid-rows-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_25rem] lg:grid-rows-1">
         <section aria-label="Basket" className="flex min-h-0 flex-col">
           <ScanBox ref={scan} {...{ matches, find, busy, problem }} onAdd={add} onEdit={() => setProblem('')} />
@@ -170,6 +175,8 @@ function Selling({ register, basket, matches = [], find, people = [], who, held 
             <>
               <BasketLines lines={lines} current={current?.id} onPick={setPicked} onChange={change} onRemove={remove} />
               <BasketFooter
+                discount={may.discount}
+                onPrice={price}
                 hold={hold}
                 onHold={(name) => send(routes.checkout.hold(), { name }, reset)}
                 onClear={() => send(routes.checkout.lines.clear(), {}, reset)}

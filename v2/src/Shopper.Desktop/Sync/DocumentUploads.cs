@@ -21,7 +21,11 @@ internal sealed record WaitingDocument(Guid Id, string Payload, string Proof, in
 internal sealed partial class DocumentUploads(RegisterFile register, ShopClient client, LocalStore store, LocalCommands commands)
 {
     /// <summary>The columns v1 gave every one of these tables.</summary>
-    private sealed record Lane(LocalName Table, string Entity, string Accept, string Reject, string Failed, LocalName Ready);
+    private sealed record Lane(LocalName Table, string Entity, string Accept, string Reject, string Failed, LocalName Ready)
+    {
+        public LocalName Payload { get; init; } = new("payload");
+        public LocalName Session { get; init; } = new("session_id");
+    }
 
     // The box works out a count's difference from the sales and returns it has already recorded.
     private static readonly Lane Stock = new(
@@ -84,16 +88,18 @@ internal sealed partial class DocumentUploads(RegisterFile register, ShopClient 
         await DrainAsync(Customers, SendCustomerAsync, ct)
         | await DrainAsync(Payments, SendPaymentAsync, ct)
         | await DrainAsync(Refunds, SendRefundAsync, ct)
-        | await DrainAsync(Stock, SendStockAsync, ct);
+        | await DrainAsync(Stock, SendStockAsync, ct)
+        | await DrainAsync(Shifts, SendShiftAsync, ct);
 
     public Task<(int Pending, int Blocked)> CountAsync() =>
         store.ReadAsync(db =>
         {
-            var lanes = new[] { Customers, Payments, Refunds, Stock }.Select(lane =>
+            var lanes = new[] { Customers, Payments, Refunds, Stock, Shifts }.Select(lane =>
                 db.First(
                     $"""
                     SELECT count(*) FILTER (WHERE blocked_code IS NULL), count(*) FILTER (WHERE blocked_code IS NOT NULL)
                     FROM {lane.Table} WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId} AND accepted_at IS NULL
+                      AND {lane.Payload} IS NOT NULL
                     """,
                     r => (Pending: r.GetInt32(0), Blocked: r.GetInt32(1))
                 )
@@ -137,8 +143,8 @@ internal sealed partial class DocumentUploads(RegisterFile register, ShopClient 
     private WaitingDocument? Next(SqliteConnection db, Lane lane) =>
         db.First(
             $"""
-            SELECT d.id, d.payload, coalesce(s.proof, ''), d.attempts, d.next_attempt_at, d.result IS NOT NULL FROM {lane.Table} d
-            LEFT JOIN host_session s ON s.id = d.session_id
+            SELECT d.id, d.{lane.Payload}, coalesce(s.proof, ''), d.attempts, d.next_attempt_at, d.result IS NOT NULL
+            FROM {lane.Table} d LEFT JOIN host_session s ON s.id = d.{lane.Session}
             WHERE d.org_id = {register.OrgId} AND d.device_id = {register.DeviceId} AND d.accepted_at IS NULL
               AND d.blocked_code IS NULL AND {lane.Ready} AND (d.result IS NULL OR coalesce(d.next_attempt_at, 0)
                 <= {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}) ORDER BY d.rowid LIMIT 1

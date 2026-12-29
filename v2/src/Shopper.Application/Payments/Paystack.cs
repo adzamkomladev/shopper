@@ -32,7 +32,14 @@ public sealed partial class Paystack(PaystackSettings settings) : IMomoProvider,
             _ => "atl",
         };
         var momo = new PaystackMomo(charge.Phone, provider);
-        var body = new PaystackCharge(charge.Email, charge.Amount / Money.Pesewa, "GHS", charge.Reference, momo);
+        var body = new PaystackCharge(
+            charge.Email,
+            charge.Amount / Money.Pesewa,
+            "GHS",
+            charge.Reference,
+            momo,
+            charge.Subaccount
+        );
         return AttemptAsync(
             "charge",
             body,

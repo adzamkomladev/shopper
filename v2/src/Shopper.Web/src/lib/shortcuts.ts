@@ -4,6 +4,7 @@ export type Shortcuts = Record<string, () => void>
 
 /** "F5", "/", "Ctrl+Enter" or "Alt+1". Command counts as Control. With Alt it is the key pressed, not what it types. */
 function nameOf(event: KeyboardEvent) {
+  if (event.ctrlKey && event.shiftKey) return `Ctrl+Shift+${event.code.replace(/^Key/, '')}`
   if (event.altKey && !event.ctrlKey) return `Alt+${event.code.replace(/^(Key|Digit)/, '')}`
   return `${event.ctrlKey || event.metaKey ? 'Ctrl+' : ''}${event.key}`
 }
@@ -17,7 +18,7 @@ const EDITING = new Set(['Delete', 'ArrowUp', 'ArrowDown'])
 function belongs(event: KeyboardEvent, plain: boolean) {
   const at = event.target
   if (!(at instanceof HTMLElement)) return false
-  if (event.key === 'Enter') return at.matches('a, button, input, textarea, select')
+  if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey) return at.matches('a, button, input, textarea, select')
   if (!at.matches('input, textarea, select, [contenteditable]')) return false
   return plain || (EDITING.has(event.key) && !at.matches('[role=combobox]:placeholder-shown'))
 }
@@ -27,7 +28,11 @@ function belongs(event: KeyboardEvent, plain: boolean) {
  * control needs is left to it; `onText` gets characters typed at nothing, which is how a scanner that lost its
  * field still works.
  */
-export function shortcuts(keys: Shortcuts, onText?: () => void): RefCallback<HTMLElement> {
+export function shortcuts(
+  keys: Shortcuts,
+  onText?: () => void,
+  target: Pick<Document, 'addEventListener' | 'removeEventListener'> = document,
+): RefCallback<HTMLElement> {
   return () => {
     const listen = (event: KeyboardEvent) => {
       if (event.defaultPrevented || document.querySelector('dialog[open]')) return
@@ -37,10 +42,11 @@ export function shortcuts(keys: Shortcuts, onText?: () => void): RefCallback<HTM
       const run = keys[name]
       if (run) {
         event.preventDefault()
-        run()
+        // Holding a key must never confirm a charge or empty a basket.
+        if (!event.repeat || name === 'ArrowUp' || name === 'ArrowDown') run()
       } else if (plain && event.key !== ' ') onText?.()
     }
-    document.addEventListener('keydown', listen)
-    return () => document.removeEventListener('keydown', listen)
+    target.addEventListener('keydown', listen)
+    return () => target.removeEventListener('keydown', listen)
   }
 }

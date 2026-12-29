@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Shopper.Application.Workflows;
 using Shopper.Persistence;
@@ -39,9 +40,25 @@ public sealed partial class OrderReviewFlow(CommandRunner commands) : CaseFlow(c
         if (now < order.At.AddHours(48))
             return new CaseWait(order.At.AddHours(48));
         if (order.Status is null)
-            return now < order.At.AddDays(9)
-                ? new CaseWait(order.At.AddDays(9))
-                : await EndAsync(scope, id, key, "unanswered", "review.ended", ct);
+        {
+            if (now >= order.At.AddDays(9))
+                return await EndAsync(scope, id, key, "unanswered", "review.ended", ct);
+            var reminder = await CommandRunner.StepAsync(
+                scope,
+                new Checkpoint(key, Kind, "invite", "waiting"),
+                _ =>
+                {
+                    scope.Stage(new OrderTextDue(scope.OrgId, id, true));
+                    return Task.FromResult(
+                        new Outcome<JsonObject>(new JsonObject { ["queued"] = true }, About(id, key, "queued"))
+                    );
+                },
+                ct
+            );
+            if (reminder.Audit is { } audit)
+                await scope.AuditAsync("review.invite", audit, ct);
+            return new CaseWait(order.At.AddDays(9));
+        }
         if (order.Status == "flagged" && order.Reviewed?.AddDays(30) > now)
             return new CaseWait(order.Reviewed.Value.AddDays(30));
         if (order.Status != "submitted")

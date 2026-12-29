@@ -20,6 +20,7 @@ public sealed partial class Counter(
     LocalCommands commands,
     LocalCatalogue catalogue,
     Shifts shifts,
+    Approvals approvals,
     TillClock clock,
     string appVersion
 )
@@ -65,6 +66,8 @@ public sealed partial class Counter(
             var quote = Quoting.Basket(references, register.BranchId, at, basket.Lines);
             if (basket.Lines.Any(l => l.Discount > 0))
                 cashier.Require(Permissions.Discount, server);
+            if (basket.Lines.Any(l => l.Override is { ApproverId: null }))
+                cashier.Require(Permissions.OverridePrice, server);
             var tenders = basket.Tenders;
             if (tender is not null)
                 tenders.Add(tender);
@@ -117,7 +120,8 @@ public sealed partial class Counter(
     private Task<BasketView> EditAsync(
         Cashier cashier,
         string command,
-        Func<SqliteConnection, DateTimeOffset, List<DraftLine>, (Guid? Touched, JsonObject Payload)> edit
+        Func<SqliteConnection, DateTimeOffset, List<DraftLine>, (Guid? Touched, JsonObject Payload)> edit,
+        Guid? approver = null
     )
     {
         var (device, server) = clock.Read();
@@ -135,7 +139,7 @@ public sealed partial class Counter(
             if (view.Overpaid > overpaid)
                 throw new RuleException("TENDER_OVERPAID", "More than that is already paid. Take a payment off first.");
             payload["revision"] = view.Revision;
-            return (view, new LocalAudit(payload, "draft", id));
+            return (view, new LocalAudit(payload, "draft", id, approver));
         });
     }
 

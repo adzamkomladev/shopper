@@ -101,6 +101,7 @@ internal static class Services
 
     private static void AddLive(IServiceCollection services)
     {
+        services.AddSingleton<StoreListeners>();
         // Browsers subscribe through Inertia's hub, tills through their own: one process carries both.
         services
             .AddInertiaLive()

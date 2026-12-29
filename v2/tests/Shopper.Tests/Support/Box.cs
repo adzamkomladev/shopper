@@ -23,6 +23,9 @@ public sealed class Box : IAsyncDisposable
 
     private Box(Database database, Uri? paystack) => (_database, _paystack) = (database, paystack);
 
+    /// <summary>The revenue authority's SDC, from the next start on.</summary>
+    public Uri? Sdc { get; set; }
+
     public Uri Address { get; private set; } = null!;
     public HttpClient Http { get; private set; } = null!;
     public Process Process => _process;
@@ -39,7 +42,7 @@ public sealed class Box : IAsyncDisposable
     {
         // The port stays the same across a restart, as a till expects.
         Address ??= new Uri($"http://127.0.0.1:{FreePort()}");
-        _process = Run(_database, _paystack, "--urls", Address.ToString());
+        _process = Run(_database, _paystack, Sdc, "--urls", Address.ToString());
         _process.OutputDataReceived += (_, line) => _log.Add(line.Data ?? "");
         _process.ErrorDataReceived += (_, line) => _log.Add(line.Data ?? "");
         _process.BeginOutputReadLine();
@@ -57,7 +60,7 @@ public sealed class Box : IAsyncDisposable
 
     public static async Task DemoAsync(Database database)
     {
-        using var process = Run(database, null, "demo");
+        using var process = Run(database, null, null, "demo");
         var said = await process.StandardOutput.ReadToEndAsync();
         await process.WaitForExitAsync();
         Assert.True(process.ExitCode == 0, said + await process.StandardError.ReadToEndAsync());
@@ -111,7 +114,7 @@ public sealed class Box : IAsyncDisposable
         Http.Dispose();
     }
 
-    private static Process Run(Database database, Uri? paystack, params string[] arguments)
+    private static Process Run(Database database, Uri? paystack, Uri? sdc, params string[] arguments)
     {
         var configuration = typeof(Box).Assembly.GetCustomAttribute<AssemblyConfigurationAttribute>()!.Configuration;
         var built = Path.GetFullPath(
@@ -130,6 +133,11 @@ public sealed class Box : IAsyncDisposable
             start.Environment["SHOPPER_PAYSTACK_KEY"] = FakePaystack.Key;
             start.Environment["SHOPPER_PAYSTACK_WEBHOOK_SECRET"] = FakePaystack.Secret;
             start.Environment["SHOPPER_PAYSTACK_ADDRESS"] = paystack.ToString();
+        }
+        if (sdc is not null)
+        {
+            start.Environment["SHOPPER_SDC_URL"] = sdc.ToString();
+            start.Environment["SHOPPER_SDC_KEY"] = FakeSdc.Key;
         }
         return Process.Start(start)!;
     }

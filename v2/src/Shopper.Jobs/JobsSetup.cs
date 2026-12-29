@@ -2,6 +2,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Runwick;
 using Runwick.Postgres;
+using Shopper.Application.Access;
+using Shopper.Application.Archives;
+using Shopper.Application.Billing;
+using Shopper.Application.Orders;
+using Shopper.Application.Reports;
+using Shopper.Application.Verification;
+using Shopper.Application.Workflows;
 using Shopper.Persistence.Commands;
 
 namespace Shopper.Jobs;
@@ -12,6 +19,25 @@ public static class JobsSetup
     public static void AddShopperJobs(this IServiceCollection services, string connectionString)
     {
         services.AddSingleton<IJobOutbox, RunwickOutbox>();
+        services.AddSingleton<OrderHolds>();
+        services.AddSingleton<CaseFlow, BillingFlow>();
+        services.AddSingleton<CaseFlow, RenewalFlow>();
+        services.AddSingleton<CaseFlow, OrderPaymentFlow>();
+        services.AddSingleton<CaseFlow, OrderReviewFlow>();
+        services.AddSingleton<ApprovalRequests>();
+        services.AddSingleton<StoreDays>();
+        services.AddSingleton<DailyAnchor>();
+        services.AddSingleton<StatementSchedule>();
+        services.AddSingleton<CaseFlow>(s => s.GetRequiredService<StatementSchedule>());
+        services.AddSingleton<CaseFlow, KycFlow>();
+        services.AddSingleton<CaseFlow, KybFlow>();
+        services.AddSingleton<CaseFlow, SignupFlow>();
+        services.AddSingleton<CaseFlow, TradingFlow>();
+        services.AddSingleton<CaseFlow, InvitationFlow>();
+        services.AddSingleton<CaseFlow, RegistrationLinkFlow>();
+        services.AddSingleton<ArchiveExports>();
+        services.AddSingleton<ImportPreflight>();
+        services.AddSingleton<FiscalArchives>();
         services.AddRunwick(r =>
         {
             r.Application("shopper");
@@ -33,6 +59,31 @@ public static class JobsSetup
             r.AddJob<RefreshSettlementJob>();
             r.AddHandler<RefreshSettlementJob, RefreshSettlementHandler>();
             r.AddWorkflow<SettlementFlow, SettlementFlowHandler>();
+            r.AddJob<OrderMovedJob>();
+            r.AddHandler<OrderMovedJob, OrderMovedHandler>();
+            r.AddWorkflow<OnlineOrder, OnlineOrderHandler>();
+            r.AddJob<WakeFiscalJob>();
+            r.AddHandler<WakeFiscalJob, WakeFiscalHandler>();
+            r.AddWorkflow<FiscalStore, FiscalStoreHandler>();
+            r.AddJob<ApprovalMovedJob>();
+            r.AddHandler<ApprovalMovedJob, ApprovalMovedHandler>();
+            r.AddWorkflow<ApprovalFlow, ApprovalHandler>();
+            r.AddJob<CaseMovedJob>();
+            r.AddHandler<CaseMovedJob, CaseMovedHandler>();
+            r.AddWorkflow<CaseWorkflow, CaseWorkflowHandler>();
+            r.AddJob<StartDayJob>();
+            r.AddHandler<StartDayJob, StartDayHandler>();
+            r.AddWorkflow<StoreDayFlow, StoreDayHandler>();
+            r.AddWorkflow<AnchorFlow, AnchorHandler>();
+            r.AddJob<StartExportJob>();
+            r.AddHandler<StartExportJob, StartExportHandler>();
+            r.AddWorkflow<ExportFlow, ExportFlowHandler>();
+            r.AddJob<CheckImportJob>();
+            r.AddHandler<CheckImportJob, CheckImportHandler>();
+            r.AddWorkflow<PreflightFlow, PreflightHandler>();
+            r.AddJob<ArchiveHourJob>();
+            r.AddHandler<ArchiveHourJob, ArchiveHourHandler>();
+            r.AddWorkflow<ArchiveHour, FiscalArchiveHandler>();
             r.AddWorker(w =>
                 w.Pool("main", p => p.Queues("default").FixedConcurrency(4))
                     .Configure(o =>
@@ -56,6 +107,30 @@ internal sealed class RunwickOutbox(IServiceProvider services) : IJobOutbox
     public Task StageAsync(Job job, NpgsqlTransaction transaction, CancellationToken ct) =>
         job switch
         {
+            ExportRequested e => Jobs.StageAsync(new StartExportJob(e.OrgId, e.JobId), transaction, cancellationToken: ct),
+            ImportCheckRequested i => Jobs.StageAsync(
+                new CheckImportJob(i.OrgId, i.ImportId, i.RequestId),
+                transaction,
+                cancellationToken: ct
+            ),
+            FiscalHourDue f => Jobs.StageAsync(
+                new ArchiveHourJob(f.OrgId, f.StoreId, f.Hour),
+                transaction,
+                cancellationToken: ct
+            ),
+            DayScheduled d => Jobs.StageAsync(new StartDayJob(d.OrgId, d.StoreId, d.Day), transaction, cancellationToken: ct),
+            CaseMoved c => Jobs.StageAsync(
+                new CaseMovedJob(c.OrgId, c.Kind, c.Id, c.Key, c.Wake),
+                transaction,
+                cancellationToken: ct
+            ),
+            ApprovalMoved a => Jobs.StageAsync(
+                new ApprovalMovedJob(a.OrgId, a.Id, a.ExpiresAt, a.Decided),
+                transaction,
+                cancellationToken: ct
+            ),
+            FiscalQueued f => Jobs.StageAsync(new WakeFiscalJob(f.OrgId, f.StoreId), transaction, cancellationToken: ct),
+            OrderMoved o => Jobs.StageAsync(new OrderMovedJob(o.OrgId, o.OrderId), transaction, cancellationToken: ct),
             SettlementRequested s => Jobs.StageAsync(
                 new RefreshSettlementJob(s.OrgId, s.Day, s.RequestId),
                 transaction,

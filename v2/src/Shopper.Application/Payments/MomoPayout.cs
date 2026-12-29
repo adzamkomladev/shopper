@@ -32,7 +32,7 @@ internal static class MomoPayout
     /// holds. The provider is asked after the commit, by a workflow.
     /// </summary>
     /// <param name="restored">
-    /// The box may have taken this refund before a restore. Check the provider before paying the wallet.
+    /// The box may have taken this refund before, and lost it in a restore or its reply on the way. Check the provider before paying the wallet.
     /// </param>
     public static async Task SendAsync(CommandScope scope, RefundSnapshot refund, bool restored, CancellationToken ct)
     {
@@ -56,7 +56,7 @@ internal static class MomoPayout
             left = Money.Subtract(left, amount);
             var id = Guid.CreateVersion7();
             var (status, reason) =
-                restored ? ("manual", "This refund may have been sent before the restore. Check the payment provider first.")
+                restored ? ("manual", "This refund may already have been sent. Check the payment provider first.")
                 : payment.Manual ? ("manual", "Refund this payment from the Hubtel dashboard")
                 : ("pending", null);
             await scope.Db.ExecuteAsync(

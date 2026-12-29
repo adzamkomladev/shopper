@@ -35,7 +35,8 @@ public sealed record LoginResponse(
     IReadOnlyList<string> Permissions,
     string RoleName,
     Guid UserId,
-    string UserName
+    string UserName,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Grant = null
 );
 
 /// <summary>Who can sign in on this register with a PIN.</summary>
@@ -65,7 +66,10 @@ public sealed record HandshakeResponse(
     DateTimeOffset ServerTime,
     ReceiptAllocation Receipts,
     long Held,
-    long? HeldStock = null
+    long? HeldStock = null,
+    long? HeldRefunds = null,
+    long? HeldPayments = null,
+    long? HeldCustomers = null
 );
 
 public static class Protocol

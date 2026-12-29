@@ -10,7 +10,7 @@ namespace Shopper.Desktop.Registers;
 
 /// <summary>
 /// Signs a cashier in with their PIN. The server decides when it can be reached; otherwise someone who signed in here
-/// before continues the session the server gave them, for as long as it lasts.
+/// before can resume, with fewer permissions once their original session ends.
 /// </summary>
 public sealed class CashierSignIn(
     RegisterFile register,
@@ -56,7 +56,7 @@ public sealed class CashierSignIn(
         }
         catch (ServerUnreachable)
         {
-            return await ContinueAsync(who, pin);
+            return await OfflineAsync(who, pin, ct);
         }
         catch (ServerRefused refused)
         {
@@ -91,41 +91,64 @@ public sealed class CashierSignIn(
         });
     }
 
-    /// <summary>
-    /// shortcut: a session that has run out needs the server again, where v1 opened an eight-hour offline one. Add those
-    /// when the server adopts them.
-    /// </summary>
+    private readonly SemaphoreSlim _guesses = new(1, 1);
+
+    // Check and count one guess at a time, including the slow PIN comparison off the store thread.
+    private async Task<Cashier> OfflineAsync(StaffMember who, string pin, CancellationToken ct)
+    {
+        await _guesses.WaitAsync(ct);
+        try
+        {
+            return await ContinueAsync(who, pin);
+        }
+        finally
+        {
+            _guesses.Release();
+        }
+    }
+
     private async Task<Cashier> ContinueAsync(StaffMember who, string pin)
     {
         var (device, server) = clock.Read();
         var known = await store.ReadAsync(db =>
             db.First(
                 $"""
-                SELECT verifier, attempts, locked_until, last_session_id, name FROM till_staff
+                SELECT verifier, attempts, locked_until, last_session_id, name, verified_at FROM till_staff
                 WHERE org_id = {register.OrgId} AND user_id = {who.UserId}
                 """,
                 r =>
                     (
                         Verifier: r.GetString(0),
+                        VerifiedAt: r.Time(5),
                         Attempts: r.GetInt32(1),
                         LockedUntil: r.Long(2),
                         Session: r.MaybeId(3) is { } id ? HostSessions.Find(db, id, r.GetString(4)) : null
                     )
             )
         );
+        if (
+            known.Session is not { } parent
+            || known.Verifier.StartsWith("scrypt$", StringComparison.Ordinal)
+            || device - known.VerifiedAt > OfflineSession.Window
+            || server < parent.IssuedAt.AddMinutes(-1)
+        )
+        {
+            await Task.Run(() => PasswordHash.Verify(PasswordHash.Decoy, pin));
+            throw new RuleException("OFFLINE", "Connect to the shop’s server to sign in.");
+        }
         var now = device.ToUnixTimeMilliseconds();
         if (known.LockedUntil > now)
             throw new RuleException(
                 "SIGN_IN_LOCKED",
                 $"Too many attempts. Try again at {DateTimeOffset.FromUnixTimeMilliseconds(known.LockedUntil.Value):HH:mm}."
             );
-        var matches = await Task.Run(() => PasswordHash.Verify(known.Verifier ?? PasswordHash.Decoy, pin));
-        if (known.Verifier is not null && !matches)
+        if (!await Task.Run(() => PasswordHash.Verify(known.Verifier, pin)))
             await FailAsync(who, known.LockedUntil is null ? known.Attempts + 1 : 1, now);
-        if (known.Session is not { } session || !matches || session.ExpiresAt <= server)
-            throw new RuleException("OFFLINE", "The shop's server cannot be reached, and it is needed for this sign-in.");
+        var session = parent.ExpiresAt > server ? parent : HostSessions.Renew(parent, server);
         await commands.RunAsync("session.sign_in", new Cashier(session).Actor(device), db =>
         {
+            if (session.Id != parent.Id)
+                HostSessions.Keep(db, register, session, parent.Id);
             db.Execute(
                 $"""
                 UPDATE till_staff SET attempts = 0, locked_until = NULL

@@ -3,6 +3,7 @@ using Shopper.Desktop.Features.Sales;
 using Shopper.Desktop.Features.Selling;
 using Shopper.Desktop.Features.Settings;
 using Shopper.Desktop.Features.Start;
+using Shopper.Desktop.Features.Stock;
 using Shopper.Desktop.Printing;
 using Shopper.Desktop.Registers;
 using Shopper.Desktop.Selling;
@@ -24,10 +25,13 @@ public sealed partial class TillApp : App
     private PricesPage? _prices;
     private SalesPage? _sales;
     private SettingsPage? _settings;
+    private StockPage? _stock;
     private PrintJob? _told;
     private Screen _at;
+    private Leaving? _leaving;
+    private bool _discarded;
     private string? _stopped;
-    private (string?, int) _heard;
+    private (string?, int, int) _heard;
 
     public TillApp(string folder, string olderFolder)
     {
@@ -60,10 +64,13 @@ public sealed partial class TillApp : App
         }
     }
 
+    internal Task Closing { get; private set; } = Task.CompletedTask;
+
     public override void OnClosed(UiContext ui)
     {
         // Everything sold is already on disk. This only lets go of the file and the connection.
-        _ = CloseAsync();
+        // Closing stops the window dispatcher. Shutdown continuations must finish without it.
+        Closing = Task.Run(CloseAsync);
         base.OnClosed(ui);
     }
 
@@ -108,6 +115,7 @@ public sealed partial class TillApp : App
 
     private void AskWho()
     {
+        (_stock, _leaving) = (null, null);
         (_cashier, _counter, _prices, _sales, _settings, _at) = (null, null, null, null, null, Screen.Checkout);
         var page = new SignInPage(_till!, SignedIn);
         _start = page;
@@ -130,6 +138,8 @@ public sealed partial class TillApp : App
         Action<string> say = message => _toasts.Show(message, NoticeKind.Success);
         _counter = new CounterPage(_till!, _cashier!, say);
         _prices = new PricesPage(_till!, _cashier!, say);
+        if (MaySeeStock)
+            _stock = new StockPage(_till!, _cashier!, say);
         _sales = new SalesPage(_till!, _cashier!);
         _settings = new SettingsPage(_till!, _cashier!, say);
         _counter.Refresh(arrived: true);
@@ -140,13 +150,15 @@ public sealed partial class TillApp : App
     [Command]
     private void Synced()
     {
-        var heard = (_till?.Status.Cursor, _till?.Status.News ?? 0);
+        var heard = (_till?.Status.Cursor, _till?.Status.News ?? 0, _till?.Status.Blocked ?? 0);
         if (heard == _heard)
             return;
         _heard = heard;
         _counter?.Refresh(arrived: false);
         _prices?.Refresh();
         _sales?.Refresh();
+        if (_at == Screen.Stock)
+            _stock?.Refresh();
     }
 
     /// <summary>A paper came out, or did not. When the screen it belongs to is gone, whoever is at the till is told here.</summary>
@@ -163,15 +175,6 @@ public sealed partial class TillApp : App
                 NoticeKind.Error,
                 timeout: 12
             );
-    }
-
-    [Command]
-    private async void SignOut()
-    {
-        if (_cashier is not { } leaving)
-            return;
-        AskWho();
-        await _till!.SignIn.SignOutAsync(leaving);
     }
 
     [Command]

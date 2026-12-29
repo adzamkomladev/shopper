@@ -12,6 +12,8 @@ namespace Shopper.Contracts;
     RespectNullableAnnotations = true,
     RespectRequiredConstructorParameters = true
 )]
+[JsonSerializable(typeof(SessionUpload))]
+[JsonSerializable(typeof(SessionReply))]
 [JsonSerializable(typeof(StockUpload))]
 [JsonSerializable(typeof(StockReply))]
 [JsonSerializable(typeof(RefundUpload))]
@@ -21,6 +23,10 @@ namespace Shopper.Contracts;
 [JsonSerializable(typeof(MomoCode))]
 [JsonSerializable(typeof(MomoView))]
 [JsonSerializable(typeof(MomoList))]
+[JsonSerializable(typeof(ApprovalAsk))]
+[JsonSerializable(typeof(ApprovalAnswer))]
+[JsonSerializable(typeof(ApprovalView))]
+[JsonSerializable(typeof(ApprovalList))]
 [JsonSerializable(typeof(ApproverList))]
 [JsonSerializable(typeof(EnrollRequest))]
 [JsonSerializable(typeof(EnrollResponse))]

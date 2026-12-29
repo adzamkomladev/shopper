@@ -17,6 +17,7 @@ namespace Shopper.Application.Customers;
 /// </summary>
 public sealed class TillCustomers(CommandRunner commands)
 {
+    private const string CreateCommand = "customer.till.create";
     private const string UpdateCommand = "customer.till.update";
 
     public Task<AcceptedCustomer> AcceptAsync(
@@ -37,7 +38,7 @@ public sealed class TillCustomers(CommandRunner commands)
         return upload.Type switch
         {
             CustomerEvent.Created when valid && change is { BaseVersion: null, Changes: null } => commands.RunAsync(
-                "customer.till.create",
+                CreateCommand,
                 context,
                 scope => CreateAsync(scope, register, change, proof, requestId, at, ct),
                 ct
@@ -65,12 +66,13 @@ public sealed class TillCustomers(CommandRunner commands)
     {
         await AuthorizeAsync(scope, register, change, proof, at, ct);
         // A sale from this till may have created them already, from the details as they stood when it sold.
-        var known = await scope.Db.FirstAsync(
+        var noted = await scope.Db.FirstAsync(
             $"""
-            SELECT true FROM audit_log WHERE org_id = {scope.OrgId} AND command = {SaleCustomers.CreatedBySale}
-              AND entity_id = {change.Id} AND device_id = {register.DeviceId} LIMIT 1
+            SELECT command FROM audit_log WHERE org_id = {scope.OrgId}
+              AND command IN ({SaleCustomers.CreatedBySale}, {CreateCommand})
+              AND entity_id = {change.Id} AND device_id = {register.DeviceId} ORDER BY command LIMIT 1
             """,
-            r => r.GetBoolean(0),
+            r => r.GetString(0),
             ct
         );
         var typed = new CustomerFields(
@@ -80,11 +82,13 @@ public sealed class TillCustomers(CommandRunner commands)
             change.BusinessName,
             change.Tin
         );
-        var created = !known && await CustomerCommands.CreateAsync(scope, change.Id, typed.Checked(), ct);
+        if (noted != SaleCustomers.CreatedBySale)
+            await CustomerCommands.CreateAsync(scope, change.Id, typed.Checked(), ct);
         var audit = new JsonObject { ["id"] = change.Id.ToString(), ["requestId"] = requestId.ToString() };
+        // The handshake counts these rows for each till, so one is due even when another till's sale made the customer.
         return new Outcome<AcceptedCustomer>(
             await AnswerAsync(scope, change.Id, ct),
-            created ? new AuditDetails(audit) { Entity = "customer", EntityId = change.Id } : null
+            noted is null ? new AuditDetails(audit) { Entity = "customer", EntityId = change.Id } : null
         );
     }
 

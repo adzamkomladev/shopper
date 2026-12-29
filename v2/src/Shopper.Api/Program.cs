@@ -1,6 +1,9 @@
+using Npgsql;
 using Shopper.Api.Pages;
 using Shopper.Api.Registers;
 using Shopper.Api.Setup;
+using Shopper.Application.Archives;
+using Shopper.Application.Fiscal;
 using Shopper.Application.Setup;
 
 var builder = WebApplication.CreateSlimBuilder(
@@ -23,6 +26,10 @@ if (args.Contains("demo"))
     return;
 }
 
+await app.Services.GetRequiredService<FiscalLane>().ResumeAsync(Build.Version, app.Lifetime.ApplicationStopping);
+await app
+    .Services.GetRequiredService<FiscalArchives>()
+    .ResumeAsync(app.Services.GetRequiredService<NpgsqlDataSource>(), Build.Version, app.Lifetime.ApplicationStopping);
 app.UseShopper();
 app.MapRegisterApi();
 app.MapPages();

@@ -12,17 +12,13 @@ internal sealed class RefreshSettlementHandler(IWorkflowClient workflows) : IJob
     public Task HandleAsync(RefreshSettlementJob job, CancellationToken cancellationToken) =>
         workflows.StartAsync(
             new SettlementFlow(job.OrgId, job.Day, job.RequestId),
-            new WorkflowStartOptions { BusinessId = SettlementFlow.InstanceId(job.OrgId, job.Day, job.RequestId) },
+            new WorkflowStartOptions { BusinessId = WorkflowOwnership.Settlement(job.OrgId, job.Day, job.RequestId) },
             cancellationToken
         );
 }
 
 [WorkflowName("payment.settlement")]
-public sealed record SettlementFlow(Guid OrgId, DateOnly Day, Guid RequestId) : IWorkflow<string>
-{
-    // A deliberate refresh starts a new run. Redelivery of that request always finds the same one.
-    public static string InstanceId(Guid org, DateOnly day, Guid request) => $"settlement-{org}-{day:yyyy-MM-dd}-{request}";
-}
+public sealed record SettlementFlow(Guid OrgId, DateOnly Day, Guid RequestId) : IWorkflow<string>;
 
 internal sealed class SettlementFlowHandler(Settlements settlements, AppVersion version)
     : IWorkflowHandler<SettlementFlow, string>
@@ -30,7 +26,7 @@ internal sealed class SettlementFlowHandler(Settlements settlements, AppVersion 
     public async Task<string> RunAsync(SettlementFlow input, IWorkflowContext wf, CancellationToken cancellationToken)
     {
         var context = new CommandContext(input.OrgId, version.Value);
-        var instance = SettlementFlow.InstanceId(input.OrgId, input.Day, input.RequestId);
+        var instance = WorkflowOwnership.Settlement(input.OrgId, input.Day, input.RequestId);
         for (var attempt = 1; ; attempt++)
         {
             var number = attempt;

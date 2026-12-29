@@ -52,7 +52,13 @@ public sealed class RestoredBoxTests
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task Replaying_a_wallet_refund_after_restore_does_not_send_the_money_again(bool lostAnswer, bool lostStockOnly)
+    [InlineData(true, false, true)]
+    [InlineData(false, false, true)]
+    public async Task Replaying_a_wallet_refund_after_restore_does_not_send_the_money_again(
+        bool lostAnswer,
+        bool lostStockOnly,
+        bool lostRefundOnly = false
+    )
     {
         using var provider = new FakePaystack();
         provider.Say("/charge", "success");
@@ -85,7 +91,7 @@ public sealed class RestoredBoxTests
         await Until.TrueAsync(() => Task.FromResult(provider.Asked.Any(a => a.Path == "/refund")));
         if (lostAnswer)
             await LoseAnswerAsync(till);
-        if (manager is null)
+        if (manager is null && !lostRefundOnly)
             await till.SellAsync(efua, Milo, 700_000);
         await till.Till.SyncOnceAsync();
 

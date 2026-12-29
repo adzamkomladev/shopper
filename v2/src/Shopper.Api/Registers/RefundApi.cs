@@ -24,7 +24,7 @@ internal static class RefundApi
         CancellationToken ct
     )
     {
-        var register = await RegisterAuth.RequireAsync(http, source, ct);
+        var register = await RegisterAuth.RequireAsync(http, source, ct, upload);
         var (accepted, rejected) = await Uploads.DecideAsync(() =>
             refunds.AcceptAsync(register, RefundEvents.Decode(upload.Refund), upload.Proof, ct, upload.Restored)
         );

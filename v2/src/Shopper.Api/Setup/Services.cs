@@ -10,6 +10,7 @@ using Shopper.Application.Access;
 using Shopper.Application.Catalogue;
 using Shopper.Application.Checkout;
 using Shopper.Application.Customers;
+using Shopper.Application.Fiscal;
 using Shopper.Application.Payments;
 using Shopper.Application.Refunds;
 using Shopper.Application.Registers;
@@ -49,6 +50,8 @@ internal static class Services
         services.AddSingleton<SaleAcceptance>();
         services.AddSingleton<StockAcceptance>();
         services.AddSingleton<SaleUpload>();
+        services.AddSingleton<SessionGrants>();
+        services.AddSingleton<OfflineSessions>();
         services.AddSingleton<RefundAcceptance>();
         services.AddSingleton<TillCustomers>();
         services.AddSingleton<CustomerCommands>();
@@ -58,6 +61,7 @@ internal static class Services
         services.AddSingleton<AccountUpkeep>();
         services.AddSingleton<LoyaltyProgramme>();
         AddMomo(builder);
+        AddFiscal(builder);
         services.AddSingleton<DemoShop>();
         services.AddSingleton<BrowserRegister>();
         services.AddSingleton(s => new WebSignIn(
@@ -99,6 +103,16 @@ internal static class Services
         builder.Services.AddSingleton<MomoUpdates>();
         builder.Services.AddSingleton<MomoRefunds>();
         builder.Services.AddSingleton(MomoTimes.Real);
+    }
+
+    private static void AddFiscal(WebApplicationBuilder builder)
+    {
+        var settings = builder.Configuration;
+        var address = settings["SHOPPER_SDC_URL"] is { Length: > 0 } url ? new Uri(url) : null;
+        var key = settings["SHOPPER_SDC_KEY"] is { Length: > 0 } secret ? secret : null;
+        builder.Services.AddSingleton(new SdcSettings(address, key));
+        builder.Services.AddSingleton<Sdc>();
+        builder.Services.AddSingleton<FiscalLane>();
     }
 
     private static void AddLive(IServiceCollection services)

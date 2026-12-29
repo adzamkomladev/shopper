@@ -28,7 +28,10 @@ public sealed class Till : IAsyncDisposable
         Store = store;
         var trust = new ServerTrust(register.ServerCertificate);
         var device = new DeviceCredential(register.DeviceId, secrets.DeviceToken);
-        Client = new ShopClient(register.Server, trust, device);
+        Client = new ShopClient(register.Server, trust, device)
+        {
+            SessionOf = proof => store.ReadAsync(db => HostSessions.Upload(db, proof)),
+        };
         var commands = new LocalCommands(store, register.OrgId, register.DeviceId, register.BranchId, Version);
         var catalogue = new LocalCatalogue(register.OrgId, register.BranchId);
         Stock = new StockDesk(register, store, commands, clock);

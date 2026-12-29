@@ -32,6 +32,7 @@ internal static class RegisterApi
         api.MapCustomers();
         api.MapPayments();
         api.MapRefunds();
+        api.MapApprovals(app);
     }
 
     private static async Task<IResult> StockAsync(
@@ -42,7 +43,7 @@ internal static class RegisterApi
         CancellationToken ct
     )
     {
-        var register = await RegisterAuth.RequireAsync(http, source, ct);
+        var register = await RegisterAuth.RequireAsync(http, source, ct, upload);
         var (accepted, rejected) = await Uploads.DecideAsync(() => stock.AcceptAsync(register, upload, Build.Version, ct));
         return Results.Json(new StockReply(upload.RequestId, accepted, rejected), ContractsJson.Default.StockReply);
     }

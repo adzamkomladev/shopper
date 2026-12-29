@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Npgsql;
+using Shopper.Application.Access;
 using Shopper.Application.Registers;
 using Shopper.Contracts;
 using Shopper.Domain;
@@ -11,7 +12,7 @@ namespace Shopper.Application.Sales;
 /// Takes a register's queued sales. Each sale stands alone: one that is refused is named with its reason and the rest go
 /// through. A database failure stops the batch instead, so the till keeps everything and tries again.
 /// </summary>
-public sealed class SaleUpload(SaleAcceptance sales, ReceiptBlocks receipts)
+public sealed class SaleUpload(SaleAcceptance sales, ReceiptBlocks receipts, OfflineSessions sessions)
 {
     public const int LargestBatch = 200;
 
@@ -22,9 +23,14 @@ public sealed class SaleUpload(SaleAcceptance sales, ReceiptBlocks receipts)
         CancellationToken ct
     )
     {
-        if (upload.Events.Count > LargestBatch || upload.Proofs.DistinctBy(p => p.SessionId).Count() != upload.Proofs.Count)
+        if (
+            upload.Proofs.Count > LargestBatch
+            || upload.Events.Count > LargestBatch
+            || upload.Proofs.DistinctBy(p => p.SessionId).Count() != upload.Proofs.Count
+        )
             throw new RuleException("MALFORMED", "The upload is not one this server can read.");
-        var proofs = upload.Proofs.ToDictionary(p => p.SessionId, p => p.Proof);
+        var proofs = upload.Proofs.ToDictionary(p => p.SessionId);
+        var checkedSessions = new HashSet<Guid>();
         var (accepted, rejected) = (new List<AcceptedSale>(), new List<RejectedSale>());
         // The whole batch must be readable before any of it is recorded.
         foreach (var (id, raw) in upload.Events.Select(e => (IdOf(e), e)).ToList())
@@ -32,7 +38,15 @@ public sealed class SaleUpload(SaleAcceptance sales, ReceiptBlocks receipts)
             try
             {
                 var sale = SaleEvents.Decode(raw);
-                accepted.Add(await sales.AcceptAsync(register, sale, proofs.GetValueOrDefault(sale.Sale.SessionId, ""), ct));
+                var proof = proofs.GetValueOrDefault(sale.Sale.SessionId);
+                if (proof is not null && !checkedSessions.Contains(proof.SessionId))
+                {
+                    var follows = proof.Offline is null || proof.Proof.EndsWith($".{proof.SessionId}", StringComparison.Ordinal);
+                    if (!follows || (!await sessions.BringAsync(register, proof, appVersion, ct) && proof.Offline is not null))
+                        throw new RuleException("INVALID_SESSION", "This offline sign-in could not be verified.");
+                    checkedSessions.Add(proof.SessionId);
+                }
+                accepted.Add(await sales.AcceptAsync(register, sale, proof?.Proof ?? "", ct));
             }
             catch (RuleException refused)
             {

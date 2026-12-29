@@ -52,7 +52,7 @@ public sealed class StockReplayTests
         await till.Till.SyncOnceAsync();
         await till.Till.SyncOnceAsync();
         Assert.Equal("manual", await database.OneAsync("SELECT status FROM payment_refund"));
-        Assert.Contains("may have been sent", await database.OneAsync("SELECT failure_reason FROM payment_refund"));
+        Assert.Contains("may already have been sent", await database.OneAsync("SELECT failure_reason FROM payment_refund"));
         Assert.Equal(reachedProvider ? 1 : 0, provider.Asked.Count(a => a.Path == "/refund"));
         Assert.Equal("3000", await database.OneAsync("SELECT sum(quantity_thousandths) FROM stock_movement"));
     }

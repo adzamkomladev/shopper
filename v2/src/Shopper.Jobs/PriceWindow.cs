@@ -15,17 +15,14 @@ internal sealed class OpenPriceWindowHandler(IWorkflowClient workflows) : IJobHa
     public Task HandleAsync(OpenPriceWindowJob job, CancellationToken cancellationToken) =>
         workflows.StartAsync(
             new PriceWindow(job.OrgId, job.PriceId, job.StartsAt),
-            new WorkflowStartOptions { BusinessId = PriceWindow.InstanceId(job.PriceId) },
+            new WorkflowStartOptions { BusinessId = WorkflowOwnership.Price(job.PriceId) },
             cancellationToken
         );
 }
 
 /// <summary>Waits for a scheduled price's moment, then tells the shop's screens. The wait survives a restart of the box.</summary>
 [WorkflowName("price.window")]
-public sealed record PriceWindow(Guid OrgId, Guid PriceId, DateTimeOffset StartsAt) : IWorkflow<bool>
-{
-    public static string InstanceId(Guid priceId) => $"price-{priceId}";
-}
+public sealed record PriceWindow(Guid OrgId, Guid PriceId, DateTimeOffset StartsAt) : IWorkflow<bool>;
 
 internal sealed class PriceWindowHandler(CommandRunner commands, Prices prices, AppVersion version)
     : IWorkflowHandler<PriceWindow, bool>
@@ -33,7 +30,7 @@ internal sealed class PriceWindowHandler(CommandRunner commands, Prices prices, 
     public async Task<bool> RunAsync(PriceWindow input, IWorkflowContext wf, CancellationToken cancellationToken)
     {
         var context = new CommandContext(input.OrgId, version.Value);
-        var instance = PriceWindow.InstanceId(input.PriceId);
+        var instance = WorkflowOwnership.Price(input.PriceId);
         Checkpoint At(string step, string status) => new(instance, "price.window", step, status);
 
         await wf.StepAsync("schedule", () => ScheduleAsync(context, input, At("schedule", "waiting"), cancellationToken));

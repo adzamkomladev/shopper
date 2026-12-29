@@ -62,6 +62,31 @@ public sealed class TillCustomerTests : IAsyncLifetime
         await Refused("CONFLICT", () => SendAsync(New("Someone Else"), CustomerEvent.Created));
     }
 
+    /// <summary>The box counts what each till sent, so a customer it already had is noted once for this till.</summary>
+    [Theory]
+    [InlineData("customer.till.create", false, 1)]
+    [InlineData("customer.sale.create", false, 1)]
+    [InlineData("customer.sale.create", true, 0)]
+    public async Task A_customer_the_box_already_had_is_noted_once_for_each_till(string command, bool sameTill, int noted)
+    {
+        await SendAsync(New(), CustomerEvent.Created);
+        var device = sameTill ? "device_id" : "NULL";
+        await _shop.Database.RunAsync(
+            $"""
+            ALTER TABLE audit_log DISABLE TRIGGER audit_log_append_only;
+            UPDATE audit_log SET command = '{command}', device_id = {device} WHERE entity_id = '{_id}';
+            """
+        );
+        await SendAsync(New(), CustomerEvent.Created);
+        await SendAsync(New(), CustomerEvent.Created);
+        var mine = $"""
+            SELECT count(*)::text FROM audit_log WHERE entity_id = '{_id}' AND command = 'customer.till.create'
+              AND device_id = '{Accounts.Register.DeviceId}'
+            """;
+        Assert.Equal([$"{noted}"], await _shop.Database.RowsAsync(mine));
+        Assert.Single(_shop.Outbox.Changes, c => c.Topic == Topics.Customers);
+    }
+
     [Fact]
     public async Task The_later_change_of_each_field_wins_whichever_arrives_first()
     {

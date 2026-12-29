@@ -5,7 +5,7 @@ namespace Shopper.Contracts;
 
 // The customer routes v1 tills already speak. Names and casing are the contract.
 
-public sealed record CustomerUpload(Guid RequestId, string Proof, CustomerEvent Customer);
+public sealed record CustomerUpload(Guid RequestId, string Proof, CustomerEvent Customer) : RegisterUpload(Proof);
 
 /// <summary>A customer a till added or edited, perhaps while it was offline.</summary>
 public sealed record CustomerEvent(int V, string Type, CustomerChange Customer)
@@ -44,9 +44,9 @@ public sealed record CustomerReply(
 /// <summary>The shop and cashier session a request on a customer's account is made under.</summary>
 public sealed record AccountSession(Guid OrgId, Guid SessionId);
 
-public sealed record AccountRequest(string Proof, AccountSession Session, Guid? RequestId = null);
+public sealed record AccountRequest(string Proof, AccountSession Session, Guid? RequestId = null) : RegisterUpload(Proof);
 
-public sealed record HoldRequest(Guid RequestId, string Proof, HoldBody Hold);
+public sealed record HoldRequest(Guid RequestId, string Proof, HoldBody Hold) : RegisterUpload(Proof);
 
 public sealed record HoldBody(
     Guid Id,
@@ -58,7 +58,7 @@ public sealed record HoldBody(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Points = null
 );
 
-public sealed record ReleaseRequest(Guid RequestId, string Proof, AccountSession Release);
+public sealed record ReleaseRequest(Guid RequestId, string Proof, AccountSession Release) : RegisterUpload(Proof);
 
 public sealed record HoldView(
     Guid Id,
@@ -72,7 +72,7 @@ public sealed record HoldView(
 
 public sealed record HoldReply(Guid RequestId, HoldView Hold, [property: JsonIgnore] bool Replayed = false);
 
-public sealed record AccountPaymentUpload(Guid RequestId, string Proof, AccountPaymentEvent Payment);
+public sealed record AccountPaymentUpload(Guid RequestId, string Proof, AccountPaymentEvent Payment) : RegisterUpload(Proof);
 
 public sealed record AccountPaymentEvent(int V, string Type, AccountPayment Payment)
 {

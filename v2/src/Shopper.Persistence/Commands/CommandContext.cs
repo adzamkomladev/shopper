@@ -29,6 +29,12 @@ public sealed record Outcome<T>(T Output, AuditDetails? Audit);
 /// <summary>Work a command leaves behind it, done after it commits.</summary>
 public abstract record Job(Guid OrgId);
 
+public sealed record ApprovalMoved(Guid OrgId, Guid Id, DateTimeOffset ExpiresAt, bool Decided) : Job(OrgId);
+
+public sealed record FiscalQueued(Guid OrgId, Guid StoreId) : Job(OrgId);
+
+public sealed record OrderMoved(Guid OrgId, Guid OrderId) : Job(OrgId);
+
 public sealed record SettlementRequested(Guid OrgId, DateOnly Day, Guid RequestId) : Job(OrgId);
 
 /// <summary>A store's data moved: every open screen of that store re-reads what it shows.</summary>
@@ -68,3 +74,6 @@ public interface IJobOutbox
 {
     Task StageAsync(Job job, Npgsql.NpgsqlTransaction transaction, CancellationToken ct);
 }
+
+/// <summary>A store's trading day, or the organization's anchor for that date.</summary>
+public sealed record DayScheduled(Guid OrgId, Guid? StoreId, DateOnly Day) : Job(OrgId);

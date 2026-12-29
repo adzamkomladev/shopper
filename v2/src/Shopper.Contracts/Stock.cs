@@ -8,7 +8,7 @@ public sealed record StockUpload(
     string Proof,
     JsonElement Document,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Restored = false
-);
+) : RegisterUpload(Proof);
 
 public sealed record StockReply(
     Guid RequestId,

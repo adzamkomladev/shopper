@@ -109,4 +109,31 @@ public sealed class WindowTests
             throw new TimeoutException($"{late.Message}. On the screen instead:\n{window.Dump(400)}", late);
         }
     }
+
+    internal static Task OnItsThread(string folder, string who, string pin, Action<HeadlessHost> walk) =>
+        Task
+            .Factory.StartNew(
+                () =>
+                {
+                    using var fonts = FontLibrary.CreateDefault();
+                    var app = new TillApp(folder, Path.Combine(folder, "no-older-till"));
+                    var options = new HeadlessOptions
+                    {
+                        Width = 1024,
+                        Height = 700,
+                        Fonts = fonts,
+                    };
+                    using var window = new HeadlessHost(app, options);
+                    See(window, who);
+                    window.Click(who);
+                    window.Type(pin);
+                    window.Key(Keys.Enter);
+                    See(window, "Ready for the next customer");
+                    walk(window);
+                    window.Close();
+                    return app.Closing;
+                },
+                TaskCreationOptions.LongRunning
+            )
+            .Unwrap();
 }

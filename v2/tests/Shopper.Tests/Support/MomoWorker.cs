@@ -5,6 +5,7 @@ using Runwick.Postgres.Migrations;
 using Shopper.Application.Catalogue;
 using Shopper.Application.Customers;
 using Shopper.Application.Payments;
+using Shopper.Application.Workflows;
 using Shopper.Jobs;
 using Shopper.Persistence.Commands;
 
@@ -17,6 +18,9 @@ public sealed class MomoWorker(IHost host) : IAsyncDisposable
     public MomoUpdates Updates => host.Services.GetRequiredService<MomoUpdates>();
     public MomoRefunds Refunds => host.Services.GetRequiredService<MomoRefunds>();
     public CommandRunner Commands => host.Services.GetRequiredService<CommandRunner>();
+
+    public T Get<T>()
+        where T : CaseFlow => host.Services.GetServices<CaseFlow>().OfType<T>().Single();
 
     public static async Task<MomoWorker> StartAsync(Database database, FakePaystack paystack, params double[] checks)
     {

@@ -4,7 +4,7 @@ using Shopper.Domain.Customers;
 
 namespace Shopper.Contracts;
 
-public sealed record SessionProof(Guid SessionId, string Proof);
+public sealed record SessionProof(Guid SessionId, string Proof) : RegisterUpload(Proof);
 
 public sealed record PushRequest(
     Guid RequestId,

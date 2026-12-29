@@ -7,6 +7,7 @@ using Shopper.Domain;
 using Shopper.Domain.Access;
 using Shopper.Domain.Receipts;
 using Shopper.Domain.Refunds;
+using Shopper.Domain.Sales;
 using Shopper.Sync;
 
 namespace Shopper.Desktop.Returns;
@@ -27,7 +28,9 @@ public sealed partial class ReturnDesk
         await store.ReadAsync(shifts.RequireOpen);
         var attempt = await store.ReadAsync(db => Attempt(db, found.Sold.Sale.Id))
             ?? throw new RuleException("SALE_CHANGED", "That return is finished already. Open the sale again.");
-        return await AskAsync(cashier, found, attempt.Event, allowOffline: false, ct, attempt.Restored);
+        // The original may have paid a wallet even if this box no longer has the record.
+        var uncertain = attempt.Restored || attempt.Event.Refund.Tender.Kind == TenderKinds.Momo;
+        return await AskAsync(cashier, found, attempt.Event, allowOffline: false, ct, uncertain);
     }
 
     private async Task<ReceiptDocument> AskAsync(

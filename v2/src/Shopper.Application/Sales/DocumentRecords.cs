@@ -8,7 +8,7 @@ namespace Shopper.Application.Sales;
 /// <summary>What recording a sale and recording a refund have in common.</summary>
 internal static class DocumentRecords
 {
-    /// <summary>What the revenue authority will be told, kept with its sale or refund. Nothing is submitted here.</summary>
+    /// <summary>What the revenue authority will be told, kept with its sale or refund. Submission waits for commit.</summary>
     /// <returns>The pending document, when the receipt is a VAT one.</returns>
     public static async Task<Guid?> FiscalAsync(
         CommandScope scope,
@@ -31,6 +31,7 @@ internal static class DocumentRecords
             """,
             ct
         );
+        scope.Stage(new FiscalQueued(scope.OrgId, storeId));
         return id;
     }
 

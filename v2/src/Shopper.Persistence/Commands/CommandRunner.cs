@@ -61,46 +61,47 @@ public sealed class CommandRunner(NpgsqlDataSource source, IJobOutbox jobs)
         Checkpoint at,
         Func<CommandScope, Task<Outcome<JsonObject>>> run,
         CancellationToken ct = default
-    ) =>
-        RunAsync(
-            name,
-            context,
-            async scope =>
-            {
-                var saved = await scope.Db.FirstAsync(
-                    $"SELECT output::text FROM workflow_step WHERE org_id = {scope.OrgId} AND instance_id = {at.InstanceId} AND name = {at.Step}",
-                    r => r.GetString(0),
-                    ct
-                );
-                if (saved is not null)
-                    return new Outcome<JsonObject>(JsonNode.Parse(saved)!.AsObject(), null);
-                var outcome = await run(scope);
-                await scope.Db.ExecuteAsync(
-                    $"""
-                    INSERT INTO workflow_run (org_id, instance_id, business_key, type, current_step, status)
-                    VALUES ({scope.OrgId}, {at.InstanceId}, {at.InstanceId}, {at.Type}, {at.Step}, {at.Status})
-                    ON CONFLICT (org_id, instance_id)
-                    DO UPDATE SET current_step = excluded.current_step, status = excluded.status, updated_at = now()
-                    """,
-                    ct
-                );
-                await scope.Db.ExecuteAsync(
-                    $"INSERT INTO workflow_step (org_id, instance_id, name, output) VALUES ({scope.OrgId}, {at.InstanceId}, {at.Step}, {outcome.Output})",
-                    ct
-                );
-                if (outcome.Audit is not { } audit)
-                    return outcome;
-                var payload = audit.Payload.DeepClone().AsObject();
-                payload["workflow"] = new JsonObject
-                {
-                    ["instanceId"] = at.InstanceId,
-                    ["businessKey"] = at.InstanceId,
-                    ["type"] = at.Type,
-                    ["step"] = at.Step,
-                    ["status"] = at.Status,
-                };
-                return outcome with { Audit = audit with { Payload = payload } };
-            },
+    ) => RunAsync(name, context, scope => StepAsync(scope, at, run, ct), ct);
+
+    /// <summary>Use when the command must read business state under the lock before choosing a step.</summary>
+    public static async Task<Outcome<JsonObject>> StepAsync(
+        CommandScope scope,
+        Checkpoint at,
+        Func<CommandScope, Task<Outcome<JsonObject>>> run,
+        CancellationToken ct
+    )
+    {
+        await scope.ClaimAsync(at.InstanceId, at.Type, ct);
+        var saved = await scope.Db.FirstAsync(
+            $"SELECT output::text FROM {scope.Steps} WHERE org_id = {scope.OrgId} AND instance_id = {at.InstanceId} AND name = {at.Step}",
+            r => r.GetString(0),
             ct
         );
+        if (saved is not null)
+            return new Outcome<JsonObject>(JsonNode.Parse(saved)!.AsObject(), null);
+        var outcome = await run(scope);
+        await scope.Db.ExecuteAsync(
+            $"""
+            UPDATE {scope.Runs} SET current_step = {at.Step}, status = {at.Status}, updated_at = now()
+            WHERE org_id = {scope.OrgId} AND instance_id = {at.InstanceId}
+            """,
+            ct
+        );
+        await scope.Db.ExecuteAsync(
+            $"INSERT INTO {scope.Steps} (org_id, instance_id, name, output) VALUES ({scope.OrgId}, {at.InstanceId}, {at.Step}, {outcome.Output})",
+            ct
+        );
+        if (outcome.Audit is not { } audit)
+            return outcome;
+        var payload = audit.Payload.DeepClone().AsObject();
+        payload["workflow"] = new JsonObject
+        {
+            ["instanceId"] = at.InstanceId,
+            ["businessKey"] = at.InstanceId,
+            ["type"] = at.Type,
+            ["step"] = at.Step,
+            ["status"] = at.Status,
+        };
+        return outcome with { Audit = audit with { Payload = payload } };
+    }
 }

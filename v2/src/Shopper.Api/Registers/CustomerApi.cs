@@ -31,7 +31,7 @@ internal static class CustomerApi
         CancellationToken ct
     )
     {
-        var register = await RegisterAuth.RequireAsync(http, source, ct);
+        var register = await RegisterAuth.RequireAsync(http, source, ct, upload);
         var (accepted, rejected) = await Uploads.DecideAsync(() =>
             customers.AcceptAsync(register, upload.Customer, upload.Proof, upload.RequestId, Build.Version, ct)
         );
@@ -46,7 +46,7 @@ internal static class CustomerApi
         CancellationToken ct
     )
     {
-        var register = await RegisterAuth.RequireAsync(http, source, ct);
+        var register = await RegisterAuth.RequireAsync(http, source, ct, upload);
         var (accepted, rejected) = await Uploads.DecideAsync(() =>
             payments.AcceptAsync(register, upload.Payment, upload.Proof, Build.Version, ct)
         );
@@ -64,7 +64,7 @@ internal static class CustomerApi
         CancellationToken ct
     )
     {
-        var register = await RegisterAuth.RequireAsync(http, source, ct);
+        var register = await RegisterAuth.RequireAsync(http, source, ct, request);
         var reply = await holds.CreateAsync(register, request, Build.Version, ct);
         var status = reply.Replayed ? StatusCodes.Status200OK : StatusCodes.Status201Created;
         return Results.Json(reply, ContractsJson.Default.HoldReply, statusCode: status);
@@ -79,7 +79,7 @@ internal static class CustomerApi
         CancellationToken ct
     )
     {
-        var register = await RegisterAuth.RequireAsync(http, source, ct);
+        var register = await RegisterAuth.RequireAsync(http, source, ct, request);
         return Results.Json(await holds.ReleaseAsync(register, id, request, Build.Version, ct), ContractsJson.Default.HoldReply);
     }
 
@@ -91,7 +91,7 @@ internal static class CustomerApi
         CancellationToken ct
     )
     {
-        var register = await RegisterAuth.RequireAsync(http, source, ct);
+        var register = await RegisterAuth.RequireAsync(http, source, ct, request);
         await using var db = await source.OpenConnectionAsync(ct);
         var claimed = (request.Session.OrgId, request.Session.SessionId);
         await CashierSessions.RequireAsync(db, register, claimed, request.Proof, Permissions.Sell, null, ct);

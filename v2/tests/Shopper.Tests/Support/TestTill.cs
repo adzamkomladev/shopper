@@ -45,12 +45,13 @@ public sealed class TestTill : IAsyncDisposable
     }
 
     /// <summary>Closes Shopper and starts it again.</summary>
-    public async Task RestartAsync()
+    /// <param name="now">What the computer's clock says from then on, when it is not the real time.</param>
+    public async Task RestartAsync(Func<DateTimeOffset>? now = null)
     {
         await Till.DisposeAsync();
         _home.Dispose();
         _home = RegisterHome.Take(_home.Folder)!;
-        Till = await Till.OpenAsync(_home, _home.Read()!);
+        Till = await Till.OpenAsync(_home, _home.Read()!, now);
     }
 
     private bool _left;

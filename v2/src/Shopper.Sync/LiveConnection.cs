@@ -42,7 +42,7 @@ public sealed class LiveConnection : IAsyncDisposable
         _hub.Closed += _ =>
         {
             if (!_stop.IsCancellationRequested)
-                _running = ConnectAsync();
+                _running = Task.Run(ConnectAsync);
             return Task.CompletedTask;
         };
         _hub.Reconnected += _ =>
@@ -52,7 +52,7 @@ public sealed class LiveConnection : IAsyncDisposable
         };
     }
 
-    public void Start() => _running = ConnectAsync();
+    public void Start() => _running = Task.Run(ConnectAsync);
 
     public async ValueTask DisposeAsync()
     {

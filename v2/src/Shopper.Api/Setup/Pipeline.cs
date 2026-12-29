@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
+using Npgsql;
 using Shopper.Api.Live;
 using Shopper.Api.Pages;
+using Shopper.Api.Registers;
 
 namespace Shopper.Api.Setup;
 
@@ -61,6 +63,24 @@ internal static class Pipeline
                 });
                 pages.Use(WebUser.LoadAsync);
             }
+        );
+        // A refused socket looks like a successful connection followed by an immediate close.
+        // Refuse the negotiation instead so an unenrolled till backs off before opening the socket.
+        app.UseWhen(
+            http => http.Request.Path.StartsWithSegments("/hubs/store/negotiate"),
+            live =>
+                live.Use(
+                    async (http, next) =>
+                    {
+                        var source = http.RequestServices.GetRequiredService<NpgsqlDataSource>();
+                        if (await RegisterAuth.ResolveAsync(http, source, http.RequestAborted) is null)
+                        {
+                            http.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                            return;
+                        }
+                        await next(http);
+                    }
+                )
         );
         app.MapInertiaLiveHub();
         app.MapHub<StoreHub>("/hubs/store");

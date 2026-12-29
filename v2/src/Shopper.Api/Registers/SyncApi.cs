@@ -1,5 +1,6 @@
 using Npgsql;
 using Shopper.Api.Setup;
+using Shopper.Application.Access;
 using Shopper.Application.Changes;
 using Shopper.Application.Registers;
 using Shopper.Application.Sales;
@@ -16,9 +17,23 @@ internal static class SyncApi
     {
         api.MapPost("/sync/handshake", HandshakeAsync);
         api.MapPost("/sync/push", PushAsync);
+        api.MapPost("/sync/sessions", AdoptAsync);
         api.MapGet("/sync/changes", ChangesAsync);
         api.MapGet("/sync/snapshot", SnapshotAsync);
         api.MapGet("/sync/approvers", ApproversAsync);
+    }
+
+    private static async Task<IResult> AdoptAsync(
+        SessionUpload upload,
+        HttpContext http,
+        OfflineSessions sessions,
+        NpgsqlDataSource source,
+        CancellationToken ct
+    )
+    {
+        var register = await RegisterAuth.RequireAsync(http, source, ct);
+        var adopted = await sessions.BringAsync(register, upload, Build.Version, ct);
+        return Results.Json(new SessionReply(adopted), ContractsJson.Default.SessionReply);
     }
 
     private static async Task<IResult> HandshakeAsync(
@@ -33,13 +48,25 @@ internal static class SyncApi
         RequireProtocol(request.Protocol);
         var allocation = await receipts.IssueAsync(register, request.ReceiptLastUsed, request.AppVersion, ct);
         await using var db = await source.OpenConnectionAsync(ct);
-        // A backup can lose stock documents even when it contains every sale.
+        // A restore can lose any queue independently. A customer created through a sale also counts
+        // because the later customer upload acknowledges that same creation without another audit.
         var held = await db.FirstAsync(
             $"""
             SELECT (SELECT count(*) FROM sale WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId}),
-              (SELECT count(*) FROM stock_document WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId})
+              (SELECT count(*) FROM stock_document WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId}),
+              (SELECT count(*) FROM refund WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId}),
+              count(*) FILTER (WHERE command = 'customer.payment'),
+              count(*) FILTER (WHERE command IN ('customer.till.update', 'customer.till.create', 'customer.sale.create'))
+            FROM audit_log WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId}
             """,
-            r => (Sales: r.GetInt64(0), Stock: r.GetInt64(1)),
+            r =>
+                (
+                    Sales: r.GetInt64(0),
+                    Stock: r.GetInt64(1),
+                    Refunds: r.GetInt64(2),
+                    Payments: r.GetInt64(3),
+                    Customers: r.GetInt64(4)
+                ),
             ct
         );
         return Results.Json(
@@ -50,7 +77,10 @@ internal static class SyncApi
                 DateTimeOffset.UtcNow,
                 allocation,
                 held.Sales,
-                held.Stock
+                held.Stock,
+                held.Refunds,
+                held.Payments,
+                held.Customers
             ),
             ContractsJson.Default.HandshakeResponse
         );

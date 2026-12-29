@@ -12,28 +12,28 @@ public sealed partial class ShopClient
     public async Task<StockReply> SendStockAsync(StockUpload upload, CancellationToken ct = default)
     {
         var (sends, answers) = (ContractsJson.Default.StockUpload, ContractsJson.Default.StockReply);
-        var reply = await PostAsync("/api/sync/stock", upload, sends, answers, ct);
+        var reply = await UploadAsync("/api/sync/stock", upload, sends, answers, ct);
         return Decided(reply, upload.RequestId, reply.RequestId, reply.Accepted, reply.Rejected);
     }
 
     public async Task<CustomerReply> SendCustomerAsync(CustomerUpload upload, CancellationToken ct = default)
     {
         var (sends, answers) = (ContractsJson.Default.CustomerUpload, ContractsJson.Default.CustomerReply);
-        var reply = await PostAsync("/api/sync/customers", upload, sends, answers, ct);
+        var reply = await UploadAsync("/api/sync/customers", upload, sends, answers, ct);
         return Decided(reply, upload.RequestId, reply.RequestId, reply.Accepted, reply.Rejected);
     }
 
     public async Task<AccountPaymentReply> SendAccountPaymentAsync(AccountPaymentUpload upload, CancellationToken ct = default)
     {
         var (sends, answers) = (ContractsJson.Default.AccountPaymentUpload, ContractsJson.Default.AccountPaymentReply);
-        var reply = await PostAsync("/api/sync/accounts/payments", upload, sends, answers, ct);
+        var reply = await UploadAsync("/api/sync/accounts/payments", upload, sends, answers, ct);
         return Decided(reply, upload.RequestId, reply.RequestId, reply.Accepted, reply.Rejected);
     }
 
     public async Task<RefundReply> SendRefundAsync(RefundUpload upload, CancellationToken ct = default)
     {
         var (sends, answers) = (ContractsJson.Default.RefundUpload, ContractsJson.Default.RefundReply);
-        var reply = await PostAsync("/api/sync/refunds", upload, sends, answers, ct);
+        var reply = await UploadAsync("/api/sync/refunds", upload, sends, answers, ct);
         return Decided(reply, upload.RequestId, reply.RequestId, reply.Accepted, reply.Rejected);
     }
 
@@ -44,7 +44,7 @@ public sealed partial class ShopClient
             : throw new ServerUnreachable("The shop's server gave no clear answer.");
 
     public Task<AccountView> AccountAsync(Guid customerId, AccountRequest request, CancellationToken ct = default) =>
-        PostAsync(
+        UploadAsync(
             $"/api/sync/customers/{customerId}/account",
             request,
             ContractsJson.Default.AccountRequest,
@@ -53,10 +53,10 @@ public sealed partial class ShopClient
         );
 
     public Task<HoldReply> HoldAsync(HoldRequest request, CancellationToken ct = default) =>
-        PostAsync("/api/sync/customers/holds", request, ContractsJson.Default.HoldRequest, ContractsJson.Default.HoldReply, ct);
+        UploadAsync("/api/sync/customers/holds", request, ContractsJson.Default.HoldRequest, ContractsJson.Default.HoldReply, ct);
 
     public Task<HoldReply> ReleaseAsync(Guid holdId, ReleaseRequest request, CancellationToken ct = default) =>
-        PostAsync(
+        UploadAsync(
             $"/api/sync/customers/holds/{holdId}/release",
             request,
             ContractsJson.Default.ReleaseRequest,
@@ -96,17 +96,46 @@ public sealed partial class ShopClient
         );
 
     /// <summary>For a request made by the person signed in, not by the till itself.</summary>
-    private Task<TOut> SignedAsync<TOut>(
+    private async Task<TOut> SignedAsync<TOut>(
         HttpMethod method,
         string path,
         string proof,
         HttpContent? body,
         JsonTypeInfo<TOut> shape,
         CancellationToken ct
-    ) =>
-        SendAsync(
+    )
+    {
+        if (await SessionAsync(proof) is { } session)
+            await PostAsync(
+                "/api/sync/sessions",
+                session,
+                ContractsJson.Default.SessionUpload,
+                ContractsJson.Default.SessionReply,
+                ct
+            );
+        return await SendAsync(
             new HttpRequestMessage(method, path) { Content = body, Headers = { { Protocol.SessionHeader, proof } } },
             shape,
             ct
         );
+    }
+
+    /// <summary>What the till can tell the box of the session behind a proof, or null when the proof is all there is.</summary>
+    public Func<string, Task<SessionUpload?>>? SessionOf { private get; init; }
+
+    private Task<SessionUpload?> SessionAsync(string proof) => SessionOf?.Invoke(proof) ?? Task.FromResult<SessionUpload?>(null);
+
+    private async Task<TOut> UploadAsync<TIn, TOut>(
+        string path,
+        TIn body,
+        JsonTypeInfo<TIn> bodyShape,
+        JsonTypeInfo<TOut> shape,
+        CancellationToken ct
+    )
+        where TIn : RegisterUpload
+    {
+        if (await SessionAsync(body.Proof) is { } session)
+            body = body with { Offline = session.Offline, Grant = session.Grant };
+        return await PostAsync(path, body, bodyShape, shape, ct);
+    }
 }

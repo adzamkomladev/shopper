@@ -123,13 +123,27 @@ public sealed class CashierLogin(CommandRunner commands, NpgsqlDataSource source
             who.UserId,
             who.Name
         );
+        var claims = new SessionClaims(
+            session.Id,
+            scope.OrgId,
+            register.DeviceId,
+            register.BranchId,
+            who.UserId,
+            who.RoleId,
+            who.RoleName,
+            CanonicalJson.Sha256(session.Token),
+            session.IssuedAt,
+            session.ExpiresAt,
+            permissions
+        );
+        session = session with { Grant = await SessionGrants.SignAsync(scope, claims, ct) };
         var codes = new JsonArray([.. permissions.Select(p => JsonValue.Create(p))]);
         await scope.Db.ExecuteAsync(
             $"""
             INSERT INTO cashier_session (id, org_id, device_id, branch_id, user_id, role_id, token_hash, issued_at, expires_at,
               permissions, role_name)
             VALUES ({session.Id}, {scope.OrgId}, {register.DeviceId}, {register.BranchId}, {who.UserId}, {who.RoleId},
-              {CanonicalJson.Sha256(session.Token)}, {session.IssuedAt}, {session.ExpiresAt}, {(JsonNode)codes}, {who.RoleName})
+              {claims.TokenHash}, {session.IssuedAt}, {session.ExpiresAt}, {(JsonNode)codes}, {who.RoleName})
             """,
             ct
         );

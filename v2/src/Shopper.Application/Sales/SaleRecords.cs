@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Shopper.Application.Customers;
 using Shopper.Application.Ledger;
 using Shopper.Application.Stock;
+using Shopper.Application.Verification;
 using Shopper.Domain;
 using Shopper.Domain.Ledger;
 using Shopper.Domain.Receipts;
@@ -90,6 +91,7 @@ internal static class SaleRecords
         var costs = await DocumentRecords.UnitCostsAsync(scope, sale.BranchId, sale.Lines.Select(l => l.ProductId), ct);
         var entry = new JournalEntry("sale", sale.Id, at, sale.BranchId, $"Sale {sale.ReceiptNumber ?? sale.LocalId.ToString()}");
         await Journal.PostAsync(scope, entry, SalePostings.Of(sale, costs, earned), ct);
+        await TradingFlow.SaleAsync(scope, ct);
         await DocumentRecords.TouchDayAsync(scope, sale.StoreId, at, ct);
         // The shop's first sale ends its onboarding.
         await db.ExecuteAsync(

@@ -27,6 +27,7 @@ public sealed record StockDocument(
 {
     public const string Count = "count";
     public const string Receipt = "receipt";
+    public const int MaxLines = 500;
 
     public static StockDocument Decode(JsonElement raw)
     {
@@ -49,7 +50,7 @@ public sealed record StockDocument(
             || Id.Version != 7
             || ActorId.Version != 7
             || SessionId.Version != 7
-            || Lines.Count is 0 or > 500
+            || Lines.Count is 0 or > MaxLines
             || Lines.Any(l => l is null || l.ProductId.Version != 7)
             || Lines.DistinctBy(l => l.ProductId).Count() != Lines.Count
         )

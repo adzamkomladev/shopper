@@ -12,6 +12,13 @@ public sealed partial class TillApp
         Prices,
         Sales,
         Settings,
+        Stock,
+    }
+
+    private enum Leaving
+    {
+        SignOut,
+        Close,
     }
 
     private void Working()
@@ -19,6 +26,8 @@ public sealed partial class TillApp
         // v1's numbers. Its Ctrl+1 is the dashboard, which v2 does not have yet.
         Shortcut(Keys.D2, KeyModifiers.Ctrl, GoCommand(Screen.Checkout));
         Shortcut(Keys.D3, KeyModifiers.Ctrl, GoCommand(Screen.Prices));
+        if (MaySeeStock)
+            Shortcut(Keys.D4, KeyModifiers.Ctrl, GoCommand(Screen.Stock));
         Shortcut(Keys.P, KeyModifiers.Alt, GoCommand(Screen.Sales));
         if (MaySetUp)
             Shortcut(Keys.T, KeyModifiers.Alt, GoCommand(Screen.Settings));
@@ -33,14 +42,22 @@ public sealed partial class TillApp
                 {
                     To("Checkout", Screen.Checkout, "Ctrl+2");
                     To("Prices", Screen.Prices, "Ctrl+3");
+                    if (MaySeeStock)
+                        To("Stock", Screen.Stock, "Ctrl+4");
                     To("Sales", Screen.Sales, "Alt+P");
                     if (MaySetUp)
                         To("Settings", Screen.Settings, "Alt+T");
                 }
                 Spacer();
                 Connection(_till!.Status);
-                Text(_till.Register.RegisterName).Small().Muted();
-                Text(_cashier!.Name).Small().Bold();
+                if (!Below(1200))
+                    Text(_till.Register.RegisterName).Small().Muted().Ellipsis().MaxWidth(160);
+                Text(_cashier!.Name)
+                    .Small()
+                    .Bold()
+                    .Ellipsis()
+                    .MaxWidth(ByWidth(1200, 115, 180))
+                    .Tooltip(_till.Register.RegisterName);
                 Button("Sign out", SignOutCommand, ButtonKind.Ghost).MinHeight(44).Tooltip("Ctrl+Shift+L");
             }
             Divider();
@@ -49,13 +66,29 @@ public sealed partial class TillApp
                     _at switch
                     {
                         Screen.Prices => _prices!,
+                        Screen.Stock => _stock!,
                         Screen.Sales => _sales!,
                         Screen.Settings => _settings!,
                         _ => (View)_counter!,
                     }
                 );
+            if (_leaving is { } way)
+                using (Dialog().Width(480).Pad(24).Gap(16).OnDismiss(StayCommand))
+                {
+                    DialogTitle("Discard unsaved stock?");
+                    Text("The count or delivery on the Stock screen has not been saved.").Wrap();
+                    using (Row().Gap(12))
+                    {
+                        Spacer();
+                        Button("Cancel", StayCommand).MinHeight(48);
+                        var action = way == Leaving.Close ? "Discard and close" : "Discard and sign out";
+                        Button(action, DiscardCommand, ButtonKind.Destructive).MinHeight(48);
+                    }
+                }
         }
     }
+
+    private bool MaySeeStock => _cashier!.May(Permissions.ReadStock) || _cashier.May(Permissions.WriteStock);
 
     private bool MaySetUp => _cashier!.May(Permissions.ShopSettings);
 
@@ -98,6 +131,8 @@ public sealed partial class TillApp
         _at = screen;
         if (screen == Screen.Checkout)
             _counter!.Refresh(arrived: true);
+        else if (screen == Screen.Stock)
+            _stock!.Open();
         else if (screen == Screen.Prices)
         {
             _prices!.Refresh();
@@ -113,6 +148,48 @@ public sealed partial class TillApp
             _settings!.Refresh();
             Focus("settings");
         }
+    }
+
+    /// <summary>A person closing the window is asked first. A computer shutting down is not held up.</summary>
+    public override bool OnCloseRequested(UiContext ui, CloseReason reason)
+    {
+        if (_discarded || _stock?.Unsaved != true || reason is CloseReason.Shutdown or CloseReason.LogOff)
+            return base.OnCloseRequested(ui, reason);
+        _leaving = Leaving.Close;
+        Invalidate();
+        return false;
+    }
+
+    [Command]
+    private void SignOut()
+    {
+        if (_stock?.Unsaved == true)
+            _leaving = Leaving.SignOut;
+        else
+            Leave();
+    }
+
+    [Command]
+    private void Stay() => _leaving = null;
+
+    [Command]
+    private void Discard()
+    {
+        if (_leaving == Leaving.SignOut)
+            Leave();
+        else
+        {
+            _discarded = true;
+            Context.Quit();
+        }
+    }
+
+    private async void Leave()
+    {
+        if (_cashier is not { } leaving)
+            return;
+        AskWho();
+        await _till!.SignIn.SignOutAsync(leaving);
     }
 
     [Command]

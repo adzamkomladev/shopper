@@ -24,7 +24,7 @@ public abstract class RefundShop : IAsyncLifetime
             await Shop.AcceptAsync(sale, Accounts.Register, Accounts.Proof);
     }
 
-    public ValueTask DisposeAsync() => Database.DisposeAsync();
+    public virtual ValueTask DisposeAsync() => Database.DisposeAsync();
 
     protected Task<AcceptedRefund> AcceptAsync(RefundEvent refund) =>
         new RefundAcceptance(Shop.Commands).AcceptAsync(Accounts.Register, refund, Accounts.Proof, default);

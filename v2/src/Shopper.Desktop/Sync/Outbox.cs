@@ -51,7 +51,7 @@ internal sealed class Outbox(RegisterFile register, LocalStore store, LocalComma
                 Guid.CreateVersion7(),
                 Protocol.Version,
                 [.. fits.Select(r => JsonDocument.Parse(r.Event).RootElement)],
-                [.. fits.Select(r => r.Proof).DistinctBy(p => p.SessionId)],
+                [.. fits.Select(r => r.Proof).DistinctBy(p => p.SessionId).Select(p => HostSessions.Complete(db, p))],
                 ReceiptNumbers.LastUsed(db, register)
             );
         });
@@ -91,26 +91,43 @@ internal sealed class Outbox(RegisterFile register, LocalStore store, LocalComma
             return (0, new LocalAudit(payload));
         });
 
-    /// <summary>
-    /// A restored server can lose stock documents even when it kept every sale. Compare each total separately.
-    /// Either loss means the customers, payments and refunds may be missing too. The server keeps one of each.
-    /// </summary>
-    public async Task ReplayAsync(long held, long? heldStock)
+    /// <summary>Compare each queue separately. An older box may only report sales.</summary>
+    public async Task ReplayAsync(HandshakeResponse box)
     {
         var acknowledged = await store.ReadAsync(db =>
-            db.First(
+        {
+            long Count(LocalName table) =>
+                db.First(
+                    $"""
+                    SELECT count(*) FROM {table} WHERE org_id = {register.OrgId}
+                      AND device_id = {register.DeviceId} AND accepted_at IS NOT NULL
+                    """,
+                    r => r.GetInt64(0)
+                );
+            var sales = db.First(
                 $"""
-                SELECT (SELECT count(*) FROM local_sale WHERE org_id = {register.OrgId}
-                  AND device_id = {register.DeviceId} AND store_sequence IS NOT NULL),
-                  (SELECT count(*) FROM stock_document WHERE org_id = {register.OrgId}
-                  AND device_id = {register.DeviceId} AND accepted_at IS NOT NULL)
+                SELECT count(*) FROM local_sale WHERE org_id = {register.OrgId}
+                  AND device_id = {register.DeviceId} AND store_sequence IS NOT NULL
                 """,
-                r => (Sales: r.GetInt64(0), Stock: r.GetInt64(1))
-            )
-        );
-        var lostSales = acknowledged.Sales > held;
-        var lostStock = heldStock is { } count ? acknowledged.Stock > count : lostSales;
-        if (!lostSales && !lostStock)
+                r => r.GetInt64(0)
+            );
+            return (
+                Sales: sales,
+                Stock: Count(new("stock_document")),
+                Refunds: Count(new("refund")),
+                Payments: Count(new("account_payment")),
+                Customers: Count(new("customer_upload"))
+            );
+        });
+        var lostSales = acknowledged.Sales > box.Held;
+        var lostStock = box.HeldStock is { } count ? acknowledged.Stock > count : lostSales;
+        if (
+            !lostSales
+            && !lostStock
+            && !(acknowledged.Refunds > box.HeldRefunds)
+            && !(acknowledged.Payments > box.HeldPayments)
+            && !(acknowledged.Customers > box.HeldCustomers)
+        )
             return;
         await commands.RunAsync("till.sync.replay", new LocalActor(), db =>
         {
@@ -138,7 +155,14 @@ internal sealed class Outbox(RegisterFile register, LocalStore store, LocalComma
                   AND json_extract(payload, '$.refund.tender.kind') = {TenderKinds.Momo}
                 """
             );
-            var audit = new JsonObject { ["held"] = held, ["heldStock"] = heldStock };
+            var audit = new JsonObject
+            {
+                ["held"] = box.Held,
+                ["heldStock"] = box.HeldStock,
+                ["heldRefunds"] = box.HeldRefunds,
+                ["heldPayments"] = box.HeldPayments,
+                ["heldCustomers"] = box.HeldCustomers,
+            };
             if (!lostSales)
                 return (0, new LocalAudit(audit));
             var sales = db.Query(

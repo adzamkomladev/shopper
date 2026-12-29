@@ -14,6 +14,48 @@ public sealed class TillReturnServerTests
     private const string Milo = "6034000120024";
 
     [Fact]
+    public async Task Competing_registers_can_return_the_last_unit_only_once_even_after_restart()
+    {
+        await using var database = await Database.EmptyAsync();
+        var (shop, _) = await DemoRegister.CreateAsync(database);
+        await using var box = await Box.StartAsync(database);
+        await using var first = await TestTill.EnrolAsync(box, database, shop, "Till 2");
+        await using var second = await TestTill.EnrolAsync(box, database, shop, "Till 3");
+        var efua = await first.ReadyAsync();
+        var yaw = await second.ReadyAsync("Yaw Boateng", "1357");
+        var receipt = (await first.SellAsync(efua, Milo, 700_000)).Receipt!;
+        await first.Till.SyncOnceAsync();
+        var here = await first.Till.Returns.OpenAsync(receipt.SaleId);
+        var there = await second.Till.Returns.FindAsync(receipt.Header.ReceiptNumber!);
+
+        // Hold both HTTP requests at the shop lock until they really overlap.
+        await using var gate = await database.Source.OpenConnectionAsync();
+        await using var command = gate.CreateCommand();
+        command.CommandText = "SELECT pg_advisory_lock(hashtextextended((SELECT id::text FROM org), 0))";
+        await command.ExecuteNonQueryAsync();
+        var firstAnswer = Record.ExceptionAsync(() => first.Till.Returns.RefundAsync(efua, here, Whole(here)));
+        var secondAnswer = Record.ExceptionAsync(() => second.Till.Returns.RefundAsync(yaw, there, Whole(there)));
+        await Until.TrueAsync(async () =>
+            await database.OneAsync(
+                "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event = 'advisory'"
+            ) == "2"
+        );
+        command.CommandText = "SELECT pg_advisory_unlock_all()";
+        await command.ExecuteNonQueryAsync();
+        var answers = await Task.WhenAll(firstAnswer.AsTask(), secondAnswer.AsTask());
+        Assert.Single(answers, error => error is null);
+        Assert.Equal("REFUND_EXCEEDS_SALE", Assert.Single(answers.OfType<RuleException>()).Code);
+        await box.KillAsync();
+        await box.StartAsync();
+        await first.Till.SyncOnceAsync();
+        await second.Till.SyncOnceAsync();
+        Assert.Equal("1", await database.OneAsync("SELECT count(*) FROM refund"));
+        Assert.Equal("1", await database.OneAsync("SELECT count(*) FROM stock_movement WHERE reason = 'return'"));
+        Assert.Equal("1", await database.OneAsync("SELECT count(*) FROM journal_entry WHERE source = 'refund'"));
+        Assert.Equal("0", await database.OneAsync("SELECT sum(amount) FROM journal_line"));
+    }
+
+    [Fact]
     public async Task Two_tills_that_both_show_the_sale_as_whole_pay_it_back_once()
     {
         await using var database = await Database.EmptyAsync();

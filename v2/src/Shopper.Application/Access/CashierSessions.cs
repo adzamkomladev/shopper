@@ -32,7 +32,11 @@ public static class CashierSessions
     ) =>
         db.FirstAsync(
             $"""
-            SELECT s.user_id, s.issued_at, s.expires_at, ARRAY(SELECT jsonb_array_elements_text(s.permissions)), s.role_name
+            SELECT s.user_id, s.issued_at,
+              least(s.expires_at, m.deactivated_at,
+                (SELECT max(mb.created_at) FROM member_branch mb WHERE mb.org_id=m.org_id AND mb.member_id=m.id
+                  HAVING NOT bool_or(mb.branch_id=s.branch_id))),
+              ARRAY(SELECT jsonb_array_elements_text(s.permissions)), s.role_name
             FROM cashier_session s
             JOIN device_credential c ON c.org_id = s.org_id AND c.device_id = s.device_id AND c.revoked_at IS NULL
             JOIN device d ON d.org_id = s.org_id AND d.id = s.device_id
@@ -40,6 +44,8 @@ public static class CashierSessions
             JOIN member m ON m.org_id = s.org_id AND m.user_id = s.user_id
             WHERE s.org_id = {register.OrgId} AND s.id = {sessionId} AND s.device_id = {register.DeviceId}
               AND s.branch_id = {register.BranchId} AND s.token_hash = {CanonicalJson.Sha256(proof)}
+              AND (s.parent_session_id IS NULL OR EXISTS (SELECT 1 FROM cashier_session parent
+                  WHERE parent.org_id=s.org_id AND parent.id=s.parent_session_id AND parent.revoked_at IS NULL))
               AND s.revoked_at IS NULL AND d.branch_id = {register.BranchId} AND b.store_id = {register.StoreId}
             """,
             r => new CashierSession(r.GetGuid(0), r.Time(1), r.Time(2), r.GetFieldValue<string[]>(3), r.GetString(4)),

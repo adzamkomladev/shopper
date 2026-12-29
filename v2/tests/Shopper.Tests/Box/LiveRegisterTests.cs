@@ -10,6 +10,21 @@ namespace Shopper.Tests.BoxProcess;
 public sealed class LiveRegisterTests
 {
     [Fact]
+    public async Task A_revoked_till_is_refused_before_it_can_negotiate_a_live_socket()
+    {
+        await using var database = await Database.EmptyAsync();
+        var (_, register) = await DemoRegister.CreateAsync(database);
+        await using var box = await Box.StartAsync(database);
+        const string negotiate = "/hubs/store/negotiate?negotiateVersion=1";
+        using var connected = await box.SendAsync(HttpMethod.Post, negotiate, null, register);
+        connected.EnsureSuccessStatusCode();
+        await database.RunAsync("UPDATE device_credential SET revoked_at=now()");
+        using var refused = await box.SendAsync(HttpMethod.Post, negotiate, null, register);
+        Assert.Equal(System.Net.HttpStatusCode.Unauthorized, refused.StatusCode);
+        Assert.DoesNotContain("connectionToken", await refused.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task Reconnecting_replaces_the_old_listener_and_another_shop_cannot_subscribe()
     {
         await using var database = await Database.EmptyAsync();

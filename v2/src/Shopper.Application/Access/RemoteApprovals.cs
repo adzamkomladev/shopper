@@ -16,8 +16,8 @@ internal sealed record ApprovalUse(
 );
 
 /// <summary>
-/// A manager's approval given from elsewhere, which v1 tills could ask for. v2 does not ask for new ones, but takes the
-/// documents that were made under one.
+/// A manager can authorize a discount or a refund from another workstation. V1 and v2 share the same
+/// approval record.
 /// </summary>
 internal static class RemoteApprovals
 {
@@ -29,7 +29,8 @@ internal static class RemoteApprovals
     {
         var found = await scope.Db.FirstAsync(
             $"""
-            SELECT status, decided_by, consumed_by, kind, device_id, (subject->>'saleId')::uuid, (subject->>'amount')::bigint
+            SELECT status, decided_by, consumed_by, kind, device_id, (subject->>'saleId')::uuid, (subject->>'amount')::bigint,
+              requested_by, branch_id
             FROM approval_request WHERE org_id = {scope.OrgId} AND id = {use.Id} FOR UPDATE
             """,
             r => new
@@ -40,6 +41,8 @@ internal static class RemoteApprovals
                 For = (r.GetString(3), r.GetGuid(4)),
                 SaleId = r.Maybe<Guid>(5),
                 Amount = r.GetInt64(6),
+                RequestedBy = r.GetGuid(7),
+                Branch = r.GetGuid(8),
             },
             ct
         );
@@ -50,6 +53,8 @@ internal static class RemoteApprovals
             { Status: not "approved" } => $"was {found.Status}",
             { UsedBy: { } other } when other != use.DocumentId => "was already used",
             _ when found.For != (use.Kind, use.DeviceId) => "was for something else",
+            _ when found.RequestedBy != scope.Context.ActorId || found.Branch != scope.Context.BranchId =>
+                "was for a different cashier or branch",
             _ when found.Amount != use.Amount || (use.SaleId is not null && found.SaleId != use.SaleId) =>
                 "does not match this sale and amount",
             _ => null,

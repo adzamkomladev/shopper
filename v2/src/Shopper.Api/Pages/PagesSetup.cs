@@ -67,6 +67,7 @@ internal static class PagesSetup
         pages.MapRefunds();
         pages.MapCustomers();
         pages.MapTills();
+        pages.MapSchedules();
         pages
             .MapPost("/reconciliation/settlements/refresh", Reconciliation.RefreshAsync)
             .Needs(Permissions.Reconcile)
@@ -106,6 +107,9 @@ internal static class PagesSetup
 [JsonSerializable(typeof(RefundsPage))]
 [JsonSerializable(typeof(RefundQuote))]
 [JsonSerializable(typeof(RefundForm))]
+[JsonSerializable(typeof(StatementSettings))]
+[JsonSerializable(typeof(StoreDayForm))]
+[JsonSerializable(typeof(ScheduleResult))]
 [JsonSerializable(typeof(SettlementForm))]
 [JsonSerializable(typeof(SettlementStarted))]
 [JsonSerializable(typeof(List<SaleRow>))]

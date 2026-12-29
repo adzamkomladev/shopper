@@ -14,7 +14,7 @@ public static class Migrator
     private const string Baseline = "0000_baseline";
 
     /// <summary>v1's migration journal length at the schema the baseline was taken from (0061 is the 62nd).</summary>
-    private const long LastV1Migrations = 62;
+    public const long LastV1Migrations = 62;
 
     public static async Task ApplyAsync(NpgsqlDataSource source, CancellationToken ct = default)
     {

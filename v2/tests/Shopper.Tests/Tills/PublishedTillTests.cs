@@ -7,7 +7,7 @@ namespace Shopper.Tests.Tills;
 /// T01 and T05 on the file a shop installs: SHOPPER_TILL names the published till. It gets an empty environment, so it
 /// cannot lean on a .NET install or anything else this machine happens to have.
 /// </summary>
-public sealed class PublishedTillTests
+public sealed partial class PublishedTillTests
 {
     private static readonly string? Published = Environment.GetEnvironmentVariable("SHOPPER_TILL");
 
@@ -170,7 +170,7 @@ public sealed class PublishedTillTests
         Assert.True(till.ExitCode == 0, Said(till));
     }
 
-    private static Process Start(string folder, string script, string? home = null)
+    private static Process Start(string folder, string script, string? home = null, string? older = null)
     {
         var file = Path.Combine(folder, "script.txt");
         File.WriteAllText(file, script);
@@ -181,6 +181,8 @@ public sealed class PublishedTillTests
         };
         start.Environment.Clear();
         start.Environment["HOME"] = folder;
+        if (older is not null)
+            start.Environment["SHOPPER_V1_HOME"] = older;
         start.Environment["SHOPPER_TILL_HOME"] = home ?? Path.Combine(folder, "till");
         return Process.Start(start)!;
     }

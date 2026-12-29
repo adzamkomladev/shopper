@@ -92,24 +92,55 @@ internal sealed class Outbox(RegisterFile register, LocalStore store, LocalComma
         });
 
     /// <summary>
-    /// A server restored from an older backup holds fewer of this till's sales than it acknowledged. It cannot say which,
-    /// so all of them go up again unchanged and it keeps one of each. So do the refunds, customers and payments it took.
+    /// A restored server can lose stock documents even when it kept every sale. Compare each total separately.
+    /// Either loss means the customers, payments and refunds may be missing too. The server keeps one of each.
     /// </summary>
-    public async Task ReplayAsync(long held)
+    public async Task ReplayAsync(long held, long? heldStock)
     {
         var acknowledged = await store.ReadAsync(db =>
             db.First(
                 $"""
-                SELECT count(*) FROM local_sale
-                WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId} AND store_sequence IS NOT NULL
+                SELECT (SELECT count(*) FROM local_sale WHERE org_id = {register.OrgId}
+                  AND device_id = {register.DeviceId} AND store_sequence IS NOT NULL),
+                  (SELECT count(*) FROM stock_document WHERE org_id = {register.OrgId}
+                  AND device_id = {register.DeviceId} AND accepted_at IS NOT NULL)
                 """,
-                r => r.GetInt64(0)
+                r => (Sales: r.GetInt64(0), Stock: r.GetInt64(1))
             )
         );
-        if (acknowledged <= held)
+        var lostSales = acknowledged.Sales > held;
+        var lostStock = heldStock is { } count ? acknowledged.Stock > count : lostSales;
+        if (!lostSales && !lostStock)
             return;
         await commands.RunAsync("till.sync.replay", new LocalActor(), db =>
         {
+            void Resend(LocalName table) =>
+                db.Execute(
+                    $"""
+                    UPDATE {table} SET accepted_at = NULL, attempts = 0, next_attempt_at = NULL, result = coalesce(result, {"{}"})
+                    WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId} AND accepted_at IS NOT NULL
+                    """
+                );
+            if (lostStock)
+                Resend(new("stock_document"));
+            db.Execute(
+                $"UPDATE refund_attempt SET restored = 1 WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId}"
+            );
+            Resend(new("customer_upload"));
+            Resend(new("account_payment"));
+            Resend(new("refund"));
+            // A crash after sending can leave even the attempt count at zero. Never risk a second wallet payout.
+            db.Execute(
+                $"""
+                UPDATE refund SET result = {"{}"}, next_attempt_at = NULL
+                WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId}
+                  AND accepted_at IS NULL AND result IS NULL AND blocked_code IS NULL
+                  AND json_extract(payload, '$.refund.tender.kind') = {TenderKinds.Momo}
+                """
+            );
+            var audit = new JsonObject { ["held"] = held, ["heldStock"] = heldStock };
+            if (!lostSales)
+                return (0, new LocalAudit(audit));
             var sales = db.Query(
                 $"""
                 SELECT local_id, payload FROM local_sale WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId}
@@ -129,18 +160,8 @@ internal sealed class Outbox(RegisterFile register, LocalStore store, LocalComma
                     """
                 );
             }
-            db.Execute(
-                $"UPDATE refund_attempt SET restored = 1 WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId}"
-            );
-            // shortcut: found by the count of sales alone; have the box count these too when a shop restores between two sales.
-            foreach (var table in (LocalName[])[new("customer_upload"), new("account_payment"), new("refund")])
-                db.Execute(
-                    $"""
-                    UPDATE {table} SET accepted_at = NULL, attempts = 0, next_attempt_at = NULL, result = coalesce(result, {"{}"})
-                    WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId} AND accepted_at IS NOT NULL
-                    """
-                );
-            return (0, new LocalAudit(new JsonObject { ["held"] = held, ["replayed"] = sales.Count }));
+            audit["replayed"] = sales.Count;
+            return (0, new LocalAudit(audit));
         });
     }
 }

@@ -64,7 +64,8 @@ public sealed record HandshakeResponse(
     int Protocol,
     DateTimeOffset ServerTime,
     ReceiptAllocation Receipts,
-    long Held
+    long Held,
+    long? HeldStock = null
 );
 
 public static class Protocol

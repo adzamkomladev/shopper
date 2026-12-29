@@ -49,9 +49,10 @@ public sealed class RestoredBoxTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Replaying_a_wallet_refund_after_restore_does_not_send_the_money_again(bool lostAnswer)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task Replaying_a_wallet_refund_after_restore_does_not_send_the_money_again(bool lostAnswer, bool lostStockOnly)
     {
         using var provider = new FakePaystack();
         provider.Say("/charge", "success");
@@ -61,6 +62,7 @@ public sealed class RestoredBoxTests
         await using var box = await Box.StartAsync(database, provider.Address);
         await using var till = await TestTill.EnrolAsync(box, database, shop);
         var efua = await till.ReadyAsync();
+        var manager = lostStockOnly ? await till.SignInAsync("Yaw Boateng", "1357") : null;
         var basket = await till.Counter.ScanAsync(efua, Milo);
         await till.Counter.AskMomoAsync(efua, basket, 689_000, "0241234567", "mtn");
         await Until.TrueAsync(async () => await database.OneAsync("SELECT status FROM payment") == "confirmed");
@@ -74,11 +76,17 @@ public sealed class RestoredBoxTests
 
         var found = await till.Till.Returns.OpenAsync(receipt.SaleId);
         var all = new ReturnedLine(found.Sold.Sale.Lines.Single().Id, 1_000);
+        if (manager is not null)
+        {
+            await till.Till.Stock.CountAsync(manager, [(found.Sold.Sale.Lines.Single().ProductId, 2_000)]);
+            await till.Till.SyncOnceAsync();
+        }
         await till.Till.Returns.RefundAsync(efua, found, new(Guid.CreateVersion7(), [all], TenderKinds.Momo, "Dented"));
         await Until.TrueAsync(() => Task.FromResult(provider.Asked.Any(a => a.Path == "/refund")));
         if (lostAnswer)
             await LoseAnswerAsync(till);
-        await till.SellAsync(efua, Milo, 700_000);
+        if (manager is null)
+            await till.SellAsync(efua, Milo, 700_000);
         await till.Till.SyncOnceAsync();
 
         await box.KillAsync();
@@ -86,9 +94,15 @@ public sealed class RestoredBoxTests
         await box.StartAsync();
         await till.RestartAsync();
         await till.Till.SyncOnceAsync();
-        Assert.Equal((0, 0), (till.Till.Status.Pending, till.Till.Status.Blocked));
+        Assert.Equal((lostStockOnly ? 1 : 0, 0), (till.Till.Status.Pending, till.Till.Status.Blocked));
+        if (manager is not null)
+            Assert.Equal("queued", Assert.Single(await till.Till.Stock.ListAsync(manager)).Status);
         if (lostAnswer)
             await till.Till.Returns.ResumeAsync(efua, await till.Till.Returns.OpenAsync(receipt.SaleId));
+        await till.Till.SyncOnceAsync();
+        Assert.Equal((0, 0), (till.Till.Status.Pending, till.Till.Status.Blocked));
+        if (manager is not null)
+            Assert.Equal("3000", await database.OneAsync("SELECT sum(quantity_thousandths) FROM stock_movement"));
         Assert.Equal("manual", await database.OneAsync("SELECT status FROM payment_refund"));
         Assert.Single(provider.Asked, a => a.Path == "/refund");
     }

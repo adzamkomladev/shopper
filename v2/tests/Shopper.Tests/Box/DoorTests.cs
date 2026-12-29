@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Microsoft.AspNetCore.SignalR.Client;
 using Shopper.Contracts;
 using Shopper.Tests.Support;
@@ -25,6 +26,26 @@ public sealed class DoorTests
             (HttpMethod.Post, "/api/sync/push", new PushRequest(id, Protocol.Version, [], [])),
             (HttpMethod.Get, "/api/sync/changes?cursor=0", null),
             (HttpMethod.Get, "/api/sync/snapshot", null),
+            (
+                HttpMethod.Post,
+                "/api/sync/stock",
+                new StockUpload(
+                    id,
+                    "x",
+                    JsonSerializer.SerializeToElement(
+                        new
+                        {
+                            v = 1,
+                            id,
+                            actorId = id,
+                            sessionId = id,
+                            kind = "count",
+                            countedAt = DateTimeOffset.UtcNow,
+                            lines = new[] { new { productId = id, countedThousandths = 1000 } },
+                        }
+                    )
+                )
+            ),
         ];
         foreach (var (method, path, body) in device)
         {

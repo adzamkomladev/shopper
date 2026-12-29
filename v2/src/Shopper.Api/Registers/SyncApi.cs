@@ -33,14 +33,25 @@ internal static class SyncApi
         RequireProtocol(request.Protocol);
         var allocation = await receipts.IssueAsync(register, request.ReceiptLastUsed, request.AppVersion, ct);
         await using var db = await source.OpenConnectionAsync(ct);
-        // A server restored from a backup holds fewer of this register's sales than it acknowledged; the till resends them.
+        // A backup can lose stock documents even when it contains every sale.
         var held = await db.FirstAsync(
-            $"SELECT count(*) FROM sale WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId}",
-            r => r.GetInt64(0),
+            $"""
+            SELECT (SELECT count(*) FROM sale WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId}),
+              (SELECT count(*) FROM stock_document WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId})
+            """,
+            r => (Sales: r.GetInt64(0), Stock: r.GetInt64(1)),
             ct
         );
         return Results.Json(
-            new HandshakeResponse(request.RequestId, Build.Version, request.Protocol, DateTimeOffset.UtcNow, allocation, held),
+            new HandshakeResponse(
+                request.RequestId,
+                Build.Version,
+                request.Protocol,
+                DateTimeOffset.UtcNow,
+                allocation,
+                held.Sales,
+                held.Stock
+            ),
             ContractsJson.Default.HandshakeResponse
         );
     }

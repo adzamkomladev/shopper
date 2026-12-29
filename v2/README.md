@@ -6,7 +6,8 @@ A supermarket till for Ghana that keeps selling when the network is down. Two na
   workflows. PostgreSQL holds the record.
 - **The till**: a native window with its own encrypted store. It sells offline and sends each sale once.
 
-The rules for working here are in [AGENTS.md](AGENTS.md). What Day 1 proved is in [docs/day1.md](docs/day1.md).
+The rules for working here are in [AGENTS.md](AGENTS.md). See [Day 1 evidence](docs/day1.md) and
+[Day 2 progress and stock-count limitations](docs/day2.md).
 
 ## Develop
 

@@ -12,6 +12,8 @@ namespace Shopper.Contracts;
     RespectNullableAnnotations = true,
     RespectRequiredConstructorParameters = true
 )]
+[JsonSerializable(typeof(StockUpload))]
+[JsonSerializable(typeof(StockReply))]
 [JsonSerializable(typeof(RefundUpload))]
 [JsonSerializable(typeof(RefundReply))]
 [JsonSerializable(typeof(SoldSale))]

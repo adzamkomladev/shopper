@@ -15,13 +15,30 @@ namespace Shopper.Desktop.Sync;
 internal sealed record WaitingDocument(Guid Id, string Payload, string Proof, int Attempts, long? NotBefore, bool Again);
 
 /// <summary>
-/// Everything but sales: customers, payments onto accounts and refunds. Each kind goes up oldest first. A refusal is
+/// Everything but sales: customers, payments, stock and refunds. Each kind goes up oldest first. A refusal is
 /// final and stays here with its reason; any other failure is tried again later and holds back only its own kind.
 /// </summary>
-internal sealed class DocumentUploads(RegisterFile register, ShopClient client, LocalStore store, LocalCommands commands)
+internal sealed partial class DocumentUploads(RegisterFile register, ShopClient client, LocalStore store, LocalCommands commands)
 {
     /// <summary>The columns v1 gave every one of these tables.</summary>
     private sealed record Lane(LocalName Table, string Entity, string Accept, string Reject, string Failed, LocalName Ready);
+
+    // The box works out a count's difference from the sales and returns it has already recorded.
+    private static readonly Lane Stock = new(
+        new("stock_document"),
+        "stock_document",
+        "stock.document.accept",
+        "stock.document.reject",
+        "stock.document.upload.failed",
+        new(
+            """
+            NOT EXISTS (SELECT 1 FROM outbox o WHERE o.org_id = d.org_id AND o.device_id = d.device_id)
+            AND NOT EXISTS (SELECT 1 FROM refund r WHERE r.org_id = d.org_id AND r.device_id = d.device_id
+              AND r.accepted_at IS NULL AND r.blocked_code IS NULL)
+            AND NOT EXISTS (SELECT 1 FROM refund_attempt a WHERE a.org_id = d.org_id AND a.device_id = d.device_id)
+            """
+        )
+    );
 
     private static readonly Lane Customers = new(
         new("customer_upload"),
@@ -66,12 +83,13 @@ internal sealed class DocumentUploads(RegisterFile register, ShopClient client, 
     public async Task<bool> RunAsync(CancellationToken ct) =>
         await DrainAsync(Customers, SendCustomerAsync, ct)
         | await DrainAsync(Payments, SendPaymentAsync, ct)
-        | await DrainAsync(Refunds, SendRefundAsync, ct);
+        | await DrainAsync(Refunds, SendRefundAsync, ct)
+        | await DrainAsync(Stock, SendStockAsync, ct);
 
     public Task<(int Pending, int Blocked)> CountAsync() =>
         store.ReadAsync(db =>
         {
-            var lanes = new[] { Customers, Payments, Refunds }.Select(lane =>
+            var lanes = new[] { Customers, Payments, Refunds, Stock }.Select(lane =>
                 db.First(
                     $"""
                     SELECT count(*) FILTER (WHERE blocked_code IS NULL), count(*) FILTER (WHERE blocked_code IS NOT NULL)
@@ -161,28 +179,4 @@ internal sealed class DocumentUploads(RegisterFile register, ShopClient client, 
             var audit = new JsonObject { ["uploadId"] = document.Id.ToString(), ["reason"] = reason };
             return (0, new LocalAudit(audit, lane.Entity, document.Id));
         });
-
-    private async Task<(string?, Rejection?)> SendCustomerAsync(WaitingDocument document, CancellationToken ct)
-    {
-        var change = JsonSerializer.Deserialize(document.Payload, ContractsJson.Default.CustomerEvent)!;
-        var reply = await client.SendCustomerAsync(new(document.Id, document.Proof, change), ct);
-        return (
-            reply.Accepted is null ? null : JsonSerializer.Serialize(reply, ContractsJson.Default.CustomerReply),
-            reply.Rejected
-        );
-    }
-
-    private async Task<(string?, Rejection?)> SendPaymentAsync(WaitingDocument document, CancellationToken ct)
-    {
-        var payment = JsonSerializer.Deserialize(document.Payload, ContractsJson.Default.AccountPaymentEvent)!;
-        var reply = await client.SendAccountPaymentAsync(new(document.Id, document.Proof, payment), ct);
-        return (JsonSerializer.Serialize(reply, ContractsJson.Default.AccountPaymentReply), reply.Rejected);
-    }
-
-    private async Task<(string?, Rejection?)> SendRefundAsync(WaitingDocument document, CancellationToken ct)
-    {
-        using var refund = JsonDocument.Parse(document.Payload);
-        var reply = await client.SendRefundAsync(new(document.Id, document.Proof, refund.RootElement, document.Again), ct);
-        return (JsonSerializer.Serialize(reply, ContractsJson.Default.RefundReply), reply.Rejected);
-    }
 }

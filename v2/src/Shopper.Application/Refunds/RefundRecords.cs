@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Shopper.Application.Ledger;
 using Shopper.Application.Sales;
+using Shopper.Application.Stock;
 using Shopper.Domain;
 using Shopper.Domain.Ledger;
 using Shopper.Domain.Receipts;
@@ -71,6 +72,7 @@ internal static class RefundRecords
                 ct
             );
         }
+        await StockAlerts.RefreshAsync(scope, refund.BranchId, refund.Lines.Select(l => l.ProductId), ct);
         var takenBack = await RefundAccounts.SettleAsync(scope, refund, share, moves, at, ct);
         var costs = await DocumentRecords.UnitCostsAsync(scope, refund.BranchId, refund.Lines.Select(l => l.ProductId), ct);
         var memo = $"Refund {refund.CreditNoteNumber ?? refund.Id.ToString()}";

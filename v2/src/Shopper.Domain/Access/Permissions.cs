@@ -5,6 +5,8 @@ public static class Permissions
 {
     public const string ReadProducts = "product.read";
     public const string WriteProducts = "product.write";
+    public const string ReadStock = "stock.read";
+    public const string WriteStock = "stock.write";
     public const string Sell = "sale.create";
     public const string Discount = "sale.discount";
     public const string OverridePrice = "sale.price_override";

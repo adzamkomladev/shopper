@@ -67,7 +67,8 @@ internal static class PagesSetup
         pages.MapRefunds();
         pages.MapCustomers();
         pages.MapTills();
-        pages.MapPost("/reconciliation/settlements/refresh", Reconciliation.RefreshAsync)
+        pages
+            .MapPost("/reconciliation/settlements/refresh", Reconciliation.RefreshAsync)
             .Needs(Permissions.Reconcile)
             .WithName("settlements.refresh");
     }

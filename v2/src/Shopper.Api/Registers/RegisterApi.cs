@@ -5,6 +5,7 @@ using Shopper.Application.Catalogue;
 using Shopper.Application.Changes;
 using Shopper.Application.Registers;
 using Shopper.Application.Sales;
+using Shopper.Application.Stock;
 using Shopper.Contracts;
 using Shopper.Domain;
 using Shopper.Domain.Access;
@@ -27,9 +28,23 @@ internal static class RegisterApi
         api.MapPost("/cashiers/login", LoginAsync).RequireRateLimiting(Services.SignInLimit);
         api.MapPost("/prices/{productId:guid}", SetPriceAsync);
         api.MapSync();
+        api.MapPost("/sync/stock", StockAsync);
         api.MapCustomers();
         api.MapPayments();
         api.MapRefunds();
+    }
+
+    private static async Task<IResult> StockAsync(
+        StockUpload upload,
+        HttpContext http,
+        StockAcceptance stock,
+        NpgsqlDataSource source,
+        CancellationToken ct
+    )
+    {
+        var register = await RegisterAuth.RequireAsync(http, source, ct);
+        var (accepted, rejected) = await Uploads.DecideAsync(() => stock.AcceptAsync(register, upload, Build.Version, ct));
+        return Results.Json(new StockReply(upload.RequestId, accepted, rejected), ContractsJson.Default.StockReply);
     }
 
     /// <summary>Ready means the database answers, not only that the process is up.</summary>

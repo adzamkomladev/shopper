@@ -4,6 +4,7 @@ using Shopper.Desktop.Printing;
 using Shopper.Desktop.Registers;
 using Shopper.Desktop.Returns;
 using Shopper.Desktop.Selling;
+using Shopper.Desktop.Stock;
 using Shopper.Desktop.Storage;
 using Shopper.Desktop.Sync;
 using Shopper.Sync;
@@ -30,6 +31,7 @@ public sealed class Till : IAsyncDisposable
         Client = new ShopClient(register.Server, trust, device);
         var commands = new LocalCommands(store, register.OrgId, register.DeviceId, register.BranchId, Version);
         var catalogue = new LocalCatalogue(register.OrgId, register.BranchId);
+        Stock = new StockDesk(register, store, commands, clock);
         Shifts = new Shifts(register, store, commands, clock);
         Counter = new Counter(register, Client, store, commands, catalogue, Shifts, clock, Version);
         Customers = new LocalCustomers(register, store, commands, clock);
@@ -46,6 +48,7 @@ public sealed class Till : IAsyncDisposable
     public RegisterFile Register { get; }
     public LocalStore Store { get; }
     public ShopClient Client { get; }
+    public StockDesk Stock { get; }
     public Shifts Shifts { get; }
     public Counter Counter { get; }
     public LocalCustomers Customers { get; }

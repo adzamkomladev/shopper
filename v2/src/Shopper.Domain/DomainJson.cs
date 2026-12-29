@@ -5,6 +5,7 @@ using Shopper.Domain.Customers;
 using Shopper.Domain.Receipts;
 using Shopper.Domain.Refunds;
 using Shopper.Domain.Sales;
+using Shopper.Domain.Stock;
 
 namespace Shopper.Domain;
 
@@ -15,6 +16,7 @@ namespace Shopper.Domain;
     RespectNullableAnnotations = true,
     RespectRequiredConstructorParameters = true
 )]
+[JsonSerializable(typeof(StockDocument))]
 [JsonSerializable(typeof(SaleEvent))]
 [JsonSerializable(typeof(RefundEvent))]
 [JsonSerializable(typeof(Customer))]

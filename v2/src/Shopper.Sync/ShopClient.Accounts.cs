@@ -9,6 +9,13 @@ namespace Shopper.Sync;
 /// <summary>Customers and their accounts, mobile money, and refunds.</summary>
 public sealed partial class ShopClient
 {
+    public async Task<StockReply> SendStockAsync(StockUpload upload, CancellationToken ct = default)
+    {
+        var (sends, answers) = (ContractsJson.Default.StockUpload, ContractsJson.Default.StockReply);
+        var reply = await PostAsync("/api/sync/stock", upload, sends, answers, ct);
+        return Decided(reply, upload.RequestId, reply.RequestId, reply.Accepted, reply.Rejected);
+    }
+
     public async Task<CustomerReply> SendCustomerAsync(CustomerUpload upload, CancellationToken ct = default)
     {
         var (sends, answers) = (ContractsJson.Default.CustomerUpload, ContractsJson.Default.CustomerReply);

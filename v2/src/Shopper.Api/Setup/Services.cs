@@ -15,6 +15,7 @@ using Shopper.Application.Refunds;
 using Shopper.Application.Registers;
 using Shopper.Application.Sales;
 using Shopper.Application.Setup;
+using Shopper.Application.Stock;
 using Shopper.Contracts;
 using Shopper.Domain;
 using Shopper.Jobs;
@@ -46,6 +47,7 @@ internal static class Services
         services.AddSingleton<ReceiptBlocks>();
         services.AddSingleton<CashierLogin>();
         services.AddSingleton<SaleAcceptance>();
+        services.AddSingleton<StockAcceptance>();
         services.AddSingleton<SaleUpload>();
         services.AddSingleton<RefundAcceptance>();
         services.AddSingleton<TillCustomers>();

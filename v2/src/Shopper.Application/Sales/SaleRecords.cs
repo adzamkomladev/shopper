@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Shopper.Application.Customers;
 using Shopper.Application.Ledger;
+using Shopper.Application.Stock;
 using Shopper.Domain;
 using Shopper.Domain.Ledger;
 using Shopper.Domain.Receipts;
@@ -69,6 +70,7 @@ internal static class SaleRecords
                 ct
             );
         }
+        await StockAlerts.RefreshAsync(scope, sale.BranchId, sale.Lines.Select(l => l.ProductId), ct);
         await SaleAccounts.SpendAsync(scope, sale, at, ct);
         foreach (var (position, tender) in sale.Tenders.Index())
         {

@@ -76,7 +76,7 @@ internal sealed class Exchange(
             return (0, new LocalAudit(new JsonObject { ["clockOffsetMs"] = offset, ["held"] = answer.Held }));
         });
         clock.Measured(offset);
-        await _outbox.ReplayAsync(answer.Held);
+        await _outbox.ReplayAsync(answer.Held, answer.HeldStock);
         _greeted = true;
     }
 

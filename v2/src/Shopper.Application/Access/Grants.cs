@@ -16,7 +16,8 @@ public static class Grants
         string code,
         Guid? branchId,
         DateTimeOffset at,
-        CancellationToken ct
+        CancellationToken ct,
+        bool tillOnly = false
     ) =>
         await db.FirstAsync(
             $"""
@@ -24,6 +25,7 @@ public static class Grants
             JOIN role_permission rp ON rp.org_id = m.org_id AND rp.role_id = m.role_id
             JOIN permission p ON p.org_id = rp.org_id AND p.id = rp.permission_id
             WHERE m.org_id = {orgId} AND m.user_id = {userId} AND p.code = {code}
+              AND (p.till_allowed OR NOT {tillOnly})
               AND (m.deactivated_at IS NULL OR m.deactivated_at > {at})
               AND ({branchId}::uuid IS NULL
                 OR NOT EXISTS (SELECT 1 FROM member_branch b WHERE b.org_id = m.org_id AND b.member_id = m.id)

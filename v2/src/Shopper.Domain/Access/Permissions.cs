@@ -17,6 +17,7 @@ public static class Permissions
     public const string ApproveIdentity = "kyc.approve";
     public const string ShopSettings = "register.settings";
     public const string TakeMomo = "payment.momo";
+    public const string Reconcile = "payment.reconcile";
     public const string RequestRefund = "refund.request";
     public const string ApproveRefund = "refund.approve";
 

@@ -16,7 +16,7 @@ public sealed record PaystackSettings(string? Key, string? WebhookSecret, Uri Ad
 }
 
 /// <summary>Mobile money through Paystack's Charge API.</summary>
-public sealed class Paystack(PaystackSettings settings) : IMomoProvider, IDisposable
+public sealed partial class Paystack(PaystackSettings settings) : IMomoProvider, IDisposable
 {
     private const StringComparison IgnoreCase = StringComparison.OrdinalIgnoreCase;
     private readonly HttpClient _http = new() { BaseAddress = settings.Address, Timeout = TimeSpan.FromSeconds(30) };

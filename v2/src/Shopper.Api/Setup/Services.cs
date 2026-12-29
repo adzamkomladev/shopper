@@ -92,6 +92,7 @@ internal static class Services
             new PaystackSettings(Secret("SHOPPER_PAYSTACK_KEY"), Secret("SHOPPER_PAYSTACK_WEBHOOK_SECRET"), address)
         );
         builder.Services.AddSingleton<IMomoProvider, Paystack>();
+        builder.Services.AddSingleton<Settlements>();
         builder.Services.AddSingleton<MomoPayments>();
         builder.Services.AddSingleton<MomoUpdates>();
         builder.Services.AddSingleton<MomoRefunds>();

@@ -30,6 +30,9 @@ public static class JobsSetup
             r.AddJob<MomoRefundMovedJob>();
             r.AddHandler<MomoRefundMovedJob, MomoRefundMovedHandler>();
             r.AddWorkflow<MomoRefundFlow, MomoRefundFlowHandler>();
+            r.AddJob<RefreshSettlementJob>();
+            r.AddHandler<RefreshSettlementJob, RefreshSettlementHandler>();
+            r.AddWorkflow<SettlementFlow, SettlementFlowHandler>();
             r.AddWorker(w =>
                 w.Pool("main", p => p.Queues("default").FixedConcurrency(4))
                     .Configure(o =>
@@ -53,6 +56,11 @@ internal sealed class RunwickOutbox(IServiceProvider services) : IJobOutbox
     public Task StageAsync(Job job, NpgsqlTransaction transaction, CancellationToken ct) =>
         job switch
         {
+            SettlementRequested s => Jobs.StageAsync(
+                new RefreshSettlementJob(s.OrgId, s.Day, s.RequestId),
+                transaction,
+                cancellationToken: ct
+            ),
             StoreChanged c => Jobs.StageAsync(
                 new StoreChangedJob(c.OrgId, c.StoreId, c.Topic, c.Head),
                 transaction,

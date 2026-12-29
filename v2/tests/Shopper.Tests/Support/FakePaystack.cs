@@ -80,7 +80,7 @@ public sealed class FakePaystack : IDisposable
             _asked.Enqueue((path, text == "" ? null : JsonNode.Parse(text)));
             var answer = Answers
                 .OrderByDescending(a => a.Key.Length)
-                .FirstOrDefault(a => path.StartsWith(a.Key, StringComparison.Ordinal))
+                .FirstOrDefault(a => call.Request.Url.PathAndQuery.StartsWith(a.Key, StringComparison.Ordinal))
                 .Value;
             var said =
                 call.Request.Headers["Authorization"] == $"Bearer {Key}"

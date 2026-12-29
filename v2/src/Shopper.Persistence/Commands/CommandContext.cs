@@ -29,6 +29,8 @@ public sealed record Outcome<T>(T Output, AuditDetails? Audit);
 /// <summary>Work a command leaves behind it, done after it commits.</summary>
 public abstract record Job(Guid OrgId);
 
+public sealed record SettlementRequested(Guid OrgId, DateOnly Day, Guid RequestId) : Job(OrgId);
+
 /// <summary>A store's data moved: every open screen of that store re-reads what it shows.</summary>
 public sealed record StoreChanged(Guid OrgId, Guid StoreId, string Topic, long Head) : Job(OrgId);
 

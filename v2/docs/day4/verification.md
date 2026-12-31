@@ -8,7 +8,7 @@ temporary directory. Run each group separately. The pinned box enforces a licenc
 
 ```bash
 lab=$(mktemp -d)
-tests="$PWD/tests/Shopper.Tests/bin/Release/net10.0/Shopper.Tests.dll"
+tests="$PWD/tests/bin/Release/net10.0/Shopper.Tests.dll"
 playwright="$PWD/../node_modules/.bin/playwright"
 ```
 
@@ -46,7 +46,7 @@ endpoints at an unused loopback port and start the server from `v2/`.
 ```bash
 export SHOPPER_PAYSTACK_ADDRESS=http://127.0.0.1:1/ SHOPPER_EMAIL_ADDRESS=http://127.0.0.1:1/
 export SHOPPER_SMS_ADDRESS=http://127.0.0.1:1/ SHOPPER_TURNSTILE_ADDRESS=http://127.0.0.1:1/
-box="$PWD/src/Shopper.Api/bin/Release/net10.0/shopper"
+box="$PWD/src/apps/iris/bin/Release/net10.0/shopper"
 "$box" demo online
 "$box" --urls http://127.0.0.1:5180
 ```
@@ -55,9 +55,9 @@ In the test shell select the ordinary demo cases. The five service-backed specs 
 run separately. Run from `v2/` so the export test can find the v1 archive verifier through `vpx`.
 
 ```bash
-mapfile -t specs < <(find tests/browser -name '*.spec.ts' | sort |
+mapfile -t specs < <(find tests/apps/aster/browser -name '*.spec.ts' | sort |
   grep -Ev '/management/(identity|kyb|kybstorage|workbook|paymentrefund|tiers|customeraccess)\.spec\.ts$')
-"$playwright" test -c tests/browser "${specs[@]}" --workers=1
+"$playwright" test -c tests/apps/aster/browser "${specs[@]}" --workers=1
 ```
 
 Stop that server. Seed a second empty demo database as above. Before signing in, run this SQL **only
@@ -77,7 +77,7 @@ With the second server on port 5180, run the branch permissions and loyalty tier
 
 ```bash
 SHOPPER_DISPOSABLE_MANAGEMENT_FIXTURE=1 SHOPPER_BRANCH_MANAGER_FIXTURE=1 \
-  "$playwright" test -c tests/browser management/customeraccess.spec.ts management/tiers.spec.ts --workers=1
+  "$playwright" test -c tests/apps/aster/browser management/customeraccess.spec.ts management/tiers.spec.ts --workers=1
 ```
 
 ## Published till and Linux rollback
@@ -86,8 +86,8 @@ Use the NativeAOT build prerequisites and an earlier Linux box with its matching
 `SHOPPER_PREVIOUS_BOX` to that executable's absolute path. Keep the current box unpinned.
 
 ```bash
-dotnet publish src/Shopper.Api -c Release -r linux-x64 -o "$lab/box"
-dotnet publish src/Shopper.Desktop -c Release -r linux-x64 -o "$lab/till"
+dotnet publish src/apps/iris -c Release -r linux-x64 -o "$lab/box"
+dotnet publish src/apps/lily -c Release -r linux-x64 -o "$lab/till"
 SHOPPER_BOX="$lab/box/shopper" SHOPPER_TILL="$lab/till/shopper-till" \
   SHOPPER_PREVIOUS_BOX="${SHOPPER_PREVIOUS_BOX:?previous Linux box required}" \
   dotnet "$tests" -parallelMode none -failSkips -class '*PublishedTillTests' -class '*ShopRestartTests'
@@ -105,7 +105,7 @@ separate publish step. Keep the private key local to the test fixture and out of
 fixtures="$lab/fixtures"
 (cd .. && vpx tests/support/licence/v2fixtures.ts "$fixtures")
 SHOPPER_LICENCE_ISSUER="$(cat "$fixtures/issuer.pub")" \
-  dotnet publish src/Shopper.Api -c Release -r linux-x64 -o "$lab/pinned"
+  dotnet publish src/apps/iris -c Release -r linux-x64 -o "$lab/pinned"
 SHOPPER_BOX="$lab/pinned/shopper" SHOPPER_LICENCE_CLI_BOX="$lab/pinned/shopper" \
   SHOPPER_LICENCE_TESTS=1 SHOPPER_LICENCE_FIXTURES="$fixtures" \
   SHOPPER_LICENCE_TEST_KEY="$fixtures/issuer.private" \
@@ -127,5 +127,5 @@ The checks cover Windows enumeration, invalid connections, raw printing and the 
 
 For a physical check, set either `SHOPPER_PRINTER` to the intended Windows queue or `SHOPPER_COM`
 to the connected port at 115200 baud. Run
-`dotnet run -c Release --project tests/Shopper.Tests -- -failSkips -class "*WindowsPrinterTests"`
+`dotnet run -c Release --project tests -- -failSkips -class "*WindowsPrinterTests"`
 on Windows and inspect the 80 mm paper, text and cut.

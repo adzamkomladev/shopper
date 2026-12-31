@@ -1,15 +1,17 @@
 <Solution>
-  <Folder Name="/src/">
-    <Project Path="src/Shopper.Api/Shopper.Api.csproj" />
-    <Project Path="src/Shopper.Application/Shopper.Application.csproj" />
-    <Project Path="src/Shopper.Contracts/Shopper.Contracts.csproj" />
-    <Project Path="src/Shopper.Desktop/Shopper.Desktop.csproj" />
-    <Project Path="src/Shopper.Domain/Shopper.Domain.csproj" />
-    <Project Path="src/Shopper.Jobs/Shopper.Jobs.csproj" />
-    <Project Path="src/Shopper.Persistence/Shopper.Persistence.csproj" />
-    <Project Path="src/Shopper.Sync/Shopper.Sync.csproj" />
+  <Folder Name="/src/apps/">
+    <Project Path="src/apps/iris/Shopper.Apps.Iris.csproj" />
+    <Project Path="src/apps/lily/Shopper.Apps.Lily.csproj" />
+  </Folder>
+  <Folder Name="/src/lib/">
+    <Project Path="src/lib/application/Shopper.Lib.Application.csproj" />
+    <Project Path="src/lib/contracts/Shopper.Lib.Contracts.csproj" />
+    <Project Path="src/lib/domain/Shopper.Lib.Domain.csproj" />
+    <Project Path="src/lib/jobs/Shopper.Lib.Jobs.csproj" />
+    <Project Path="src/lib/persistence/Shopper.Lib.Persistence.csproj" />
+    <Project Path="src/lib/sync/Shopper.Lib.Sync.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/Shopper.Tests/Shopper.Tests.csproj" />
+    <Project Path="tests/Shopper.Tests.csproj" />
   </Folder>
 </Solution>

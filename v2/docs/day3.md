@@ -136,8 +136,8 @@ TLS and the key directory have separate lifetimes. Back them up before upgrading
 the release environment’s private PEM key and distribute the public key separately.
 
 ```bash
-(cd src/Shopper.Web && bun install --frozen-lockfile && bun run build)
-dotnet publish src/Shopper.Api -c Release -r linux-x64 -o out/box
+(cd src/apps/aster && bun install --frozen-lockfile && bun run build)
+dotnet publish src/apps/iris -c Release -r linux-x64 -o out/box
 deploy/linux/package.sh out/box "$RELEASE_PRIVATE_KEY" out/shopper.tar.gz
 ```
 

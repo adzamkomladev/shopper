@@ -1,7 +1,7 @@
 # Day 4 · Workflow coverage
 
 The table maps the 21 deployed binding families to the affected path and its integration evidence. The test names
-refer to classes under `v2/tests/Shopper.Tests`. Use the run results in the Day 4 evidence bundle when deciding
+refer to classes under `v2/tests`. Use the run results in the Day 4 evidence bundle when deciding
 which cases actually ran. A completed local case does not qualify every external handover in its family.
 
 | Wave | Family | Path exercised | Integration evidence | Boundary |
@@ -39,6 +39,6 @@ which cases actually ran. A completed local case does not qualify every external
 | Route decisions, callbacks and retries | MomoMovedJob, MomoRefundMovedJob, RefreshSettlementJob, OrderMovedJob, WakeFiscalJob, ApprovalMovedJob, CaseMovedJob | Check the corresponding workflow cases above. Follow the existing owner for a legacy key. |
 | Schedule exports, preflight and fiscal hours | StartExportJob, CheckImportJob, ArchiveHourJob | Signed downloads and retained transfers have separate checks. |
 
-The last four rows account for all 23 job registrations in `Shopper.Jobs/JobsSetup.cs`. They do not form a second
+The last four rows account for all 23 job registrations in `src/lib/jobs/JobsSetup.cs`. They do not form a second
 set of edge bindings. Verify the business result, audit and outstanding work after restarting the single box
 process. Do not rely on the presence of a registered handler as proof of delivery.

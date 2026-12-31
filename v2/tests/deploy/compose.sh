@@ -39,7 +39,7 @@ export SHOPPER_TEST_CA=$work/root.crt
 run() {
   rm -f "$work/inspected"
   export SHOPPER_INSPECTION=$work/inspected
-  dotnet tests/Shopper.Tests/bin/Release/net10.0/Shopper.Tests.dll -noColor -class '*.OneProcessTests'
+  dotnet tests/bin/Release/net10.0/Shopper.Tests.dll -noColor -class '*.OneProcessTests'
   test "$(cat "$work/inspected")" = shopper
 }
 run

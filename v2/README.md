@@ -13,6 +13,22 @@ for staff tasks, stock recovery, billing and shop moves.
 
 For a new standalone shop, follow [first owner setup](docs/day4/local.md) before enrolling registers.
 
+## Project map
+
+Choose a flower for a runnable app and a responsibility for a library. Each source directory has a matching directory under [tests](tests/README.md).
+
+| Project | Responsibility |
+| --- | --- |
+| [Iris](src/apps/iris/README.md) | Runs the shop server and serves Aster. |
+| [Lily](src/apps/lily/README.md) | Runs the native till, including offline checkout. |
+| [Aster](src/apps/aster/README.md) | Renders the browser checkout, back office and public pages. |
+| [Domain](src/lib/domain/README.md) | Defines the rules shared by the till and server. |
+| [Contracts](src/lib/contracts/README.md) | Defines the data exchanged by Lily and Iris. |
+| [Application](src/lib/application/README.md) | Coordinates server commands and queries. |
+| [Persistence](src/lib/persistence/README.md) | Owns PostgreSQL schema history, transactions and audit storage. |
+| [Jobs](src/lib/jobs/README.md) | Runs background work and durable workflows inside Iris. |
+| [Sync](src/lib/sync/README.md) | Connects Lily to Iris over HTTP and SignalR. |
+
 ## Develop
 
 Needs the .NET 10 SDK, Bun and Docker.
@@ -22,24 +38,24 @@ docker compose -f compose.dev.yaml up -d --wait
 ```
 
 ```bash
-cd src/Shopper.Web && bun install && bun run build
+(cd src/apps/aster && bun install --frozen-lockfile && bun run build)
 ```
 
 ```bash
-cd src/Shopper.Api && dotnet run -- demo
+(cd src/apps/iris && dotnet run -- demo)
 ```
 
 `demo` makes one shop and prints who can sign in. It does nothing to a database that already has a shop. Then start the box
 and open http://127.0.0.1:5180:
 
 ```bash
-cd src/Shopper.Api && dotnet run -- --urls http://127.0.0.1:5180
+(cd src/apps/iris && dotnet run -- --urls http://127.0.0.1:5180)
 ```
 
-`bun dev` in `src/Shopper.Web` reloads pages as you edit. To set up a till, open **Tills**, get a code, and run:
+`bun dev` in `src/apps/aster` reloads pages as you edit. To set up a till, open **Tills**, get a code, and run:
 
 ```bash
-cd src/Shopper.Desktop && dotnet run
+dotnet run --project src/apps/lily
 ```
 
 `SHOPPER_TILL_HOME` gives a till another folder, so several can run on one computer.
@@ -52,8 +68,8 @@ before the .NET tests. The box needs the Vite manifest even when a test signs in
 opening Chromium. Stop the Vite dev server first.
 
 ```bash
-(cd src/Shopper.Web && bun install --frozen-lockfile && bun run build)
-docker compose -f compose.test.yaml up -d --wait && dotnet run -c Release --project tests/Shopper.Tests
+(cd src/apps/aster && bun install --frozen-lockfile && bun run build)
+docker compose -f compose.test.yaml up -d --wait && dotnet run -c Release --project tests
 ```
 
 For an existing local disposable PostgreSQL 18 instance, set `SHOPPER_TEST_POSTGRES` to its Npgsql connection

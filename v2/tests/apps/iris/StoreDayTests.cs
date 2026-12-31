@@ -70,10 +70,16 @@ public sealed class StoreDayTests
             )
         );
 
-        // Asking again for a day that ran changes nothing at all.
-        var audited = await database.OneAsync("SELECT count(*) FROM audit_log WHERE command = 'store-day.open'");
+        // The next day can open while we retry. Each closed day must still have exactly one opening.
+        var openings = $"""
+            SELECT payload->>'day' FROM audit_log
+            WHERE command = 'store-day.open' AND payload->>'storeId' = '{store}' AND payload->>'day' <= '{second:yyyy-MM-dd}'
+            ORDER BY 1
+            """;
+        string[] expected = [$"{first:yyyy-MM-dd}", $"{second:yyyy-MM-dd}"];
+        Assert.Equal(expected, await database.RowsAsync(openings));
         Assert.Equal(NotStarted, await browser.PostAsync(Start, new { storeId = store, day = first }));
-        Assert.Equal(audited, await database.OneAsync("SELECT count(*) FROM audit_log WHERE command = 'store-day.open'"));
+        Assert.Equal(expected, await database.RowsAsync(openings));
         Assert.Equal("2", await database.OneAsync($"SELECT count(*) FROM audit_anchor WHERE day = '{first:yyyy-MM-dd}'"));
     }
 

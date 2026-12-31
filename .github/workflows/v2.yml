@@ -18,7 +18,8 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # FakeSerial checks the configured baud rate with GNU stty. Ubuntu 26.04 rejects "stty speed".
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5

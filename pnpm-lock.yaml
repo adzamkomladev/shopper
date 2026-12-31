@@ -177,7 +177,8 @@ overrides:
   seroval@<1.6.11: 1.6.12
   zod@>=4 <4.6.6: 4.6.7
   fflate@>=0.7 <0.7.5: 0.7.5
-  ws@>=8 <8.23.0: 8.23.0
+  ws@>=8 <8.23.4: 8.23.4
+  js-yaml@>=4 <4.3.3: 4.3.3
   vitest@*: 5.1.2
 
 importers:
@@ -676,7 +677,7 @@ importers:
         version: 19.3.0
       rivetkit:
         specifier: 3.0.0-preview.3
-        version: 3.0.0-preview.3(@types/pg@8.23.1)(drizzle-kit@0.31.11)(kysely@0.29.6)(pg@8.23.1)(ws@8.23.0)
+        version: 3.0.0-preview.3(@types/pg@8.23.1)(drizzle-kit@0.31.11)(kysely@0.29.6)(pg@8.23.1)(ws@8.23.4)
       satori:
         specifier: 0.33.5
         version: 0.33.5
@@ -690,8 +691,8 @@ importers:
         specifier: 1.5.0
         version: 1.5.0(typescript@7.0.2)
       ws:
-        specifier: 8.23.0
-        version: 8.23.0
+        specifier: 8.23.4
+        version: 8.23.4
     devDependencies:
       '@types/ws':
         specifier: 8.18.2
@@ -1277,8 +1278,8 @@ importers:
         specifier: 1.5.0
         version: 1.5.0(typescript@7.0.2)
       ws:
-        specifier: 8.23.0
-        version: 8.23.0
+        specifier: 8.23.4
+        version: 8.23.4
 
   tooling/worker/tests:
     devDependencies:
@@ -5872,8 +5873,8 @@ packages:
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
 
-  js-yaml@4.3.2:
-    resolution: {integrity: sha512-SFNOvSJ+Dgf/9An904Yx+CgSlIPCkIpao4qo51lpee25TIRejdH3rhR4EZMGoNx3/TP3O+wzWuiTFl4sqbltzA==}
+  js-yaml@4.3.3:
+    resolution: {integrity: sha512-Ba8qCsNXxvfnGJyExbqwstn5IFwq8XC2HkzWmJasttDy0B+wDPhZ6CfwcSpSUcgjChic8VBPQG0yumFhofT0rQ==}
     hasBin: true
 
   jsesc@3.1.0:
@@ -6793,7 +6794,7 @@ packages:
     peerDependencies:
       drizzle-kit: ^0.31.2
       eventsource: ^4.0.0
-      ws: 8.23.0
+      ws: 8.23.4
     peerDependenciesMeta:
       drizzle-kit:
         optional: true
@@ -7111,6 +7112,7 @@ packages:
 
   tw-animate-css@1.4.0:
     resolution: {integrity: sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ==}
+    deprecated: Versions prior to 1.5.0 are no longer maintained. Please update to version 1.5.0+
 
   type-fest@0.13.1:
     resolution: {integrity: sha512-34R7HTnG0XIJcBSn5XhDd7nNFPRcXYRZrBB2O2jdKqYODldSzBAqzsWoZYYvduky73toYS/ESqxPvkDf/F0XMg==}
@@ -7454,8 +7456,8 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@8.23.0:
-    resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -7787,7 +7789,7 @@ snapshots:
       miniflare: 5.20261012.1-beta(@types/node@24.19.1)
       unenv: 2.0.0-rc.24
       vite: '@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.19.1)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.20.6)(typescript@7.0.2)(yaml@2.9.1)'
-      ws: 8.23.0
+      ws: 8.23.4
     transitivePeerDependencies:
       - '@types/node'
       - bufferutil
@@ -7803,7 +7805,7 @@ snapshots:
       miniflare: 5.20261012.1-beta(@types/node@24.19.1)
       unenv: 2.0.0-rc.24
       vite: '@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.19.1)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.20.6)(typescript@7.0.2)(yaml@2.9.1)'
-      ws: 8.23.0
+      ws: 8.23.4
     transitivePeerDependencies:
       - '@types/node'
       - bufferutil
@@ -10432,7 +10434,7 @@ snapshots:
       sirv: 3.0.2
       tinyrainbow: 3.2.0
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.1)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.19.1)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.20.6)(typescript@7.0.2)(yaml@2.9.1))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.20.6)(typescript@7.0.2)(yaml@2.9.1)
-      ws: 8.23.0
+      ws: 8.23.4
     transitivePeerDependencies:
       - '@arethetypeswrong/core'
       - '@types/node'
@@ -10651,7 +10653,7 @@ snapshots:
       hosted-git-info: 4.1.0
       isbinaryfile: 5.0.7
       jiti: 2.7.0
-      js-yaml: 4.3.2
+      js-yaml: 4.3.3
       json5: 2.2.3
       lazy-val: 1.0.5
       minimatch: 10.2.6
@@ -10820,7 +10822,7 @@ snapshots:
       fs-extra: 10.1.0
       http-proxy-agent: 7.0.2(supports-color@10.2.2)
       https-proxy-agent: 7.0.6(supports-color@10.2.2)
-      js-yaml: 4.3.2
+      js-yaml: 4.3.3
       sanitize-filename: 1.6.4
       source-map-support: 0.5.21
       stat-mode: 1.0.0
@@ -11053,7 +11055,7 @@ snapshots:
       app-builder-lib: 26.15.3(dmg-builder@26.15.3)(electron-builder-squirrel-windows@26.15.3)(supports-color@10.2.2)
       builder-util: 26.15.3(supports-color@10.2.2)
       fs-extra: 10.1.0
-      js-yaml: 4.3.2
+      js-yaml: 4.3.3
     transitivePeerDependencies:
       - electron-builder-squirrel-windows
       - supports-color
@@ -11148,7 +11150,7 @@ snapshots:
     dependencies:
       builder-util-runtime: 9.7.0(supports-color@10.2.2)
       fs-extra: 10.1.0
-      js-yaml: 4.3.2
+      js-yaml: 4.3.3
       lazy-val: 1.0.5
       lodash.escaperegexp: 4.1.2
       lodash.isequal: 4.5.0
@@ -11626,7 +11628,7 @@ snapshots:
 
   js-tokens@4.0.0: {}
 
-  js-yaml@4.3.2:
+  js-yaml@4.3.3:
     dependencies:
       argparse: 2.0.1
 
@@ -11831,7 +11833,7 @@ snapshots:
       sharp: 0.35.5(@types/node@24.19.1)
       undici: 7.30.1
       workerd: 1.20261012.1
-      ws: 8.23.0
+      ws: 8.23.4
       youch: 4.1.0-beta.10
     transitivePeerDependencies:
       - '@types/node'
@@ -11844,7 +11846,7 @@ snapshots:
       sharp: 0.35.5(@types/node@24.19.1)
       undici: 7.30.1
       workerd: 1.20261012.1
-      ws: 8.23.0
+      ws: 8.23.4
       youch: 4.1.0-beta.10
     transitivePeerDependencies:
       - '@types/node'
@@ -11857,7 +11859,7 @@ snapshots:
       sharp: 0.35.5(@types/node@24.19.1)
       undici: 7.30.1
       workerd: 1.20261019.1
-      ws: 8.23.0
+      ws: 8.23.4
       youch: 4.1.0-beta.10
     transitivePeerDependencies:
       - '@types/node'
@@ -12410,7 +12412,7 @@ snapshots:
     dependencies:
       glob: 7.2.3
 
-  rivetkit@3.0.0-preview.3(@types/pg@8.23.1)(drizzle-kit@0.31.11)(kysely@0.29.6)(pg@8.23.1)(ws@8.23.0):
+  rivetkit@3.0.0-preview.3(@types/pg@8.23.1)(drizzle-kit@0.31.11)(kysely@0.29.6)(pg@8.23.1)(ws@8.23.4):
     dependencies:
       '@hono/zod-openapi': 1.6.3(hono@4.13.13)(zod@4.6.7)
       '@opentelemetry/api': 1.10.0
@@ -12435,7 +12437,7 @@ snapshots:
       zod: 4.6.7
     optionalDependencies:
       drizzle-kit: 0.31.11
-      ws: 8.23.0
+      ws: 8.23.4
     transitivePeerDependencies:
       - '@aws-sdk/client-rds-data'
       - '@cloudflare/workers-types'
@@ -13151,7 +13153,7 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@8.23.0: {}
+  ws@8.23.4: {}
 
   xlsx@https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz: {}
 
@@ -13160,7 +13162,7 @@ snapshots:
       '@oozcitak/dom': 2.0.2
       '@oozcitak/infra': 2.0.2
       '@oozcitak/util': 10.0.0
-      js-yaml: 4.3.2
+      js-yaml: 4.3.3
 
   xmlbuilder@15.1.1: {}
 

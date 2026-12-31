@@ -7,10 +7,17 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Inertia.Net" />
+    <PackageReference Include="Inertia.Net.Ssr.V8" />
     <ProjectReference Include="../../lib/server/Shopper.Lib.Server.csproj" />
     <!-- Vite publishes the client through wwwroot/build. Keep the sources and tooling out of the box. -->
     <Content Remove="node_modules/**;ssr/**;ClientApp/**;types/**;package*.json;tsconfig*.json;.ox*.json" />
     <None Remove="node_modules/**;ssr/**;ClientApp/**;types/**" />
+    <None
+      Include="ssr/embedded.js"
+      Condition="Exists('ssr/embedded.js')"
+      CopyToOutputDirectory="PreserveNewest"
+      CopyToPublishDirectory="PreserveNewest"
+    />
     <None Update="app.html" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Update="wwwroot/**/*" CopyToOutputDirectory="PreserveNewest" />
     <Content Remove="wwwroot/build/.vite/manifest.json" />
@@ -21,4 +28,7 @@
       CopyToPublishDirectory="PreserveNewest"
     />
   </ItemGroup>
+  <Target Name="RequireEmbeddedRenderer" BeforeTargets="PrepareForPublish">
+    <Error Condition="!Exists('ssr/embedded.js')" Text="Run bun run build in src/apps/aster before publishing Aster." />
+  </Target>
 </Project>

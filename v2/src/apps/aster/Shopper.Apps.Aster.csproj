@@ -7,7 +7,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Inertia.Net" />
-    <PackageReference Include="Inertia.Net.Ssr.V8" />
+    <PackageReference Include="Inertia.Net.Ssr.QuickJs" />
+    <PackageReference Include="ZiggyCreatures.FusionCache" />
     <ProjectReference Include="../../lib/server/Shopper.Lib.Server.csproj" />
     <!-- Vite publishes the client through wwwroot/build. Keep the sources and tooling out of the box. -->
     <Content Remove="node_modules/**;ssr/**;ClientApp/**;types/**;package*.json;tsconfig*.json;.ox*.json" />

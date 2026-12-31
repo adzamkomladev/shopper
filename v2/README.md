@@ -22,7 +22,7 @@ Choose a flower for a runnable app and a responsibility for a library. Each sour
 | Project | Responsibility |
 | --- | --- |
 | [Lily](src/apps/lily/README.md) | Runs the native till, including offline checkout. |
-| [Aster](src/apps/aster/README.md) | Customer marketplace and shopping with embedded Inertia.Net SSR (four V8 workers) and SPA navigation. |
+| [Aster](src/apps/aster/README.md) | Customer marketplace and shopping with embedded Inertia.Net SSR (one QuickJS worker) and SPA navigation. |
 | [Iris](src/apps/iris/README.md) | Merchant signup, subscriptions, licences, archive exports and back office in an Inertia.Net SPA. |
 | [Dahlia](src/apps/dahlia/README.md) | Platform administration in an Inertia.Net SPA. |
 | [Rose](src/apps/rose/README.md) | Self-hosted NativeAOT API with embedded Runwick and SignalR. |

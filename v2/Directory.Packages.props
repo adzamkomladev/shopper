@@ -8,7 +8,7 @@
     <PackageVersion Include="AWSSDK.S3" Version="4.1.100.2" />
     <PackageVersion Include="CushtyUI" Version="0.2.1" />
     <PackageVersion Include="Inertia.Net" Version="$(InertiaNetVersion)" />
-    <PackageVersion Include="Inertia.Net.Ssr.V8" Version="$(InertiaNetVersion)" />
+    <PackageVersion Include="Inertia.Net.Ssr.QuickJs" Version="$(InertiaNetVersion)" />
     <PackageVersion Include="Inertia.Net.Live.SignalR" Version="$(InertiaNetVersion)" />
     <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Data.Sqlite.Core" Version="10.0.16" />
@@ -20,5 +20,6 @@
     <PackageVersion Include="SQLite3MC.PCLRaw.bundle" Version="2.8.0" />
     <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.8" />
     <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.4" />
+    <PackageVersion Include="ZiggyCreatures.FusionCache" Version="2.11.0" />
   </ItemGroup>
 </Project>

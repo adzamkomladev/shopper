@@ -13,6 +13,7 @@ public sealed partial class ShopPageTests
         await using var database = await Database.EmptyAsync();
         await OnlineShop.OpenAsync(database);
         await using var aster = await Box.StartHostAsync(database, "aster");
+        await RenderingTests.ReadyAsync(aster);
         var html = await aster.Http.GetStringAsync("/");
         Assert.Contains("Shop online with Shopper</h1>", html);
         Assert.Contains("Makola Fresh Market</", html);

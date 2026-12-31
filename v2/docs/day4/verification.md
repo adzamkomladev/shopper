@@ -63,7 +63,7 @@ SHOPPER_IRIS_URL=http://127.0.0.1:5180 "$playwright" test -c tests/apps/iris/bro
 For the storefront tests, restart Rose on port 5186 to keep the worker running. Start Aster against the same database. It renders in process. Run the tests in a separate shell.
 
 ```bash
-src/apps/aster/bin/Release/net10.0/aster --urls http://127.0.0.1:5180
+SHOPPER_SSR_PREWARM=/shop/makola src/apps/aster/bin/Release/net10.0/aster --urls http://127.0.0.1:5180
 "$playwright" test -c tests/apps/aster/browser --workers=1
 ```
 

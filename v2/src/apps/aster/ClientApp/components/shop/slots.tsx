@@ -1,15 +1,9 @@
 import { useState } from 'react'
-import { time } from '@shopper/v2-webui/lib/format'
+import { day, time } from '@shopper/v2-webui/lib/format'
 import type { OrderSlot } from '../../../types/inertia'
 import { Choice } from '@shopper/v2-webui/components/controls'
 
-const day = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Africa/Accra',
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-})
-export const dayOf = (at: string) => day.format(new Date(at))
+export const dayOf = (at: string) => day(new Date(at))
 export const slotOf = (slot: { start: string; end: string }) => `${time(slot.start)} – ${time(slot.end)}`
 
 type Props = { slots: OrderSlot[]; value: string; onChange: (start: string) => void }

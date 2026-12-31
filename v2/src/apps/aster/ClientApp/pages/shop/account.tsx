@@ -4,7 +4,7 @@ import { routes } from '../../../types/routes'
 import { Button, Field } from '@shopper/v2-webui/components/controls'
 import { Addresses } from '../../components/shop/addresses'
 import { Refusal, ShopFrame } from '../../components/shop/frame'
-import { cedis, when } from '@shopper/v2-webui/lib/format'
+import { cedis, grouped, when } from '@shopper/v2-webui/lib/format'
 
 const panel = 'grid min-w-0 content-start gap-4 rounded-xl border border-line bg-surface p-5 sm:p-6'
 export default function Account({ shop, profile, receipts, loyalty }: ShopAccountPage) {
@@ -23,7 +23,7 @@ export default function Account({ shop, profile, receipts, loyalty }: ShopAccoun
             <section className={panel}>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-lg font-semibold">Loyalty points</h2>
-                <strong className="num text-2xl text-brand">{loyalty.points.toLocaleString('en-GH')}</strong>
+                <strong className="num text-2xl text-brand">{grouped(String(loyalty.points))}</strong>
               </div>
               {loyalty.tier && <p>{loyalty.tier}</p>}
               {!loyalty.enabled && <p>Points are paused at this shop.</p>}

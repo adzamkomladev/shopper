@@ -11,9 +11,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends clang zlib1g-de
 WORKDIR /v2
 COPY global.json Directory.Build.props Directory.Packages.props ./
 COPY src/ src/
-COPY --from=web /src/apps/iris/wwwroot/build/ src/apps/iris/wwwroot/build/
+COPY --from=web /src/apps/aster/wwwroot/build/ src/apps/aster/wwwroot/build/
 RUN --mount=type=cache,target=/root/.nuget/packages \
-    dotnet publish src/apps/iris -c Release -o /out -p:DebugType=None -p:StripSymbols=true \
+    dotnet publish src/apps/aster -c Release -o /out -p:DebugType=None -p:StripSymbols=true \
     && rm -f /out/*.dbg && mkdir /keys
 
 # No shell, no package manager, no .NET runtime.

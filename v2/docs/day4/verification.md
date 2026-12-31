@@ -46,7 +46,7 @@ endpoints at an unused loopback port and start the server from `v2/`.
 ```bash
 export SHOPPER_PAYSTACK_ADDRESS=http://127.0.0.1:1/ SHOPPER_EMAIL_ADDRESS=http://127.0.0.1:1/
 export SHOPPER_SMS_ADDRESS=http://127.0.0.1:1/ SHOPPER_TURNSTILE_ADDRESS=http://127.0.0.1:1/
-box="$PWD/src/apps/iris/bin/Release/net10.0/shopper"
+box="$PWD/src/apps/aster/bin/Release/net10.0/shopper"
 "$box" demo online
 "$box" --urls http://127.0.0.1:5180
 ```
@@ -86,7 +86,7 @@ Use the NativeAOT build prerequisites and an earlier Linux box with its matching
 `SHOPPER_PREVIOUS_BOX` to that executable's absolute path. Keep the current box unpinned.
 
 ```bash
-dotnet publish src/apps/iris -c Release -r linux-x64 -o "$lab/box"
+dotnet publish src/apps/aster -c Release -r linux-x64 -o "$lab/box"
 dotnet publish src/apps/lily -c Release -r linux-x64 -o "$lab/till"
 SHOPPER_BOX="$lab/box/shopper" SHOPPER_TILL="$lab/till/shopper-till" \
   SHOPPER_PREVIOUS_BOX="${SHOPPER_PREVIOUS_BOX:?previous Linux box required}" \
@@ -105,7 +105,7 @@ separate publish step. Keep the private key local to the test fixture and out of
 fixtures="$lab/fixtures"
 (cd .. && vpx tests/support/licence/v2fixtures.ts "$fixtures")
 SHOPPER_LICENCE_ISSUER="$(cat "$fixtures/issuer.pub")" \
-  dotnet publish src/apps/iris -c Release -r linux-x64 -o "$lab/pinned"
+  dotnet publish src/apps/aster -c Release -r linux-x64 -o "$lab/pinned"
 SHOPPER_BOX="$lab/pinned/shopper" SHOPPER_LICENCE_CLI_BOX="$lab/pinned/shopper" \
   SHOPPER_LICENCE_TESTS=1 SHOPPER_LICENCE_FIXTURES="$fixtures" \
   SHOPPER_LICENCE_TEST_KEY="$fixtures/issuer.private" \

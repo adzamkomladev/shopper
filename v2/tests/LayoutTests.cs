@@ -5,6 +5,19 @@ namespace Shopper.Tests;
 /// <summary>The rules in AGENTS.md that a compiler does not check.</summary>
 public sealed class LayoutTests
 {
+    [Fact]
+    public void Aster_hosts_its_own_Inertia_pages()
+    {
+        var app = Path.Combine(Support.CheckoutPaths.Root, "src/apps/aster");
+        var project = XDocument.Load(Path.Combine(app, "Shopper.Apps.Aster.csproj"));
+        Assert.Equal("Microsoft.NET.Sdk.Web", project.Root!.Attribute("Sdk")!.Value);
+        Assert.Contains(project.Descendants("PackageReference"), p => p.Attribute("Include")?.Value == "Inertia.Net");
+        var pages = Assert.Single(project.Descendants("InertiaPagesDirectory")).Value;
+        Assert.Equal("ClientApp/pages", pages);
+        Assert.NotEmpty(Directory.EnumerateFiles(Path.Combine(app, pages), "*.tsx", SearchOption.AllDirectories));
+        Assert.Contains("@vite(\"ClientApp/app.tsx\")", File.ReadAllText(Path.Combine(app, "app.html")));
+    }
+
     [Theory]
     [InlineData("apps")]
     [InlineData("lib")]
@@ -47,12 +60,12 @@ public sealed class LayoutTests
     [InlineData("Persistence", "Domain")]
     [InlineData("Application", "Contracts Persistence")]
     [InlineData("Jobs", "Application")]
-    [InlineData("Iris", "Application Jobs")]
+    [InlineData("Aster", "Application Jobs")]
     [InlineData("Sync", "Contracts")]
     [InlineData("Lily", "Domain Sync")]
     public void Projects_reference_only_what_they_may(string project, string allowed)
     {
-        var group = project is "Iris" or "Lily" ? "Apps" : "Lib";
+        var group = project is "Aster" or "Lily" ? "Apps" : "Lib";
         var file = Path.Combine(
             Support.CheckoutPaths.Root,
             "src",

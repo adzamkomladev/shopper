@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <AssemblyName>shopper</AssemblyName>
+    <RootNamespace>Shopper.Apps.Aster</RootNamespace>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Pages render in the browser; without server rendering its HTTP client is trimmed away. -->
+    <InertiaSsrHttp>false</InertiaSsrHttp>
+    <InertiaPagesDirectory>ClientApp/pages</InertiaPagesDirectory>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="ShopperLicenceIssuer" Value="$(SHOPPER_LICENCE_ISSUER)" />
+    <PackageReference Include="AWSSDK.S3" />
+    <PackageReference Include="Inertia.Net" />
+    <PackageReference Include="Inertia.Net.Live.SignalR" />
+    <ProjectReference Include="../../lib/jobs/Shopper.Lib.Jobs.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.Net.SocketsHttpHandler.Http3Support" Value="false" Trim="true" />
+    <!-- Vite publishes the client through wwwroot/build. Keep the sources and tooling out of the box. -->
+    <Content Remove="node_modules/**;ClientApp/**;types/**;package*.json;tsconfig*.json;.ox*.json" />
+    <None Remove="node_modules/**;ClientApp/**;types/**" />
+    <None Update="app.html" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Update="wwwroot/**/*" CopyToOutputDirectory="PreserveNewest" />
+    <Content Remove="wwwroot/build/.vite/manifest.json" />
+    <None
+      Include="wwwroot/build/.vite/manifest.json"
+      Condition="Exists('wwwroot/build/.vite/manifest.json')"
+      CopyToOutputDirectory="PreserveNewest"
+      CopyToPublishDirectory="PreserveNewest"
+    />
+  </ItemGroup>
+</Project>

@@ -47,7 +47,7 @@ jobs:
       - run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends clang zlib1g-dev libegl1 libgles2 libgl1-mesa-dri
-      - run: dotnet publish src/apps/iris -c Release -r linux-x64 -o out/box
+      - run: dotnet publish src/apps/aster -c Release -r linux-x64 -o out/box
       - run: dotnet publish src/apps/lily -c Release -r linux-x64 -o out/till
       - run: docker compose -f compose.test.yaml up -d --wait
       - run: |

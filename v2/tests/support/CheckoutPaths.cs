@@ -5,7 +5,7 @@ internal static class CheckoutPaths
     internal static readonly string Root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../.."));
     internal static readonly string Browser = Path.Combine(Root, "tests/apps/aster/browser");
     internal static readonly string Hosted = Path.Combine(Root, "tests/apps/aster/hosted");
-    internal static readonly string Iris = Host("iris", "shopper");
+    internal static readonly string Aster = Host("aster", "shopper");
     internal static readonly string Lily = Host("lily", "shopper-till");
 
     private static string Host(string project, string executable)

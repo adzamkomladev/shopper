@@ -1,6 +1,6 @@
 <Solution>
   <Folder Name="/src/apps/">
-    <Project Path="src/apps/iris/Shopper.Apps.Iris.csproj" />
+    <Project Path="src/apps/aster/Shopper.Apps.Aster.csproj" />
     <Project Path="src/apps/lily/Shopper.Apps.Lily.csproj" />
   </Folder>
   <Folder Name="/src/lib/">

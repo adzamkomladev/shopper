@@ -139,7 +139,7 @@ public sealed class Box : IAsyncDisposable
         params string[] arguments
     )
     {
-        var start = new ProcessStartInfo(binary ?? Published ?? CheckoutPaths.Iris, arguments)
+        var start = new ProcessStartInfo(binary ?? Published ?? CheckoutPaths.Aster, arguments)
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,

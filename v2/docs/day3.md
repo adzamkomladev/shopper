@@ -137,7 +137,7 @@ the release environment’s private PEM key and distribute the public key separa
 
 ```bash
 (cd src/apps/aster && bun install --frozen-lockfile && bun run build)
-dotnet publish src/apps/iris -c Release -r linux-x64 -o out/box
+dotnet publish src/apps/aster -c Release -r linux-x64 -o out/box
 deploy/linux/package.sh out/box "$RELEASE_PRIVATE_KEY" out/shopper.tar.gz
 ```
 

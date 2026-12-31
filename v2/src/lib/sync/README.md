@@ -1,6 +1,6 @@
 # Sync
 
-Connects Lily to Iris over HTTP and SignalR.
+Connects Lily to Aster over HTTP and SignalR.
 
 Use `ShopClient.cs` and its feature files for requests, `LiveConnection.cs` for live updates and `ServerTrust.cs` for certificate trust. Contracts defines the messages.
 

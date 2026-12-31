@@ -1,6 +1,6 @@
 # Jobs
 
-Runs background work and durable workflows inside Iris.
+Runs background work and durable workflows inside Aster.
 
 See `JobsSetup.cs` for registration and `RunwickOutbox.cs` for dispatch. Use a workflow keyed by the business operation when work waits for a person, a provider or a deadline.
 

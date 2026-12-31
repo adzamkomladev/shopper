@@ -4,7 +4,7 @@ One xUnit runner builds both native hosts and discovers the C# tests under this 
 Place a test beside the matching path in the test tree. For example, a change to
 `src/lib/sync/ServerTrust.cs` belongs with `tests/lib/sync/ServerTrustTests.cs`.
 
-- `apps/` exercises Iris over HTTP, Lily through the native till and Aster through Playwright.
+- `apps/` exercises Aster over HTTP and through Playwright, and Lily through the native till.
 - `lib/` covers the six shared libraries. File cross-project scenarios under the behavior they verify.
 - `support/` holds shared drivers and disposable shop setup. `fixtures/` contains recorded inputs.
 - `deploy/` checks the installed package and container. `LayoutTests.cs` checks project boundaries.

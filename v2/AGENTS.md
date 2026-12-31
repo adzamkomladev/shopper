@@ -16,8 +16,7 @@ Use FusionCache if an application needs a cache.
 | `Shopper.Lib.Persistence` | PostgreSQL, migrations, the command pipeline, the audit chain | Domain |
 | `Shopper.Lib.Application` | Commands and queries: sales, prices, registers, sign-in | Contracts, Persistence |
 | `Shopper.Lib.Jobs` | Runwick jobs and workflows | Application |
-| `Shopper.Apps.Iris` | The one box process: HTTP, pages, live hub, worker | Application, Jobs |
-| `shopper-aster` | React pages (Inertia) | the pages' props |
+| `Shopper.Apps.Aster` | The Inertia.Net box host, React pages in `ClientApp/`, till API, live hub and worker | Application, Jobs |
 | `Shopper.Lib.Sync` | The till's HTTP and live client | Contracts |
 | `Shopper.Apps.Lily` | The native till (CushtyUI) and its encrypted store | Domain, Sync |
 

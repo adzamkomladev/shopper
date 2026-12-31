@@ -124,7 +124,7 @@ receipt and a fiscal document on the destination before retiring the source.
 | Fiscal | Fiscal documents, simulated device and archived records | Certified device and live submission |
 | VAT returns | VAT returns, monthly corrections and ledger comparison | Filing stays with the authorised operator |
 | Till display | Native X11 window placement and simulated pole output | Physical second display and pole display |
-| Till settings | Till settings, local printer, scale, drawer and serial fixtures | Device drivers, serial ports and wiring |
+| Till settings | Scale, drawer and serial fixtures. Both [Windows printer tests](verification.md#windows-printers) passed with a file-backed queue | Shop drivers, serial ports, wiring, paper output and cutter |
 | Till update | Package verification, upgrade, recovery and rollback rehearsal on Linux | Signed Windows update and device trust |
 | Platform relays | Hosted operator console and retained publisher against a migrated box | Independent live deployment |
 

@@ -119,7 +119,13 @@ check-in, confirmation and relay checks. Dispose of the temporary directory afte
 
 ## Windows printers
 
-On Windows run `dotnet run -c Release --project tests/Shopper.Tests -- -class "*WindowsPrinterTests"`.
-Enumeration and rejection of an unknown printer or COM port need Windows. The second test sends a real
-80 mm test page. Set either `SHOPPER_PRINTER` to the intended Windows queue or `SHOPPER_COM` to the
-connected port at 115200 baud and inspect the output. Linux receipt and retry tests cannot verify these calls.
+The [Windows workflow](../../../.github/workflows/v2printer.yml) runs when its file changes on
+`feat/v2`. [Run 52956082821](https://github.com/adzamkomladev/shopper/actions/runs/52956082821)
+passed both cases with skips treated as failures. The `v2-windows-printer` artifact contains
+`enumeration.xml`, `page.xml` and `shopper-printer.raw`. The queue wrote the 89-byte page to a file.
+The checks cover Windows enumeration, invalid connections, raw printing and the final cut command.
+
+For a physical check, set either `SHOPPER_PRINTER` to the intended Windows queue or `SHOPPER_COM`
+to the connected port at 115200 baud. Run
+`dotnet run -c Release --project tests/Shopper.Tests -- -failSkips -class "*WindowsPrinterTests"`
+on Windows and inspect the 80 mm paper, text and cut.

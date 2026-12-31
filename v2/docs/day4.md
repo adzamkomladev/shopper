@@ -1,6 +1,9 @@
 # Day 4 · Managing a shop
 
-The migration workbook covers all 91 earlier screens. **Mapped** names the current route or service owner.
+**837/837 automated cases passed** across Linux and Windows, with zero failures and zero unresolved skips.
+See the [verification results and remaining checks](#verification-boundary) before planning a shop installation.
+
+The [migration workbook](day4/migration.xlsx) covers all 91 earlier screens. **Mapped** names the current route or service owner.
 **Lab only** means a device, live provider, signed installer or deployed service still needs qualification.
 See [standalone setup, verification, export and the 19 follow-up entries](day4/local.md).
 
@@ -235,11 +238,32 @@ for reconciliation. The local process neither starts new subscription terms nor 
 
 ## Verification boundary
 
-See [Workflow coverage](day4/workflows.md) and the workbook's Day 4 evidence sheet. The rehearsal uses disposable
-PostgreSQL 18 databases on port 5499, local providers, a Linux display and temporary signing material. Hardware,
-Windows, live payouts and callbacks, actual fiscal equipment, a real mail/SMS delivery and production migration
-remain outside that evidence. Signed transfer tests use the retained transfer engine on upgraded schemas.
-The device relocation tests exercise the v2 move protocol and queued sales separately.
+On 31 December 2026, the combined result was **837 distinct xUnit cases passed, 0 failed, 0 outstanding**.
+The [fixture guide](day4/verification.md) explains how to reproduce the runs. The **Day 4 evidence** sheet
+retains the earlier counts for comparison.
+
+| Run | New passes | Evidence |
+| --- | ---: | --- |
+| Linux Release at `ca95b7d6` | 805 | All 620 methods ran or reported a conditional skip across 31 groups. The 837 cases included 32 skips. |
+| Separate Linux fixtures at `ca95b7d6` | 30 | 20 signed licence, 6 browser, 3 published till and 1 update and rollback case. The repeated power-cut case counts once. |
+| [Windows Actions run 52956082821](https://github.com/adzamkomladev/shopper/actions/runs/52956082821) at `2bed9ede` | 2 | Printer enumeration and invalid queue and COM handling passed. The Windows spooler delivered an 89-byte ESC/POS page to a file-backed queue, including the cut command. |
+
+The Windows commit added only the workflow. Matching full case names, including theory arguments,
+accounts for all 32 skips. The 48 standalone and 13 hosted browser scenarios overlap the managed
+checks and are reported separately. The [workflow inventory](day4/workflows.md) describes the 21
+binding families and box jobs. The 80 mapped and 11 lab-only screen entries describe shop readiness,
+independently of the test count.
+
+### What still needs physical or production verification
+
+| Area | Evidence still needed |
+| --- | --- |
+| Till hardware | On representative Windows PCs, run a keyboard-only shift, check display scaling and scan latency under shop load. Check the scanner, scale, drawer, pole and second display. Print and cut paper over the intended USB or serial connection. Disconnect and retry without repeating the sale or drawer kick. |
+| Installation and recovery | Verify trusted signed Windows installation, encrypted profile adoption, activation, updates and rollback against the deployed version. The Linux rollback used source snapshot `8408ae6c`. Test power and network loss, storage recovery and a spare-box restore on site. |
+| Hosted service and box | Verify the intended Compose image, single service, TLS and proxy settings, relay publication and recovery under real connectivity. Exercise provider retries and delivery for each background job. |
+| Payments and identity | Confirm merchant collection, settlement, payouts, refunds, renewal and signed callback routing with live providers. Verify licence issuance and replacement, identity and business reviews, private document access, email and SMS delivery. |
+| Fiscal and tax | Check certified equipment, submission, rejection recovery and archived documents. Have the authorised operator reconcile the VAT return and confirm filing. |
+| Shop transfer | Rehearse both directions with the deployed versions, trusted keys and approved shop data. Confirm source fencing, queued sales, receipt ranges, stock, journals, audit, payments and workflow ownership before operator acceptance. The lab tested signed transfers and device relocation separately. |
 
 Keep the established service for relay fulfilment, pending v1 waits and changes of shop authority.
 See [offline box activation](day4/local.md#activating-an-installed-box) for the request code, installation,

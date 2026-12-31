@@ -27,12 +27,6 @@ public sealed partial class ShopClient : IDisposable
         _http.DefaultRequestHeaders.Add(Protocol.Header, Protocol.Version.ToString());
     }
 
-    public Task<ShopResponse> ShopAsync(CancellationToken ct = default) =>
-        GetAsync("/api/shop", ContractsJson.Default.ShopResponse, ct);
-
-    public Task<EnrollResponse> EnrollAsync(EnrollRequest request, CancellationToken ct = default) =>
-        PostAsync("/api/devices/enroll", request, ContractsJson.Default.EnrollRequest, ContractsJson.Default.EnrollResponse, ct);
-
     public Task<StaffResponse> StaffAsync(CancellationToken ct = default) =>
         GetAsync("/api/devices/staff", ContractsJson.Default.StaffResponse, ct);
 

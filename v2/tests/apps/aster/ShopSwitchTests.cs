@@ -19,7 +19,8 @@ public sealed class ShopSwitchTests
         provider.Answers["/refund"] = () => (200, """{"status":true,"data":{"status":"pending","id":43}}""");
         await using var box = await Box.StartAsync(db, provider.Address);
         await SignupTests.EnableAsync(box, provider);
-        using var guest = new Browser(box.Address);
+        await using var aster = await box.StartSiblingAsync("aster");
+        using var guest = new Browser(aster.Address);
         var url = $"/shop/makola/orders/{order}";
         var card = new { key = basket.Key, method = "card" };
         await guest.PostAsync($"{url}/pay", card);
@@ -77,7 +78,8 @@ public sealed class ShopSwitchTests
         provider.Say("/charge", "send_otp");
         await using var box = await Box.StartAsync(db, provider.Address);
         await SignupTests.EnableAsync(box, provider);
-        using var guest = new Browser(box.Address);
+        await using var aster = await box.StartSiblingAsync("aster");
+        using var guest = new Browser(aster.Address);
         var url = $"/shop/makola/orders/{order}/pay";
         await guest.PostAsync(
             url,

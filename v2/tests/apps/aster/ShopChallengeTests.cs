@@ -31,7 +31,8 @@ public sealed class ShopChallengeTests
         ShopAccountTests.Texts(box, provider);
         Configure(box, provider);
         await SignupTests.EnableAsync(box, provider);
-        using var guest = new Browser(box.Address);
+        await using var aster = await box.StartSiblingAsync("aster");
+        using var guest = new Browser(aster.Address);
         const string root = "/shop/makola";
         var phone = new { phone = "0241234567" };
         await guest.PostAsync($"{root}/signin", phone);

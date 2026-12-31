@@ -36,7 +36,8 @@ public sealed class ShopAccountTests
             """
         );
         var id = await db.OneAsync("SELECT id FROM shop_login LIMIT 1");
-        using var guest = new Browser(box.Address);
+        await using var aster = await box.StartSiblingAsync("aster");
+        using var guest = new Browser(aster.Address);
         var refused = await guest.PostAsync($"{Root}/signin", new { phone = "0241234567" });
         Assert.Contains("This shop has sent too many codes", refused);
         Assert.Contains("This shop has sent too many codes", await guest.PostAsync($"{Root}/signin/{id}/resend", new { }));
@@ -61,8 +62,9 @@ public sealed class ShopAccountTests
         await using var box = await Box.StartAsync(db);
         Texts(box, sms);
         await SignupTests.EnableAsync(box, sms);
-        using var guest = new Browser(box.Address);
-        using var stranger = new Browser(box.Address);
+        await using var aster = await box.StartSiblingAsync("aster");
+        using var guest = new Browser(aster.Address);
+        using var stranger = new Browser(aster.Address);
         var receipt = $"{Root}/receipts/{mine}";
         Assert.Equal(HttpStatusCode.NotFound, await guest.StatusAsync(receipt));
         await guest.PostAsync($"{Root}/signin", new { phone = "0241234567" });
@@ -85,7 +87,7 @@ public sealed class ShopAccountTests
         await stranger.PostAsync($"{path}/verify", new { code });
         Assert.Equal(HttpStatusCode.NotFound, await stranger.StatusAsync(receipt));
         Assert.Equal("1", await db.OneAsync("SELECT count(*) FROM shop_session"));
-        Assert.Equal(HttpStatusCode.Redirect, await guest.StatusAsync("/products"));
+        Assert.Equal(HttpStatusCode.Redirect, await guest.StatusAsync(new Uri(box.Address, "/products").ToString()));
         await guest.PostAsync($"{Root}/account", new { name = "Esi Mensah", email = "esi@shop.test" });
         var home = new
         {
@@ -125,7 +127,8 @@ public sealed class ShopAccountTests
         await using var box = await Box.StartAsync(db);
         Texts(box, sms);
         await SignupTests.EnableAsync(box, sms);
-        using var browser = new Browser(box.Address);
+        await using var aster = await box.StartSiblingAsync("aster");
+        using var browser = new Browser(aster.Address);
         var form = new { phone = "0246789012" };
         await browser.PostAsync($"{Root}/signin", form);
         var login = await db.OneAsync("SELECT id FROM shop_login");

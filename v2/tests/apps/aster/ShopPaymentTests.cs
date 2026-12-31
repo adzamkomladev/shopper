@@ -27,7 +27,8 @@ public sealed class ShopPaymentTests
         await using var box = await Box.StartAsync(database, provider.Address);
         ShopAccountTests.Texts(box, provider);
         await SignupTests.EnableAsync(box, provider);
-        using var guest = new Browser(box.Address);
+        await using var aster = await box.StartSiblingAsync("aster");
+        using var guest = new Browser(aster.Address);
         var url = $"/shop/makola/orders/{id}";
         var follow = $"{url}?t={basket.Key}";
         await guest.PostAsync($"{url}/pay", new { key = Guid.NewGuid(), method = "card" });
@@ -45,7 +46,7 @@ public sealed class ShopPaymentTests
         // The confirmation page refreshes its props in the background. Only an explicit check asks Paystack.
         using var refresh = new HttpRequestMessage(HttpMethod.Get, $"{follow}&reference={reference}");
         refresh.Headers.Add("X-Inertia-Partial-Data", "order,payment");
-        using var response = await box.Http.SendAsync(refresh);
+        using var response = await aster.Http.SendAsync(refresh);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.DoesNotContain(provider.Asked, call => call.Path.Contains("/verify/", StringComparison.Ordinal));
         await guest.ReadAsync($"{follow}&reference={reference}");
@@ -107,7 +108,8 @@ public sealed class ShopPaymentTests
         HostedCheckout.Initialize(provider);
         await using var box = await Box.StartAsync(database, provider.Address);
         await SignupTests.EnableAsync(box, provider);
-        using var guest = new Browser(box.Address);
+        await using var aster = await box.StartSiblingAsync("aster");
+        using var guest = new Browser(aster.Address);
         var url = $"/shop/makola/orders/{id}";
         await guest.PostAsync($"{url}/pay", new { key = basket.Key, method = "card" });
         var reference = await database.OneAsync("SELECT id FROM order_payment");

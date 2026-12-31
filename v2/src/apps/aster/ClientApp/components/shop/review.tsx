@@ -2,7 +2,7 @@ import { useForm } from '@inertiajs/react'
 import { Star } from 'lucide-react'
 import type { ShopOrderPage } from '../../../types/inertia'
 import { routes } from '../../../types/routes'
-import { Button, Field } from '../controls'
+import { Button, Field } from '@shopper/v2-webui/components/controls'
 
 export function Review({ shop, order, id, secret, review }: ShopOrderPage) {
   const form = useForm({ key: secret, review, rating: 0, comment: '' })

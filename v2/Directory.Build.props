@@ -8,7 +8,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <InvariantGlobalization>true</InvariantGlobalization>
-    <!-- Everything shipped is NativeAOT: the analyzers run on every build, not only on publish. -->
+    <!-- Shared libraries must remain compatible with NativeAOT for Rose and Lily. -->
     <IsAotCompatible>true</IsAotCompatible>
     <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
     <TrimmerSingleWarn>false</TrimmerSingleWarn>

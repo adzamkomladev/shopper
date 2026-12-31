@@ -1,8 +1,9 @@
 using Npgsql;
 using Shopper.Application.Assets;
 using Shopper.Application.Store;
-using Shopper.Apps.Aster.Setup;
 using Shopper.Domain.Receipts;
+using Shopper.Server.Pages;
+using Shopper.Server.Setup;
 
 namespace Shopper.Apps.Aster.Pages;
 

@@ -55,7 +55,7 @@ public sealed partial class EnrolPage(RegisterHome home, Action<RegisterFile> jo
     [Command]
     private async void Join()
     {
-        var address = ServerTrust.Address(_server.Value);
+        var address = ServerTrust.Address(_server.Value, allowShop: true);
         _serverProblem = address is null ? "Type the address as shown, starting with https://" : null;
         _codeProblem = _code.Value.Length == CodeLength ? null : "Type all six digits.";
         _nameProblem = string.IsNullOrWhiteSpace(_name.Value) ? "Give this till a name." : null;

@@ -1,6 +1,6 @@
 import { useChallenge } from '../../components/shop/challenge'
 import { Link, useForm } from '@inertiajs/react'
-import { Button, Field } from '../../components/controls'
+import { Button, Field } from '@shopper/v2-webui/components/controls'
 import { Refusal, ShopFrame } from '../../components/shop/frame'
 import type { ShopLoginPage } from '../../../types/inertia'
 import { routes } from '../../../types/routes'

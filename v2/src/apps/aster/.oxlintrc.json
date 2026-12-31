@@ -19,12 +19,5 @@
     "jsx-a11y/no-noninteractive-element-to-interactive-role": "off",
     "unicorn/consistent-function-scoping": "off"
   },
-  "ignorePatterns": [
-    "types/**",
-    "ClientApp/lib/inertia-signalr.ts",
-    "node_modules/**",
-    "bin/**",
-    "obj/**",
-    "wwwroot/build/**"
-  ]
+  "ignorePatterns": ["types/**", "node_modules/**", "bin/**", "obj/**", "wwwroot/build/**", "ssr/**"]
 }

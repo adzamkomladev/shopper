@@ -1,10 +1,12 @@
 # Shopper v2
 
-A supermarket till for Ghana that keeps selling when the network is down. Shopper has two native programs.
+A supermarket till for Ghana that keeps selling when the network is down. Shops can run locally or use the hosted platform.
 
 - **The box**: one process that serves the back office, the browser checkout, the tills' API, live updates, jobs and
   workflows. PostgreSQL holds the record.
 - **The till**: a native window with its own encrypted store. It sells offline and sends each sale once.
+
+For online shops, [the hosted services](deploy/hosted/README.md) share a PostgreSQL database.
 
 The rules for working here are in [AGENTS.md](AGENTS.md). See [Day 1 evidence](docs/day1.md) and
 [Day 2 progress and stock-count limitations](docs/day2.md). The [Day 3 guide](docs/day3.md) covers the checkout,
@@ -20,13 +22,21 @@ Choose a flower for a runnable app and a responsibility for a library. Each sour
 | Project | Responsibility |
 | --- | --- |
 | [Lily](src/apps/lily/README.md) | Runs the native till, including offline checkout. |
-| [Aster](src/apps/aster/README.md) | Hosts the Inertia.Net application, till API, live hub and jobs in one process. |
+| [Aster](src/apps/aster/README.md) | Customer marketplace and shopping with Inertia.Net SSR and SPA navigation. |
+| [Iris](src/apps/iris/README.md) | Merchant signup, subscriptions, licences, archive exports and back office in an Inertia.Net SPA. |
+| [Dahlia](src/apps/dahlia/README.md) | Platform administration in an Inertia.Net SPA. |
+| [Rose](src/apps/rose/README.md) | Self-hosted NativeAOT API with embedded Runwick and SignalR. |
+| [Poppy](src/apps/poppy/README.md) | Hosted JIT API for online shops and their tills. |
+| [Lotus](src/apps/lotus/README.md) | Hosted Runwick worker and workflow recovery service. |
+| [Violet](src/apps/violet/README.md) | Hosted SignalR service for Lily and Iris. |
+| [Server](src/lib/server/README.md) | Shared HTTP, authentication and service setup. |
+| [Web UI](src/lib/webui/README.md) | Shared React controls and styling. |
 | [Domain](src/lib/domain/README.md) | Defines the rules shared by the till and server. |
-| [Contracts](src/lib/contracts/README.md) | Defines the data exchanged by Lily and Aster. |
+| [Contracts](src/lib/contracts/README.md) | Defines the data exchanged by Lily and the APIs. |
 | [Application](src/lib/application/README.md) | Coordinates server commands and queries. |
 | [Persistence](src/lib/persistence/README.md) | Owns PostgreSQL schema history, transactions and audit storage. |
-| [Jobs](src/lib/jobs/README.md) | Runs background work and durable workflows inside Aster. |
-| [Sync](src/lib/sync/README.md) | Connects Lily to Aster over HTTP and SignalR. |
+| [Jobs](src/lib/jobs/README.md) | Runs background work and durable workflows in Rose or Lotus. |
+| [Sync](src/lib/sync/README.md) | Connects Lily to a local box or the hosted platform over HTTP and SignalR. |
 
 ## Develop
 
@@ -37,21 +47,23 @@ docker compose -f compose.dev.yaml up -d --wait
 ```
 
 ```bash
-(cd src/apps/aster && bun install --frozen-lockfile && bun run build)
+for app in aster iris dahlia; do
+  (cd "src/apps/$app" && bun install --frozen-lockfile && bun run build)
+done
 ```
 
 ```bash
-(cd src/apps/aster && dotnet run -- demo)
+(cd src/apps/rose && dotnet run -- demo)
 ```
 
 `demo` makes one shop and prints who can sign in. It does nothing to a database that already has a shop. Then start the box
 and open http://127.0.0.1:5180:
 
 ```bash
-(cd src/apps/aster && dotnet run -- --urls http://127.0.0.1:5180)
+(cd src/apps/rose && dotnet run -- --urls http://127.0.0.1:5180)
 ```
 
-`bun dev` in `src/apps/aster` reloads pages as you edit. To set up a till, open **Tills**, get a code, and run:
+Use Iris with its Vite dev server for live edits to the staff client. To set up a till, open **Tills**, get a code, and run:
 
 ```bash
 dotnet run --project src/apps/lily
@@ -67,7 +79,9 @@ before the .NET tests. The box needs the Vite manifest even when a test signs in
 opening Chromium. Stop the Vite dev server first.
 
 ```bash
-(cd src/apps/aster && bun install --frozen-lockfile && bun run build)
+for app in aster iris dahlia; do
+  (cd "src/apps/$app" && bun install --frozen-lockfile && bun run build)
+done
 docker compose -f compose.test.yaml up -d --wait && dotnet run -c Release --project tests
 ```
 

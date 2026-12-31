@@ -1,6 +1,6 @@
 # Contracts
 
-Defines the data exchanged by Lily and Aster.
+Defines the data exchanged by Lily and the Rose and Poppy APIs.
 
 Start with `Sync.cs` for protocol negotiation and `ContractsJson.cs` for source-generated serialization. Keep transport and database access in their owning projects.
 

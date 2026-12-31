@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react'
 import type { ShopReceiptPage } from '../../../types/inertia'
 import { routes } from '../../../types/routes'
-import { Receipt } from '../../components/receipt'
+import { Receipt } from '@shopper/v2-webui/components/receipt'
 import { ShopFrame } from '../../components/shop/frame'
 
 export default function Purchase({ shop, receipt, pdf, stamp }: ShopReceiptPage) {

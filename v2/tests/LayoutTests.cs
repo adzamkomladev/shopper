@@ -5,11 +5,14 @@ namespace Shopper.Tests;
 /// <summary>The rules in AGENTS.md that a compiler does not check.</summary>
 public sealed class LayoutTests
 {
-    [Fact]
-    public void Aster_hosts_its_own_Inertia_pages()
+    [Theory]
+    [InlineData("Aster")]
+    [InlineData("Iris")]
+    [InlineData("Dahlia")]
+    public void Each_web_app_hosts_its_own_Inertia_pages(string name)
     {
-        var app = Path.Combine(Support.CheckoutPaths.Root, "src/apps/aster");
-        var project = XDocument.Load(Path.Combine(app, "Shopper.Apps.Aster.csproj"));
+        var app = Path.Combine(Support.CheckoutPaths.Root, "src/apps", name.ToLowerInvariant());
+        var project = XDocument.Load(Path.Combine(app, $"Shopper.Apps.{name}.csproj"));
         Assert.Equal("Microsoft.NET.Sdk.Web", project.Root!.Attribute("Sdk")!.Value);
         Assert.Contains(project.Descendants("PackageReference"), p => p.Attribute("Include")?.Value == "Inertia.Net");
         var pages = Assert.Single(project.Descendants("InertiaPagesDirectory")).Value;
@@ -60,12 +63,21 @@ public sealed class LayoutTests
     [InlineData("Persistence", "Domain")]
     [InlineData("Application", "Contracts Persistence")]
     [InlineData("Jobs", "Application")]
-    [InlineData("Aster", "Application Jobs")]
+    [InlineData("Server", "Application Jobs")]
+    [InlineData("Aster", "Server")]
+    [InlineData("Iris", "Server")]
+    [InlineData("Dahlia", "Server")]
+    [InlineData("Rose", "Server")]
+    [InlineData("Poppy", "Server")]
+    [InlineData("Lotus", "Server")]
+    [InlineData("Violet", "Server")]
     [InlineData("Sync", "Contracts")]
     [InlineData("Lily", "Domain Sync")]
     public void Projects_reference_only_what_they_may(string project, string allowed)
     {
-        var group = project is "Aster" or "Lily" ? "Apps" : "Lib";
+        var group = project is "Aster" or "Lily" or "Iris" or "Dahlia" or "Rose" or "Poppy" or "Lotus" or "Violet"
+            ? "Apps"
+            : "Lib";
         var file = Path.Combine(
             Support.CheckoutPaths.Root,
             "src",

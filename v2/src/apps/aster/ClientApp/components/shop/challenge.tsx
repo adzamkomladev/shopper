@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { Button } from '../controls'
+import { Button } from '@shopper/v2-webui/components/controls'
 
 declare global {
   interface Window {

@@ -3,8 +3,8 @@ using System.Globalization;
 using Npgsql;
 using Shopper.Application.Orders;
 using Shopper.Application.Store;
-using Shopper.Apps.Aster.Setup;
 using Shopper.Domain;
+using Shopper.Server.Setup;
 
 namespace Shopper.Apps.Aster.Pages;
 

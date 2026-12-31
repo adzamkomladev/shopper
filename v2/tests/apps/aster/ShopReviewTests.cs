@@ -22,7 +22,8 @@ public sealed class ShopReviewTests
         using var provider = new FakePaystack();
         await using var box = await Box.StartAsync(db);
         await SignupTests.EnableAsync(box, provider);
-        using var guest = new Browser(box.Address);
+        await using var aster = await box.StartSiblingAsync("aster");
+        using var guest = new Browser(aster.Address);
         var path = $"/shop/makola/orders/{order}";
         var after = DateTimeOffset.UtcNow.AddDays(1);
         var link = Sign(shop.Context.OrgId, order, after);
@@ -80,8 +81,12 @@ public sealed class ShopReviewTests
         );
         using var provider = new FakePaystack();
         await using var box = await Box.StartAsync(db);
+        await using var aster = Box.CreateHost(db, "aster");
+        box.Settings["SHOPPER_STOREFRONT_ORIGIN"] = aster.Address.ToString();
         ShopAccountTests.Texts(box, provider);
         await SignupTests.EnableAsync(box, provider);
+        aster.CopySettingsFrom(box);
+        await aster.StartAsync();
         using var producer = new JobProducer(db);
         var flow = new OrderReviewFlow(producer.Commands);
         await flow.StartAsync(shop.Context, order, default);
@@ -97,8 +102,9 @@ public sealed class ShopReviewTests
         var link = new Uri(
             ((string)asked.Body!["message"]!).Split(' ').Single(w => w.StartsWith("http", StringComparison.Ordinal))
         );
+        Assert.Equal(aster.Address.Authority, link.Authority);
         Assert.Equal($"/shop/makola/orders/{order}", link.AbsolutePath);
-        Assert.Contains("\"reviewable\":true", await box.Http.GetStringAsync(link));
+        Assert.Contains("\"reviewable\":true", await aster.Http.GetStringAsync(link));
     }
 
     private static string Sign(Guid orgId, Guid orderId, DateTimeOffset at)
@@ -135,8 +141,7 @@ public sealed class ShopReviewTests
               {bytes.Length},'{hash}','{hash}')
             """
         );
-        await using var box = await Box.StartAsync(db);
-        await box.KillAsync();
+        await using var box = Box.CreateHost(db, "aster");
         using var bucket = new ReceiptBucket(box, "auto");
         bucket.Put($"/receipts/{org}/images/milo.png", bytes);
         await box.StartAsync();

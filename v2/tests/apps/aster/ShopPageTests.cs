@@ -28,7 +28,7 @@ public sealed partial class ShopPageTests
     {
         await using var database = await Database.EmptyAsync();
         await OnlineShop.OpenAsync(database);
-        await using var box = await Box.StartAsync(database);
+        await using var box = await Box.StartHostAsync(database, "aster");
         await box.KillAsync();
         box.Settings["SHOPPER_PUBLIC_ORIGIN"] = "https://portal.example.test";
         box.Settings["SHOPPER_SHOP_URL"] = "https://market.example.test";
@@ -56,8 +56,9 @@ public sealed partial class ShopPageTests
         await using var database = await Database.EmptyAsync();
         var shop = await OnlineShop.OpenAsync(database);
         await using var box = await Box.StartAsync(database);
-        using var guest = new Browser(box.Address);
-        using var stranger = new Browser(box.Address);
+        await using var aster = await box.StartSiblingAsync("aster");
+        using var guest = new Browser(aster.Address);
+        using var stranger = new Browser(aster.Address);
 
         Assert.Contains("Milo tin 400 g", await guest.ReadAsync("/shop/MAKOLA?q=milo"));
         var milo = await shop.ProductAsync("MILO-400");
@@ -94,20 +95,27 @@ public sealed partial class ShopPageTests
         await using var database = await Database.EmptyAsync();
         await OnlineShop.OpenAsync(database);
         await using var box = await Box.StartAsync(database);
+        await using var aster = await box.StartSiblingAsync("aster");
         using var staff = new Browser(box.Address);
         await staff.PostAsync("/sign-in", new { email = "ama@makola.test", password = "makola-owner" });
         Assert.Contains("Ama Owusu", await staff.ReadAsync("/products"));
 
         foreach (var page in (string[])["", "/cart", "/checkout"])
         {
-            var body = await staff.ReadAsync($"/shop/makola{page}");
+            var body = await staff.ReadAsync(new Uri(aster.Address, $"/shop/makola{page}").ToString());
             Assert.Contains("Makola Fresh Market", body);
             Assert.DoesNotContain("Ama Owusu", body);
             Assert.DoesNotContain(await database.OneAsync("SELECT id FROM org"), body);
         }
-        Assert.Equal(HttpStatusCode.NotFound, await staff.StatusAsync("/shop/nobody"));
-        Assert.Equal(HttpStatusCode.NotFound, await staff.StatusAsync($"/shop/makola/products/{Guid.NewGuid()}"));
-        Assert.Equal(HttpStatusCode.NotFound, await staff.StatusAsync($"/shop/makola?branch={Guid.NewGuid()}"));
+        Assert.Equal(HttpStatusCode.NotFound, await staff.StatusAsync(new Uri(aster.Address, "/shop/nobody").ToString()));
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            await staff.StatusAsync(new Uri(aster.Address, $"/shop/makola/products/{Guid.NewGuid()}").ToString())
+        );
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            await staff.StatusAsync(new Uri(aster.Address, $"/shop/makola?branch={Guid.NewGuid()}").ToString())
+        );
     }
 
     [Fact]
@@ -115,7 +123,7 @@ public sealed partial class ShopPageTests
     {
         await using var database = await Database.EmptyAsync();
         await OnlineShop.OpenAsync(database);
-        await using var box = await Box.StartAsync(database);
+        await using var box = await Box.StartHostAsync(database, "aster");
         foreach (var cookie in (string[])["x", "a.b.c", "..", "AAAA.BBBB.CCCC-9999999999999999999"])
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, "/shop/makola/cart");
@@ -135,7 +143,7 @@ public sealed partial class ShopPageTests
     {
         await using var db = await Database.EmptyAsync();
         var shop = await OnlineShop.OpenAsync(db);
-        await using var box = await Box.StartAsync(db);
+        await using var box = await Box.StartHostAsync(db, "aster");
         using var guest = new Browser(box.Address);
         const string checkout = "/shop/makola/checkout";
         await guest.PostAsync("/shop/makola/cart", new { product = await shop.ProductAsync("MILO-400"), quantity = "2" });
@@ -170,7 +178,7 @@ public sealed partial class ShopPageTests
         await using var db = await Database.EmptyAsync();
         var shop = await OnlineShop.OpenAsync(db);
         await shop.LeaveAsync("MILO-400", 37000);
-        await using var box = await Box.StartAsync(db);
+        await using var box = await Box.StartHostAsync(db, "aster");
         using var guest = new Browser(box.Address);
         await guest.PostAsync("/shop/makola/cart", new { product = await shop.ProductAsync("MILO-400"), quantity = "100" });
         var page = await guest.ReadAsync("/shop/makola/cart");

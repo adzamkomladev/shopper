@@ -46,7 +46,7 @@ endpoints at an unused loopback port and start the server from `v2/`.
 ```bash
 export SHOPPER_PAYSTACK_ADDRESS=http://127.0.0.1:1/ SHOPPER_EMAIL_ADDRESS=http://127.0.0.1:1/
 export SHOPPER_SMS_ADDRESS=http://127.0.0.1:1/ SHOPPER_TURNSTILE_ADDRESS=http://127.0.0.1:1/
-box="$PWD/src/apps/aster/bin/Release/net10.0/shopper"
+box="$PWD/src/apps/rose/bin/Release/net10.0/shopper"
 "$box" demo online
 "$box" --urls http://127.0.0.1:5180
 ```
@@ -55,12 +55,20 @@ In the test shell select the ordinary demo cases. The five service-backed specs 
 run separately. Run from `v2/` so the export test can find the v1 archive verifier through `vpx`.
 
 ```bash
-mapfile -t specs < <(find tests/apps/aster/browser -name '*.spec.ts' | sort |
+mapfile -t specs < <(find tests/apps/iris/browser -name '*.spec.ts' | sort |
   grep -Ev '/management/(identity|kyb|kybstorage|workbook|paymentrefund|tiers|customeraccess)\.spec\.ts$')
-"$playwright" test -c tests/apps/aster/browser "${specs[@]}" --workers=1
+SHOPPER_IRIS_URL=http://127.0.0.1:5180 "$playwright" test -c tests/apps/iris/browser "${specs[@]}" --workers=1
 ```
 
-Stop that server. Seed a second empty demo database as above. Before signing in, run this SQL **only
+For the storefront tests, restart Rose on port 5186 to keep the worker running. In separate shells using the same database, start the Aster renderer and web host. Run the tests from a third shell.
+
+```bash
+(cd src/apps/aster && bun run build:ssr && bun run ssr)
+SHOPPER_SSR_URL=http://127.0.0.1:13714 src/apps/aster/bin/Release/net10.0/aster --urls http://127.0.0.1:5180
+"$playwright" test -c tests/apps/aster/browser --workers=1
+```
+
+Stop the servers. Seed a second empty demo database as above. Before signing in, run this SQL **only
 in the second disposable database** to restrict Yaw to one branch. Check that it inserts one row.
 
 ```sql
@@ -77,7 +85,7 @@ With the second server on port 5180, run the branch permissions and loyalty tier
 
 ```bash
 SHOPPER_DISPOSABLE_MANAGEMENT_FIXTURE=1 SHOPPER_BRANCH_MANAGER_FIXTURE=1 \
-  "$playwright" test -c tests/apps/aster/browser management/customeraccess.spec.ts management/tiers.spec.ts --workers=1
+  "$playwright" test -c tests/apps/iris/browser management/customeraccess.spec.ts management/tiers.spec.ts --workers=1
 ```
 
 ## Published till and Linux rollback
@@ -86,7 +94,7 @@ Use the NativeAOT build prerequisites and an earlier Linux box with its matching
 `SHOPPER_PREVIOUS_BOX` to that executable's absolute path. Keep the current box unpinned.
 
 ```bash
-dotnet publish src/apps/aster -c Release -r linux-x64 -o "$lab/box"
+dotnet publish src/apps/rose -c Release -r linux-x64 -o "$lab/box"
 dotnet publish src/apps/lily -c Release -r linux-x64 -o "$lab/till"
 SHOPPER_BOX="$lab/box/shopper" SHOPPER_TILL="$lab/till/shopper-till" \
   SHOPPER_PREVIOUS_BOX="${SHOPPER_PREVIOUS_BOX:?previous Linux box required}" \
@@ -105,7 +113,7 @@ separate publish step. Keep the private key local to the test fixture and out of
 fixtures="$lab/fixtures"
 (cd .. && vpx tests/support/licence/v2fixtures.ts "$fixtures")
 SHOPPER_LICENCE_ISSUER="$(cat "$fixtures/issuer.pub")" \
-  dotnet publish src/apps/aster -c Release -r linux-x64 -o "$lab/pinned"
+  dotnet publish src/apps/rose -c Release -r linux-x64 -o "$lab/pinned"
 SHOPPER_BOX="$lab/pinned/shopper" SHOPPER_LICENCE_CLI_BOX="$lab/pinned/shopper" \
   SHOPPER_LICENCE_TESTS=1 SHOPPER_LICENCE_FIXTURES="$fixtures" \
   SHOPPER_LICENCE_TEST_KEY="$fixtures/issuer.private" \

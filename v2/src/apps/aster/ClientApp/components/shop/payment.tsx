@@ -1,7 +1,7 @@
 import { Link, useForm } from '@inertiajs/react'
 import type { ShopOrderPage } from '../../../types/inertia'
 import { routes } from '../../../types/routes'
-import { Button, Choice, Field } from '../controls'
+import { Button, Choice, Field } from '@shopper/v2-webui/components/controls'
 
 const action = 'grid min-h-12 place-items-center rounded-lg bg-brand px-4 font-medium text-on-brand hover:opacity-90'
 const kinds = [

@@ -69,7 +69,8 @@ public sealed class Browser : IDisposable
     /// <summary>Posts a form and returns the page it leads to.</summary>
     public async Task<string> PostAsync(string path, object form, bool forged = false)
     {
-        await _http.GetAsync("/sign-in");
+        var entry = path.StartsWith("/shop/", StringComparison.Ordinal) ? "/" : "/sign-in";
+        using var entryPage = await _http.GetAsync(entry);
         using var request = new HttpRequestMessage(HttpMethod.Post, path)
         {
             Content = JsonContent.Create(form, options: JsonSerializerOptions.Web),
@@ -78,13 +79,14 @@ public sealed class Browser : IDisposable
         request.Headers.Add("X-Requested-With", "XMLHttpRequest");
         request.Headers.Referrer = new Uri(
             _http.BaseAddress!,
-            path.StartsWith("/checkout/", StringComparison.Ordinal) ? "/checkout" : "/sign-in"
+            path.StartsWith("/checkout/", StringComparison.Ordinal) ? "/checkout" : entry
         );
         if (!forged)
-            request.Headers.Add(
-                "X-XSRF-TOKEN",
-                Uri.UnescapeDataString(_cookies.GetCookies(_http.BaseAddress!)["XSRF-TOKEN"]!.Value)
-            );
+        {
+            var token = _cookies.GetCookies(_http.BaseAddress!)["XSRF-TOKEN"];
+            Assert.True(token is not null, $"No CSRF cookie from GET {entry}. HTTP {(int)entryPage.StatusCode}.");
+            request.Headers.Add("X-XSRF-TOKEN", Uri.UnescapeDataString(token.Value));
+        }
         var answer = await _http.SendAsync(request);
         // Every page renews the CSRF token, so the next form needs the page itself, not a redirect on the way.
         while (answer.Headers.Location is { } next)

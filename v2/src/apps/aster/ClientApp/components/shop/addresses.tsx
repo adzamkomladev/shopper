@@ -2,7 +2,7 @@ import { useForm } from '@inertiajs/react'
 import { useState } from 'react'
 import type { AddressForm, ShopProfile } from '../../../types/inertia'
 import { routes } from '../../../types/routes'
-import { Button, Field } from '../controls'
+import { Button, Field } from '@shopper/v2-webui/components/controls'
 
 type Props = { shop: string; profile: ShopProfile }
 

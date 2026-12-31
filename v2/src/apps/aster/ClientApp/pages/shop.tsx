@@ -1,11 +1,11 @@
 import { Link, router } from '@inertiajs/react'
 import { Search } from 'lucide-react'
 import { useRef } from 'react'
-import { Button } from '../components/controls'
-import { Nothing } from '../components/search-list'
+import { Button } from '@shopper/v2-webui/components/controls'
+import { Nothing } from '@shopper/v2-webui/components/search-list'
 import { Refusal, ShopFrame } from '../components/shop/frame'
 import { ProductTile } from '../components/shop/tile'
-import { shortcuts } from '../lib/shortcuts'
+import { shortcuts } from '@shopper/v2-webui/lib/shortcuts'
 import { routes } from '../../types/routes'
 import type { ShopPage } from '../../types/inertia'
 
@@ -37,6 +37,7 @@ export default function Shop({ shop, categories, category, search, list, reviews
               ref={box}
               key={search}
               type="search"
+              name="q"
               defaultValue={search}
               maxLength={100}
               aria-label="Search products"

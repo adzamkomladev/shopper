@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <AssemblyName>shopper</AssemblyName>
+    <RootNamespace>Shopper.Apps.Rose</RootNamespace>
+    <PublishAot>true</PublishAot>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../lib/server/Shopper.Lib.Server.csproj" />
+    <Content Include="../iris/app.html" Link="app.html" CopyToOutputDirectory="PreserveNewest" />
+    <Content
+      Include="../iris/wwwroot/**/*"
+      Exclude="../iris/wwwroot/hot"
+      Link="wwwroot/%(RecursiveDir)%(Filename)%(Extension)"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+  </ItemGroup>
+</Project>

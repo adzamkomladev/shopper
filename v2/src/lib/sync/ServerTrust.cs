@@ -41,14 +41,23 @@ public sealed class ServerTrust(string? pinnedPem)
         };
 
     /// <summary>What a person types as the server's address. The token travels here, so plain HTTP stays on this computer.</summary>
-    public static Uri? Address(string typed)
+    public static Uri? Address(string typed, bool allowShop = false)
     {
         var text = typed.Trim().TrimEnd('/');
         if (!Uri.TryCreate(text.Contains("://") ? text : $"https://{text}", UriKind.Absolute, out var address))
             return null;
         var secure = address.Scheme == Uri.UriSchemeHttps || (address.Scheme == Uri.UriSchemeHttp && address.IsLoopback);
-        return secure && address.AbsolutePath == "/" ? address : null;
+        if (!secure || address.UserInfo.Length != 0 || address.Query.Length != 0 || address.Fragment.Length != 0)
+            return null;
+        return address.AbsolutePath == "/" || allowShop && ShopCode(address) is not null ? address : null;
     }
+
+    /// <summary>A hosted enrolment address identifies the shop in its path.</summary>
+    public static string? ShopCode(Uri address) =>
+        address.AbsolutePath.Split('/') is ["", "shop", { Length: > 0 and <= 80 } code]
+        && code.All(c => char.IsAsciiLetterOrDigit(c) || c == '-')
+            ? code
+            : null;
 
     /// <summary>
     /// The root of a box on this network, or null for a server with a public name. This is the only request that trusts an

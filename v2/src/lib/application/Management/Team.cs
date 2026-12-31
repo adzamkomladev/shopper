@@ -88,7 +88,7 @@ internal sealed partial record Desk
                     ),
                 ]
                 : [];
-        if (Site.Origin is null && May("user.write") && May("role.write") && May("cashier.pin.assign") && roles.Count > 0)
+        if (!Site.Hosted && May("user.write") && May("role.write") && May("cashier.pin.assign") && roles.Count > 0)
             invite =
             [
                 new(

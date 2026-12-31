@@ -3,5 +3,5 @@
   "semi": false,
   "singleQuote": true,
   "trailingComma": "all",
-  "ignorePatterns": ["types/**", "node_modules/**", "bin/**", "obj/**", "wwwroot/build/**"]
+  "ignorePatterns": ["types/**", "node_modules/**", "bin/**", "obj/**", "wwwroot/build/**", "ssr/**"]
 }

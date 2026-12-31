@@ -1,8 +1,8 @@
 using System.Security.Cryptography;
 using Npgsql;
 using Shopper.Application.Orders;
-using Shopper.Apps.Aster.Setup;
 using Shopper.Persistence;
+using Shopper.Server.Setup;
 
 namespace Shopper.Apps.Aster.Pages;
 

@@ -27,15 +27,23 @@ function hotFile(): Plugin {
   }
 }
 
-export default defineConfig(({ command }) => ({
+export default defineConfig(({ command, isSsrBuild }) => ({
   base: command === 'build' ? '/build/' : '/',
   publicDir: false,
-  plugins: [react(), tailwindcss(), inertia({ ssr: false }), hotFile()],
+  ssr: command === 'build' ? { noExternal: true } : {},
+  plugins: [
+    react(),
+    tailwindcss(),
+    inertia({ ssr: { entry: 'ClientApp/ssr.ts', host: '127.0.0.1', port: 13714, sourcemap: false } }),
+    hotFile(),
+  ],
   server: { port: 5190, strictPort: true, origin },
-  build: {
-    outDir: path.join(wwwroot, 'build'),
-    emptyOutDir: true,
-    manifest: true,
-    rolldownOptions: { input: 'ClientApp/app.tsx' },
-  },
+  build: isSsrBuild
+    ? { outDir: 'ssr', emptyOutDir: true }
+    : {
+        outDir: path.join(wwwroot, 'build'),
+        emptyOutDir: true,
+        manifest: true,
+        rolldownOptions: { input: 'ClientApp/app.tsx' },
+      },
 }))

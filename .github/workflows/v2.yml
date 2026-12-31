@@ -25,8 +25,11 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with: { global-json-file: v2/global.json }
       - uses: oven-sh/setup-bun@v2
-      - run: bun install --frozen-lockfile && bun run check && bun run build
-        working-directory: v2/src/apps/aster
+      - run: |
+          for app in aster iris dahlia; do
+            (cd "src/apps/$app" && bun install --frozen-lockfile && bun run check && bun run build)
+          done
+          (cd src/apps/aster && bun run build:ssr)
       - run: dotnet tool restore && dotnet csharpier check .
       - run: docker compose -f compose.test.yaml up -d --wait
       # CushtyUI draws the till's window with OpenGL ES, in software here.
@@ -43,11 +46,11 @@ jobs:
         with: { global-json-file: v2/global.json }
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile && bun run build
-        working-directory: v2/src/apps/aster
+        working-directory: v2/src/apps/iris
       - run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends clang zlib1g-dev libegl1 libgles2 libgl1-mesa-dri
-      - run: dotnet publish src/apps/aster -c Release -r linux-x64 -o out/box
+      - run: dotnet publish src/apps/rose -c Release -r linux-x64 -o out/box
       - run: dotnet publish src/apps/lily -c Release -r linux-x64 -o out/till
       - run: docker compose -f compose.test.yaml up -d --wait
       - run: |

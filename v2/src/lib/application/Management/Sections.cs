@@ -120,7 +120,7 @@ public sealed partial class ManagementDesk
             .Where(s =>
                 Allows(s.Key, s.Permission, permissions)
                 && (!s.Global || branches.Count == 0)
-                && (s.Key != "online" || site.Origin is null)
+                && (s.Key != "online" || !site.Hosted)
                 && (member.Mode != "relay" || s.Key == "billing")
             )
             .Select(s => new DeskOption(s.Key, s.Label))

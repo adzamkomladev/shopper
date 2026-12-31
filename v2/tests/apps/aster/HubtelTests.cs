@@ -63,7 +63,8 @@ public sealed class HubtelTests
         using var provider = new FakePaystack();
         await using var box = await Box.StartAsync(db);
         await ConfigureAsync(db, box, provider);
-        using var guest = new Browser(box.Address);
+        await using var aster = await box.StartSiblingAsync("aster");
+        using var guest = new Browser(aster.Address);
         var root = $"/shop/makola/orders/{order}";
         var form = new
         {

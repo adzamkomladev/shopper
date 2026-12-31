@@ -1,26 +1,11 @@
 # Aster
 
-Aster is Shopper’s Inertia.Net application. The shop runs one native executable, `shopper`.
-ASP.NET Core serves the React checkout, back office and public pages alongside the till API,
-SignalR hub and Runwick worker.
+Customer marketplace and shopping with Inertia.Net SSR and SPA navigation.
 
-## Follow a request
+The landing page lists shops with a public catalogue. Open a shop at `/shop/{slug}`. Customer sessions, baskets and orders belong here. The server maps the customer routes in [Program.cs](Program.cs) and [Pages](Pages/). React pages live in [ClientApp/pages](ClientApp/pages/).
 
-Start in [Program.cs](Program.cs). [Pages](Pages/) maps browser routes and builds page props.
-[PagesSetup.cs](Pages/PagesSetup.cs) connects those props to the React pages in
-[ClientApp/pages](ClientApp/pages/) and generates TypeScript definitions under [types](types/).
-Change the server definitions when the page contract changes.
+Build the client with `bun install --frozen-lockfile && bun run build`. Build the renderer with `bun run build:ssr`, then run `bun run ssr` with Node available. Set `SHOPPER_SSR_URL=http://127.0.0.1:13714` on Aster. Keep the renderer private. If rendering is unavailable, the browser loads the SPA. In development, `bun run dev` handles both builds.
 
-[app.html](app.html) loads [ClientApp/app.tsx](ClientApp/app.tsx). Vite writes the production
-manifest and assets into `wwwroot/build/`. During development the server finds Vite via `wwwroot/hot`.
-Till requests enter through [Registers](Registers/). Business rules live in the shared libraries.
+Use `SHOPPER_STOREFRONT_ORIGIN` for customer payment callbacks and review links. The optional `SHOPPER_SHOP_URL` redirects links from the previous storefront.
 
-## Run locally
-
-Start [PostgreSQL and the demo shop](../../../README.md#develop). From this directory run
-`bun install --frozen-lockfile` and `bun run build`, then `dotnet run -- --urls http://127.0.0.1:5180`.
-For live edits, run `bun run dev` in a second terminal and visit the ASP.NET Core URL.
-Stop the Vite dev server before testing production assets.
-
-Run `bun run check` for the client and `dotnet build` for the host.
-[HTTP and browser tests](../../../tests/apps/aster) run through the [shared test runner](../../../tests/README.md).
+[Integration tests](../../../tests/apps/aster) · [Run locally](../../../README.md#develop)

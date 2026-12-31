@@ -1,10 +1,10 @@
 import { Link, router, useForm } from '@inertiajs/react'
 import type { ShopAccountPage } from '../../../types/inertia'
 import { routes } from '../../../types/routes'
-import { Button, Field } from '../../components/controls'
+import { Button, Field } from '@shopper/v2-webui/components/controls'
 import { Addresses } from '../../components/shop/addresses'
 import { Refusal, ShopFrame } from '../../components/shop/frame'
-import { cedis, when } from '../../lib/format'
+import { cedis, when } from '@shopper/v2-webui/lib/format'
 
 const panel = 'grid min-w-0 content-start gap-4 rounded-xl border border-line bg-surface p-5 sm:p-6'
 export default function Account({ shop, profile, receipts, loyalty }: ShopAccountPage) {

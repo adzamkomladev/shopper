@@ -2,7 +2,7 @@ import { Link, router } from '@inertiajs/react'
 import { Photo } from './photo'
 import { Check, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { cedis } from '../../lib/format'
+import { cedis } from '@shopper/v2-webui/lib/format'
 import { routes } from '../../../types/routes'
 import type { StoreProduct } from '../../../types/inertia'
 

@@ -1,9 +1,9 @@
 import { useChallenge } from '../../components/shop/challenge'
 import { useForm } from '@inertiajs/react'
-import { Button, Choice, Field } from '../../components/controls'
+import { Button, Choice, Field } from '@shopper/v2-webui/components/controls'
 import { Onward, Part, Refusal, ShopFrame } from '../../components/shop/frame'
 import { SlotPicker } from '../../components/shop/slots'
-import { cedis, quantity } from '../../lib/format'
+import { cedis, quantity } from '@shopper/v2-webui/lib/format'
 import { routes } from '../../../types/routes'
 import type { ShopCheckoutPage } from '../../../types/inertia'
 

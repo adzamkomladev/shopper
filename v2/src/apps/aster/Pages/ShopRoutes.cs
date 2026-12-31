@@ -1,8 +1,8 @@
 using Npgsql;
 using Shopper.Application.Orders;
-using Shopper.Apps.Aster.Setup;
 using Shopper.Domain;
 using Shopper.Persistence.Commands;
+using Shopper.Server.Setup;
 
 namespace Shopper.Apps.Aster.Pages;
 

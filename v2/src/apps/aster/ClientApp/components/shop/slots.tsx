@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { time } from '../../lib/format'
+import { time } from '@shopper/v2-webui/lib/format'
 import type { OrderSlot } from '../../../types/inertia'
-import { Choice } from '../controls'
+import { Choice } from '@shopper/v2-webui/components/controls'
 
 const day = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Africa/Accra',

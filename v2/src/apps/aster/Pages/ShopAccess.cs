@@ -1,6 +1,6 @@
 using Npgsql;
 using Shopper.Application.Store;
-using Shopper.Apps.Aster.Setup;
+using Shopper.Server.Setup;
 
 namespace Shopper.Apps.Aster.Pages;
 

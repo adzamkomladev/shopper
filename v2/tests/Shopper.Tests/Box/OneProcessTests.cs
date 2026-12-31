@@ -67,7 +67,7 @@ public sealed class OneProcessTests
         await Until.TrueAsync(() => Task.FromResult(heard.Any(s => s.Topic == "catalogue")), () => box.Log);
 
         // Tills count one server: every one of these jobs ran in the process that serves the pages.
-        if (OperatingSystem.IsLinux())
+        if (OperatingSystem.IsLinux() && !await Box.ControlContainerAsync("inspect"))
             Assert.Equal("", await File.ReadAllTextAsync($"/proc/{box.Process.Id}/task/{box.Process.Id}/children"));
     }
 

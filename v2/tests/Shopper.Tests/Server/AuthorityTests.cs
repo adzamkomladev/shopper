@@ -80,6 +80,20 @@ public sealed class AuthorityTests
         Assert.Equal("INVALID_SESSION", (await Assert.ThrowsAsync<RuleException>(() => shop.AcceptAsync(discounted))).Code);
     }
 
+    /// <summary>A v1 till asked a manager elsewhere for the discount. That answer stands in for the cashier's own permission.</summary>
+    [Fact]
+    public async Task A_discount_approved_from_elsewhere_needs_no_permission_of_the_cashiers()
+    {
+        await using var database = await Database.BeforeTradingAsync();
+        await database.RevokeAsync("sale.discount");
+        var discounted = SaleEvents.Decode(Golden.Sales.Single(s => s.Name == "line discount").Event);
+        var sale = discounted.Sale;
+        var amount = sale.Lines.Sum(l => l.Discount);
+        var id = await ApprovedElsewhere.AddAsync(database, Shop.Register, Cashier, "discount", amount);
+        await new Shop(database).AcceptAsync(discounted with { Sale = sale with { DiscountApprovalId = id } });
+        Assert.Equal(sale.Id.ToString(), await database.OneAsync("SELECT consumed_by FROM approval_request"));
+    }
+
     /// <summary>A cashier's price change stands only when a manager who may approve it is named.</summary>
     [Fact]
     public async Task A_price_override_needs_a_manager_who_may_approve_it()

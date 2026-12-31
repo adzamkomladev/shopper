@@ -1,166 +1,199 @@
 import { Head } from '@inertiajs/react'
 import { useRef, useState } from 'react'
+import { BasketCustomer, type Finding } from '../components/buyer'
+import { BasketFooter } from '../components/basket-footer'
 import { BasketLines } from '../components/basket-lines'
-import { Button } from '../components/controls'
+import { PaymentSheet } from '../components/sheet'
+import { HeldSales } from '../components/held-sales'
+import { Interrupted, useInterrupted } from '../components/interrupted'
+import { LinePrice } from '../components/pricing'
 import { Payment } from '../components/payment'
+import type { Method } from '../components/payment-fields'
 import { RegisterSetup } from '../components/register-setup'
 import { ScanBox } from '../components/scan-box'
 import { Shell } from '../components/shell'
-import { amount } from '../lib/format'
+import { availableMethods, usePaymentKeys } from '../lib/methods'
+import { useWide } from '../lib/layout'
 import { useQueue } from '../lib/queue'
 import { shortcuts } from '../lib/shortcuts'
 import { routes } from '../../types/routes'
-import type { BasketView, CheckoutPage, ProductRow, RegisterView } from '../../types/inertia'
+import type { BasketView, CheckoutPage, RegisterView } from '../../types/inertia'
 
-export default function Checkout({ register, branches, basket, matches = [], find }: CheckoutPage) {
-  if (!register || !basket)
-    return (
-      <Shell>
-        <Head title="Checkout" />
-        <RegisterSetup branches={branches} />
-      </Shell>
-    )
-  return <Selling register={register} basket={basket} matches={matches} find={find} />
+export default function Checkout({ register, basket, ...page }: CheckoutPage) {
+  const pending = useInterrupted()
+  if (pending && register) return <Interrupted id={pending} />
+  if (register && basket) return <Selling {...page} register={register} basket={basket} />
+  return (
+    <Shell>
+      <Head title="Checkout" />
+      <RegisterSetup branches={page.branches} />
+    </Shell>
+  )
 }
 
-type SellingProps = { register: RegisterView; basket: BasketView; matches: ProductRow[]; find: string }
+type SellingProps = Omit<CheckoutPage, 'register' | 'basket'> & { register: RegisterView; basket: BasketView }
 
-function Selling({ register, basket, matches, find }: SellingProps) {
+function Selling({ register, basket, matches = [], find, people = [], who, held = [], may }: SellingProps) {
+  const wide = useWide()
   const { send, busy } = useQueue()
+  const [pricing, setPricing] = useState<React.ComponentProps<typeof LinePrice> | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
   const [problem, setProblem] = useState('')
+  const [wanted, setMethod] = useState<Method>('cash')
+  const [finding, setFinding] = useState<Finding>(null)
   const scan = useRef<HTMLInputElement>(null)
   const sheet = useRef<HTMLDialogElement>(null)
-  const { lines } = basket
-  // The last line is the one just scanned, so it is the one the keys act on until another is chosen.
+  const hold = useRef<HTMLButtonElement>(null)
+  const { lines, customer } = basket
   const current = lines.find((line) => line.id === picked) ?? lines.at(-1)
   const report = { onError: setProblem, onSuccess: () => setProblem('') }
+  const { methods, used } = availableMethods(basket, may)
+  // A customer taken off the sale takes their account and points with them.
+  const method = methods.includes(wanted) ? wanted : 'cash'
 
-  const add = (code: string) => {
-    setPicked(null)
-    send(routes.checkout.lines.add(), { code }, report)
+  const reset = {
+    ...report,
+    onSuccess: () => {
+      setFinding(null)
+      setProblem('')
+      setPicked(null)
+      setMethod('cash')
+    },
   }
-  const remove = (id: string) => send(routes.checkout.lines.remove(id), {}, report)
+  const added = (touched?: string) => {
+    setProblem('')
+    setPicked(touched ?? null)
+  }
+  const add = (code: string) => send(routes.checkout.lines.add(), { code }, { ...report, onSuccess: added })
+  const remove = (id: string) => send(routes.checkout.lines.remove(id), {}, lines.length === 1 ? reset : report)
   const change = (id: string, quantity: string) => send(routes.checkout.lines.quantity(id), { quantity }, report)
+  const recall = (id: string) => send(routes.checkout.recall(id), {}, reset)
   const move = (step: number) => {
     const next = lines[lines.findIndex((line) => line.id === current?.id) + step]
     if (next) setPicked(next.id)
   }
   const focus = (id: string) => (document.getElementById(id) as HTMLInputElement | null)?.select()
-  // On a narrow window the payment form lives in the sheet, so its keys open that first.
-  const pay = (act: (form: HTMLFormElement) => void) => {
-    const form = document.querySelector<HTMLFormElement>('#payment')
-    if (form?.offsetParent) act(form)
-    else if (basket.sellable) sheet.current?.showModal()
+  const openHeld = () => {
+    if (lines.length > 0) setProblem('Hold this sale (F6) or finish it before opening another.')
+    else if (held[0] && held.length === 1) recall(held[0].id)
+    else document.querySelector<HTMLElement>('#held button')?.focus()
   }
 
+  const price = (discount: boolean) => {
+    if (!current || busy || (discount && !may.discount)) return
+    setPricing({
+      basket,
+      line: current,
+      may,
+      discount,
+      onClose: () => {
+        setPricing(null)
+        scan.current?.focus()
+      },
+    })
+  }
+  const goToLine = () => current && focus(`quantity-${current.id}`)
+  const paused = finding !== null && finding !== 'find'
+  const buyer = (mode: Finding) => {
+    if (!may.findCustomers || paused) return
+    if (!wide) sheet.current?.showModal()
+    setFinding(mode)
+  }
   const keys = {
+    F3: goToLine,
+    'Alt+C': goToLine,
+    'Alt+O': () => price(false),
+    'Alt+D': () => price(true),
+    F11: () => {
+      const button = document.getElementById('empty-basket')
+      button?.focus()
+      button?.click()
+    },
     F2: () => scan.current?.select(),
-    F4: () => current && focus(`quantity-${current.id}`),
-    // As on the till: F5 goes to the money first, and only pressed there does it charge.
-    F5: () =>
-      pay((form) => {
-        if (form.contains(document.activeElement)) form.requestSubmit()
-        else form.querySelector<HTMLInputElement>('input:not([type=radio])')?.select()
-      }),
+    F4: goToLine,
+    F6: () => hold.current?.click(),
+    F7: openHeld,
+    ...usePaymentKeys({
+      account: may.findCustomers ? (customer?.id ?? null) : undefined,
+      wide,
+      openSheet: () => sheet.current?.showModal(),
+      paused,
+      sellable: basket.sellable,
+      methods,
+      used,
+      setMethod,
+      setProblem,
+    }),
+    'Alt+U': () => !customer && buyer('find'),
+    'Alt+I': () => (!customer || customer.editable) && buyer(customer ? 'tax' : 'invoice'),
+    'Alt+E': () => customer?.editable && buyer('edit'),
+    'Alt+R': () => !paused && customer && send(routes.checkout.customer(), { customerId: null }, report),
     ArrowUp: () => move(-1),
     ArrowDown: () => move(1),
     Delete: () => current && remove(current.id),
   }
+  const side = (id: string) => (
+    <div className="flex min-h-full flex-col">
+      {!wide && problem && (
+        <p role="alert" className="px-4 pt-3 text-danger">
+          {problem}
+        </p>
+      )}
+      <BasketCustomer
+        {...{ customer, people, who, may, finding }}
+        onFinding={setFinding}
+        onAttach={(customerId) => send(routes.checkout.customer(), { customerId }, report)}
+      />
+      <Payment
+        // Each part payment starts the next with an empty form.
+        key={lines.length === 0 ? 'empty' : `${basket.id}-${basket.tenders.length}-${customer?.id}`}
+        {...{ id, basket, method, methods }}
+        busy={busy}
+        paused={paused}
+        onMethod={setMethod}
+        onUndo={(tender) => send(routes.checkout.tenders.remove(tender), {}, report)}
+      />
+    </div>
+  )
   return (
     <Shell
       ref={shortcuts(keys, () => scan.current?.focus())}
       aside={
-        <span className="hidden truncate text-sm text-quiet lg:inline">
+        <span className="hidden truncate text-sm text-quiet xl:inline">
           {register.name}, {register.branch}
         </span>
       }
     >
       <Head title="Checkout" />
+      {pricing && <LinePrice {...pricing} />}
       <div className="grid h-full grid-rows-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_25rem] lg:grid-rows-1">
         <section aria-label="Basket" className="flex min-h-0 flex-col">
-          <ScanBox
-            ref={scan}
-            matches={matches}
-            find={find}
-            busy={busy}
-            problem={problem}
-            onAdd={add}
-            onEdit={() => setProblem('')}
-          />
-          <BasketLines lines={lines} current={current?.id} onPick={setPicked} onChange={change} onRemove={remove} />
-          {lines.length > 0 && (
-            <footer className="flex items-center justify-between gap-4 border-t border-line px-4 py-2 lg:px-6">
-              <Hints />
-              <ClearBasket onClear={() => send(routes.checkout.lines.clear(), {}, report)} />
-            </footer>
+          <ScanBox ref={scan} {...{ matches, find, busy, problem }} onAdd={add} onEdit={() => setProblem('')} />
+          {lines.length === 0 ? (
+            <HeldSales held={held} onRecall={recall} />
+          ) : (
+            <>
+              <BasketLines lines={lines} current={current?.id} onPick={setPicked} onChange={change} onRemove={remove} />
+              <BasketFooter
+                discount={may.discount}
+                onPrice={price}
+                hold={hold}
+                onHold={(name) => send(routes.checkout.hold(), { name }, reset)}
+                onClear={() => send(routes.checkout.lines.clear(), {}, reset)}
+              />
+            </>
           )}
         </section>
-        <aside aria-label="Payment" className="hidden min-h-0 overflow-y-auto border-l border-line bg-surface lg:block">
-          <Payment key={basket.id} id="payment" basket={basket} waiting={busy} />
-        </aside>
-        <div className="border-t border-line bg-surface p-3 lg:hidden">
-          <Button
-            look="primary"
-            className="h-14 w-full justify-between text-lg"
-            disabled={!basket.sellable}
-            onClick={() => sheet.current?.showModal()}
-          >
-            <span>Take payment</span>
-            <span className="num font-semibold">{amount(basket.cashDue)}</span>
-          </Button>
-          <dialog
-            ref={sheet}
-            aria-label="Payment"
-            className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-surface text-ink sm:mx-auto sm:mb-auto sm:max-w-md sm:rounded-2xl"
-          >
-            <Payment key={basket.id} id="sheet" basket={basket} waiting={busy} />
-            <div className="px-4 pb-4">
-              <Button look="quiet" className="w-full" onClick={() => sheet.current?.close()}>
-                Back to the basket
-              </Button>
-            </div>
-          </dialog>
-        </div>
+        {wide ? (
+          <aside aria-label="Payment" className="min-h-0 overflow-y-auto border-l border-line bg-surface">
+            {side('payment')}
+          </aside>
+        ) : (
+          <PaymentSheet sheet={sheet} basket={basket}>
+            {side('sheet')}
+          </PaymentSheet>
+        )}
       </div>
     </Shell>
-  )
-}
-
-const HINTS = [
-  ['F2', 'scan'],
-  ['↑ ↓', 'choose line'],
-  ['F4', 'quantity'],
-  ['Del', 'remove'],
-  ['F5', 'charge'],
-] as const
-
-function Hints() {
-  return (
-    <p className="hidden gap-4 text-sm text-quiet lg:flex">
-      {HINTS.map(([key, does]) => (
-        <span key={key}>
-          <kbd className="font-sans font-medium text-ink">{key}</kbd> {does}
-        </span>
-      ))}
-    </p>
-  )
-}
-
-/** Asks once in place: a second press on the same button empties the basket. */
-function ClearBasket({ onClear }: { onClear: () => void }) {
-  const [asked, setAsked] = useState(false)
-  return (
-    <Button
-      look={asked ? 'danger' : 'quiet'}
-      className="ml-auto"
-      onBlur={() => setAsked(false)}
-      onClick={() => {
-        if (asked) onClear()
-        setAsked(!asked)
-      }}
-    >
-      {asked ? 'Press again to empty it' : 'Empty basket'}
-    </Button>
   )
 }

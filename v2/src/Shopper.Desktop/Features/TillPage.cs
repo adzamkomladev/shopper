@@ -10,6 +10,12 @@ public abstract partial class TillPage : Page
     /// <summary>Why the last thing asked for did not happen, in words for the person who asked.</summary>
     protected string? Problem { get; set; }
 
+    /// <summary>Which rule refused, for a page that shows the reason beside the box it is about.</summary>
+    protected string? ProblemCode { get; private set; }
+
+    /// <summary>The refusal itself, for a page that must know whether the request may still have been done.</summary>
+    protected Exception? Refusal { get; private set; }
+
     /// <summary>Something that must finish before it is asked for again.</summary>
     protected bool Busy { get; private set; }
 
@@ -19,7 +25,8 @@ public abstract partial class TillPage : Page
     /// <summary>Runs what a person asked for. An expected refusal is shown to them; anything else is a fault and is not hidden.</summary>
     protected async Task<bool> TryAsync(Func<Task> work)
     {
-        Problem = null;
+        Problem = ProblemCode = null;
+        Refusal = null;
         try
         {
             await work();
@@ -28,6 +35,8 @@ public abstract partial class TillPage : Page
         catch (Exception refused)
             when (refused is RuleException or ServerRefused or ServerUnreachable or LocalStoreException or OverflowException)
         {
+            Refusal = refused;
+            ProblemCode = (refused as RuleException)?.Code;
             Problem = refused is OverflowException ? "That amount is too large." : refused.Message;
             return false;
         }
@@ -48,6 +57,24 @@ public abstract partial class TillPage : Page
             Busy = false;
         }
     }
+
+    /// <summary>
+    /// A box to type in, inside the field called <paramref name="id"/>. It shows clearly when it has the keyboard: at a till
+    /// people look from the goods to the screen and back.
+    /// </summary>
+    protected Element<Command> Entry(TextEditor editor, string id, string? placeholder = null, int height = 48)
+    {
+        var box = TextField(editor, placeholder)
+            .FillWidth()
+            .MinHeight(height)
+            .FontSize(height > 48 ? 22 : 18)
+            .OnFocusChange(FocusMovedCommand);
+        return FocusIsIn(id) ? box.Border(2, Colors.Accent) : box;
+    }
+
+    /// <summary>Draws again, so the box with the keyboard is the one that shows it.</summary>
+    [Command]
+    protected void FocusMoved() { }
 
     protected void Keypad(bool decimals, float height = 48)
     {
@@ -96,6 +123,13 @@ public abstract partial class TillPage : Page
             Text(Money.ToDecimal(amount)).FontSize(size).Bold();
         }
     }
+
+    /// <summary>The chosen row's leading edge: its tint alone is too faint to act on.</summary>
+    protected ColorF Edge(bool chosen) => chosen ? Colors.Accent : ColorF.Transparent;
+
+    /// <summary>One choice of a few, all as wide. The chosen one is outlined, as on the web pages: a lighter fill is easily missed.</summary>
+    protected Element<Command> Outlined(Element<Command> segment, bool chosen) =>
+        segment.Share().MinHeight(44).Center().Border(chosen ? 2 : 0, Colors.Accent);
 
     protected void ProblemBanner()
     {

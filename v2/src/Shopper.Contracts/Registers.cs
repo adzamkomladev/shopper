@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Shopper.Domain.Sales;
 
 namespace Shopper.Contracts;
@@ -5,6 +6,8 @@ namespace Shopper.Contracts;
 // The register API v1 tills already speak. Names and casing are the contract.
 
 public sealed record EnrollRequest(Guid OrgId, string Code, string Name);
+
+public sealed record RelocateRequest(Guid OrgId, Guid DeviceId, string Code);
 
 public sealed record ReceiptCodes(string BranchCode, string DeviceCode);
 
@@ -34,7 +37,8 @@ public sealed record LoginResponse(
     IReadOnlyList<string> Permissions,
     string RoleName,
     Guid UserId,
-    string UserName
+    string UserName,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Grant = null
 );
 
 /// <summary>Who can sign in on this register with a PIN.</summary>
@@ -45,7 +49,13 @@ public sealed record StaffResponse(string ShopName, string BranchName, string Re
 /// <summary>Which shop a server serves, for a till being set up.</summary>
 public sealed record ShopResponse(Guid OrgId, string Name, string AppVersion, int Protocol);
 
-public sealed record ErrorResponse(string Error, string? Code = null, DateTimeOffset? LockedUntil = null);
+/// <param name="Available">What could still be spent, when a customer's credit or points fell short.</param>
+public sealed record ErrorResponse(
+    string Error,
+    string? Code = null,
+    DateTimeOffset? LockedUntil = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? Available = null
+);
 
 public sealed record HandshakeRequest(Guid RequestId, string AppVersion, int Protocol, int ReceiptLastUsed = 0);
 
@@ -57,7 +67,12 @@ public sealed record HandshakeResponse(
     int Protocol,
     DateTimeOffset ServerTime,
     ReceiptAllocation Receipts,
-    long Held
+    long Held,
+    long? HeldStock = null,
+    long? HeldRefunds = null,
+    long? HeldPayments = null,
+    long? HeldCustomers = null,
+    long? HeldShifts = null
 );
 
 public static class Protocol

@@ -1,10 +1,11 @@
 import { useForm } from '@inertiajs/react'
-import { X } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { amount, localInput, parse, when } from '../lib/format'
+import { amount, cedis, localInput, parse } from '../lib/format'
 import { routes } from '../../types/routes'
 import type { PriceChange, ProductRow } from '../../types/inertia'
 import { Button, Choice, Field } from './controls'
+import { PriceHistory } from './price-history'
+import { SidePanel } from './side-panel'
 import { Total } from './total'
 
 const REASONS = ['New delivery cost', 'Supplier change', 'Promotion', 'Correction']
@@ -15,29 +16,13 @@ const TIMES = [
 
 type Props = { product: ProductRow; history: PriceChange[]; mayPrice: boolean; onClose: () => void }
 
-/** Beside the list on a wide screen, over it on a small one. */
 export function PricePanel({ product, history, mayPrice, onClose }: Props) {
   return (
-    <aside
-      aria-label={product.name}
-      className="flex min-h-0 flex-col overflow-y-auto border-l border-line bg-surface max-lg:fixed max-lg:inset-0 max-lg:z-10"
+    <SidePanel
+      title={product.name}
+      under={`${product.sku} · ${product.taxClass === 'standard' ? 'VAT applies' : `VAT ${product.taxClass}`}`}
+      onClose={onClose}
     >
-      <header className="flex items-start gap-3 p-4 pb-0 lg:p-6 lg:pb-0">
-        <div className="min-w-0 flex-1">
-          <h1 className="text-lg leading-snug font-semibold text-balance">{product.name}</h1>
-          <p className="num text-sm text-quiet">
-            {product.sku} · {product.taxClass === 'standard' ? 'VAT applies' : `VAT ${product.taxClass}`}
-          </p>
-        </div>
-        <button
-          type="button"
-          aria-label="Close"
-          onClick={onClose}
-          className="-mt-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-lg text-quiet hover:bg-sunk"
-        >
-          <X size={20} aria-hidden />
-        </button>
-      </header>
       <p className="px-4 pt-3 text-4xl font-semibold tracking-tight lg:px-6">
         {product.price === null ? 'No price' : <Total value={product.price} className="" />}
         {product.unit !== 'each' && <span className="text-lg font-normal text-quiet"> per {product.unit}</span>}
@@ -47,8 +32,8 @@ export function PricePanel({ product, history, mayPrice, onClose }: Props) {
       ) : (
         <p className="p-4 text-quiet lg:p-6">Only a manager can change this price.</p>
       )}
-      <History changes={history} />
-    </aside>
+      <PriceHistory changes={history} />
+    </SidePanel>
   )
 }
 
@@ -57,15 +42,34 @@ function Editor({ product }: { product: ProductRow }) {
   const [earliest] = useState(() => localInput(new Date()))
   const [saved, setSaved] = useState('')
   const form = useForm({ amount: '', reason: '', startsAt: '' })
+  // The product as it was when this draft began. A live update moves `product` on; the draft stays with what was seen.
+  const [seen, setSeen] = useState(product)
+  const drafting = Object.values(form.data).some(Boolean)
   const problems = form.errors as Record<string, string>
+  const conflict = problems['code'] === 'CONFLICT'
+  const stale = !form.processing && (conflict || (drafting && seen.priceVersion !== product.priceVersion))
   const onAmount = problems['code'] === 'PRICE_INVALID' && !/why|reason/i.test(problems['form'] ?? '')
   const later = start === 'later'
   const typed = parse(form.data.amount)
   const next = typed !== null && typed <= HIGHEST ? typed : null
 
+  const edit = (key: keyof typeof form.data, value: string) => {
+    if (!drafting) setSeen(product)
+    form.setData(key, value)
+  }
+  const review = () => {
+    setSeen(product)
+    form.clearErrors()
+    document.getElementById('amount')?.focus()
+  }
   const save = (event: FormEvent) => {
     event.preventDefault()
-    form.transform((data) => ({ ...data, startsAt: later && data.startsAt ? `${data.startsAt}:00Z` : null }))
+    if (stale) return
+    form.transform((data) => ({
+      ...data,
+      startsAt: later && data.startsAt ? `${data.startsAt}:00Z` : null,
+      expectedVersion: seen.priceVersion,
+    }))
     setSaved('')
     form.post(routes.products.price.url(product.id), {
       preserveScroll: true,
@@ -96,7 +100,7 @@ function Editor({ product }: { product: ProductRow }) {
           )
         }
         value={form.data.amount}
-        onChange={(event) => form.setData('amount', event.target.value)}
+        onChange={(event) => edit('amount', event.target.value)}
       />
       <div>
         <Field
@@ -107,9 +111,9 @@ function Editor({ product }: { product: ProductRow }) {
           maxLength={500}
           needs="Say why, in a few words."
           placeholder="Shown in the price history"
-          problem={onAmount ? undefined : problems['form']}
+          problem={onAmount || conflict ? undefined : problems['form']}
           value={form.data.reason}
-          onChange={(event) => form.setData('reason', event.target.value)}
+          onChange={(event) => edit('reason', event.target.value)}
         />
         <div className="mt-2 flex flex-wrap gap-2">
           {REASONS.map((reason) => (
@@ -117,8 +121,8 @@ function Editor({ product }: { product: ProductRow }) {
               key={reason}
               type="button"
               aria-pressed={form.data.reason === reason}
-              onClick={() => form.setData('reason', reason)}
-              className="min-h-9 rounded-full border border-line px-3 text-sm hover:bg-sunk aria-pressed:border-brand aria-pressed:bg-tint"
+              onClick={() => edit('reason', reason)}
+              className="min-h-11 rounded-full border border-line px-3 text-sm hover:bg-sunk aria-pressed:border-brand aria-pressed:bg-tint"
             >
               {reason}
             </button>
@@ -137,12 +141,21 @@ function Editor({ product }: { product: ProductRow }) {
             needs="Choose a day and time from now on."
             note="Every till switches at this moment, even with no connection."
             value={form.data.startsAt}
-            onChange={(event) => form.setData('startsAt', event.target.value)}
+            onChange={(event) => edit('startsAt', event.target.value)}
           />
         )}
       </div>
+      {stale && (
+        <div role="alert" className="grid gap-3 rounded-lg bg-tint p-3">
+          <p>
+            <strong className="font-medium">This price changed while you were typing.</strong> It was {priceOf(seen)}{' '}
+            and is now {priceOf(product)}. Your entry is not saved yet.
+          </p>
+          <Button onClick={review}>Keep my entry and review it</Button>
+        </div>
+      )}
       <div>
-        <Button type="submit" look="primary" busy={form.processing} className="h-12 w-full">
+        <Button type="submit" look="primary" busy={form.processing} disabled={stale} className="h-12 w-full">
           {form.processing ? 'Saving…' : `${later ? 'Schedule' : 'Change to'} ${next ? amount(next) : 'the new price'}`}
         </Button>
         <p role="status" className="mt-2 text-center text-sm text-good empty:hidden">
@@ -152,6 +165,8 @@ function Editor({ product }: { product: ProductRow }) {
     </form>
   )
 }
+
+const priceOf = ({ price }: ProductRow) => (price === null ? 'not set' : cedis(price))
 
 /** The server refuses more than a million cedis. */
 const HIGHEST = 10_000_000_000
@@ -168,25 +183,3 @@ function difference(from: number | null, to: number | null) {
 const Unlikely = ({ children }: { children: ReactNode }) => (
   <strong className="font-medium text-warn">{children}</strong>
 )
-
-function History({ changes }: { changes: PriceChange[] }) {
-  return (
-    <section aria-label="Price history" className="p-4 lg:p-6">
-      <h2 className="mb-2 font-semibold">Price history</h2>
-      <ol className="divide-y divide-line">
-        {changes.map((change) => (
-          <li key={change.from + String(change.amount)} className="flex gap-4 py-2.5">
-            <div className="min-w-0 flex-1">
-              <p className="truncate">{change.reason ?? 'Set with the catalogue'}</p>
-              <p className="text-sm text-quiet first-letter:uppercase">
-                {when(change.from)}
-                {change.by && `, ${change.by}`}
-              </p>
-            </div>
-            <span className="num font-medium">{amount(change.amount)}</span>
-          </li>
-        ))}
-      </ol>
-    </section>
-  )
-}

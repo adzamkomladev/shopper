@@ -19,16 +19,16 @@ public sealed record TillsPage(
 
     public static async Task<IResult> Handle(HttpContext http, NpgsqlDataSource source, CancellationToken ct)
     {
-        var orgId = WebUser.Of(http).OrgId;
+        var user = WebUser.Of(http);
         return Render(
             new TillsPage(
                 Prop(async stop =>
                     {
                         await using var db = await source.OpenConnectionAsync(stop);
-                        return await RegisterList.ReadAsync(db, orgId, stop);
+                        return await RegisterList.ReadAsync(db, user.OrgId, user.Branches, stop);
                     })
-                    .Live(LiveEvents.Of(orgId, Topics.Registers)),
-                await BranchChoice.AllAsync(source, orgId, ct),
+                    .Live(LiveEvents.Of(user.OrgId, Topics.Registers)),
+                await BranchChoice.AllAsync(source, user.OrgId, user.Branches, ct),
                 $"{http.Request.Scheme}://{http.Request.Host}"
             )
         );
@@ -55,9 +55,7 @@ internal static class TillRoutes
         CancellationToken ct
     )
     {
-        var user = WebUser.Of(http);
-        var context = new CommandContext(user.OrgId, Build.Version) { ActorId = user.Who.UserId, Role = user.Who.RoleName };
-        var issued = await enrollment.IssueAsync(context, form.BranchId, ct);
+        var issued = await enrollment.IssueAsync(WebUser.Of(http).Context(), form.BranchId, ct);
         return Back("/tills").WithFlash("tillCode", new TillCode(issued.Code, issued.ExpiresAt));
     }
 }

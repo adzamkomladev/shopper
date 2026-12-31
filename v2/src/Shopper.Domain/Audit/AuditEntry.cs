@@ -28,7 +28,10 @@ public sealed record AuditEntry
     public DateTimeOffset? DeviceTime { get; init; }
 
     /// <summary>A fixed projection (format 1): a new column never invalidates an existing hash.</summary>
-    public string Hash() =>
+    public string Hash() => Hash(EntityId?.ToString());
+
+    // V1 till audit entries may identify an entity by a non-UUID reference.
+    public string Hash(string? entityId) =>
         CanonicalJson.Hash(
             new JsonObject
             {
@@ -42,7 +45,7 @@ public sealed record AuditEntry
                 ["approverId"] = ApproverId?.ToString(),
                 ["reason"] = Reason,
                 ["entity"] = Entity,
-                ["entityId"] = EntityId?.ToString(),
+                ["entityId"] = entityId,
                 ["before"] = Before?.DeepClone(),
                 ["after"] = After?.DeepClone(),
                 ["appVersion"] = AppVersion,

@@ -8,6 +8,8 @@
     <InertiaPagesDirectory>../Shopper.Web/src/pages</InertiaPagesDirectory>
   </PropertyGroup>
   <ItemGroup>
+    <AssemblyMetadata Include="ShopperLicenceIssuer" Value="$(SHOPPER_LICENCE_ISSUER)" />
+    <PackageReference Include="AWSSDK.S3" />
     <PackageReference Include="Inertia.Net" />
     <PackageReference Include="Inertia.Net.Live.SignalR" />
     <ProjectReference Include="../Shopper.Jobs/Shopper.Jobs.csproj" />
@@ -15,6 +17,7 @@
   <ItemGroup>
     <RuntimeHostConfigurationOption Include="System.Net.SocketsHttpHandler.Http3Support" Value="false" Trim="true" />
     <None Update="app.html" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Update="wwwroot/**/*" CopyToOutputDirectory="PreserveNewest" />
     <Content Remove="wwwroot/build/.vite/manifest.json" />
     <None
       Include="wwwroot/build/.vite/manifest.json"

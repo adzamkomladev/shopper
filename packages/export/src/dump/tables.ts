@@ -42,8 +42,13 @@ export const HIDDEN_COLUMNS: Record<string, string[]> = {
   cashier_session: ["token_hash"],
 };
 
-/** Blobs an archive carries: files people uploaded. Receipt PDFs and sync snapshots are rebuilt from table rows. */
+/** Uploaded assets. Upgraded peers also move the active, verified PDFs referenced by sales and orders. */
 export const ARCHIVED_ASSET_PURPOSES = ["product_image", "kyb_document"] as const;
 
 /** The largest blob an archive will hold in memory while it is measured. */
 export const MAX_BLOB_BYTES = 64 * 1024 * 1024;
+
+// Upgraded boxes stage archive bytes in PostgreSQL. Only registered blobs belong in a transfer.
+export function isArchivedTable(name: string) {
+  return name !== "archive_file" && !(name in EXCLUDED_TABLES);
+}

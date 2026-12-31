@@ -1,0 +1,2216 @@
+{
+ "receipts": [
+  {
+   "name": "cash with change",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-e9c8-735c-ba56-e18c603b8e6e",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000001",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 0,
+      "gross": 120000,
+      "net": 100000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 100000,
+     "nhil": 2500,
+     "getfund": 2500,
+     "covid": 0,
+     "vat": 15000,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 120000,
+    "discountTotal": 0,
+    "gross": 120000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 120000,
+    "paid": 200000,
+    "change": 80000,
+    "tenders": [
+     {
+      "kind": "cash",
+      "amount": 200000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": true,
+   "bytes": "G0AbcAAZ+htFAR0hERthATAxOWEwMDAwLTAwMDAtNzAwMC04MDAwLQodIQAbRQAbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDQKG0UBVkFUIElOVk9JQ0UKG0UAG2EAUmVjZWlwdCAgICAgICAgICAgICAgICAgICAgICAgICAgQlIwMS1UMDEtMDAwMDAxCkRhdGUgICAgICAgICAgICAgICAgICAgICAgICAgMjAyNi0xMC0xNSAxMjowMDowMApDYXNoaWVyICAgICAwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDUKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tClJpY2UKICAxIHggR0hTIDEyLjAwICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEyLjAwCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQpOZXQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMTAuMDAKTkhJTCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAwLjI1CkdFVEZ1bmQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC4yNQpWQVQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEuNTAKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tChtFAVRPVEFMICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxMi4wMAobRQBDYXNoICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMjAuMDAKQ2hhbmdlICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyA4LjAwChtkARthAVRoYW5rIHlvdSBmb3Igc2hvcHBpbmcgd2l0aCB1cwobZAMdVkIA"
+  },
+  {
+   "name": "cash rounds up",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-ea66-7542-a3c6-64ba187ea8e8",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000002",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rounding up item",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 12500,
+      "discount": 0,
+      "gross": 12500,
+      "net": 10417,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 10417,
+     "nhil": 260,
+     "getfund": 260,
+     "covid": 0,
+     "vat": 1563,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 12500,
+    "discountTotal": 0,
+    "gross": 12500,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 500,
+    "total": 13000,
+    "paid": 20000,
+    "change": 7000,
+    "tenders": [
+     {
+      "kind": "cash",
+      "amount": 20000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": true,
+   "bytes": "G0AbcAAZ+htFAR0hERthATAxOWEwMDAwLTAwMDAtNzAwMC04MDAwLQodIQAbRQAbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDQKG0UBVkFUIElOVk9JQ0UKG0UAG2EAUmVjZWlwdCAgICAgICAgICAgICAgICAgICAgICAgICAgQlIwMS1UMDEtMDAwMDAyCkRhdGUgICAgICAgICAgICAgICAgICAgICAgICAgMjAyNi0xMC0xNSAxMjowMDowMApDYXNoaWVyICAgICAwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDUKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tClJvdW5kaW5nIHVwIGl0ZW0KICAxIHggR0hTIDEuMjUgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxLjI1Ci0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQpOZXQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEuMDQKTkhJTCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAwLjAzCkdFVEZ1bmQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC4wMwpWQVQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuMTYKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tChtFAVRPVEFMICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMS4zMAobRQBDYXNoICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDIuMDAKQ2hhbmdlICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAwLjcwChtkARthAVRoYW5rIHlvdSBmb3Igc2hvcHBpbmcgd2l0aCB1cwobZAMdVkIA"
+  },
+  {
+   "name": "cash rounds down",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-ead5-7021-8838-72a1e2f9b6aa",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000003",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rounding down item",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 12400,
+      "discount": 0,
+      "gross": 12400,
+      "net": 10333,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 10333,
+     "nhil": 258,
+     "getfund": 258,
+     "covid": 0,
+     "vat": 1550,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 12400,
+    "discountTotal": 0,
+    "gross": 12400,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": -400,
+    "total": 12000,
+    "paid": 20000,
+    "change": 8000,
+    "tenders": [
+     {
+      "kind": "cash",
+      "amount": 20000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": true,
+   "bytes": "G0AbcAAZ+htFAR0hERthATAxOWEwMDAwLTAwMDAtNzAwMC04MDAwLQodIQAbRQAbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDQKG0UBVkFUIElOVk9JQ0UKG0UAG2EAUmVjZWlwdCAgICAgICAgICAgICAgICAgICAgICAgICAgQlIwMS1UMDEtMDAwMDAzCkRhdGUgICAgICAgICAgICAgICAgICAgICAgICAgMjAyNi0xMC0xNSAxMjowMDowMApDYXNoaWVyICAgICAwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDUKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tClJvdW5kaW5nIGRvd24gaXRlbQogIDEgeCBHSFMgMS4yNCAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEuMjQKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCk5ldCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMS4wMwpOSElMICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuMDMKR0VURnVuZCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAwLjAzClZBVCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC4xNgotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KG0UBVE9UQUwgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxLjIwChtFAENhc2ggICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMi4wMApDaGFuZ2UgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuODAKG2QBG2EBVGhhbmsgeW91IGZvciBzaG9wcGluZyB3aXRoIHVzChtkAx1WQgA="
+  },
+  {
+   "name": "exact MoMo",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-eb66-735c-aaa4-b2164f5b3eec",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000004",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 0,
+      "gross": 120000,
+      "net": 100000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 100000,
+     "nhil": 2500,
+     "getfund": 2500,
+     "covid": 0,
+     "vat": 15000,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 120000,
+    "discountTotal": 0,
+    "gross": 120000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 120000,
+    "paid": 120000,
+    "change": 0,
+    "tenders": [
+     {
+      "kind": "momo",
+      "amount": 120000,
+      "reference": "01a2bd3f-eb43-716c-b909-7133812348ee",
+      "approvalCode": null,
+      "last4": null,
+      "phone": "******4567"
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": false,
+   "bytes": "G0AbRQEdIREbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0KHSEAG0UAG2EBMDE5YTAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDA0ChtFAVZBVCBJTlZPSUNFChtFABthAFJlY2VpcHQgICAgICAgICAgICAgICAgICAgICAgICAgIEJSMDEtVDAxLTAwMDAwNApEYXRlICAgICAgICAgICAgICAgICAgICAgICAgIDIwMjYtMTAtMTUgMTI6MDA6MDAKQ2FzaGllciAgICAgMDE5YTAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDA1Ci0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQpSaWNlCiAgMSB4IEdIUyAxMi4wMCAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxMi4wMAotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KTmV0ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEwLjAwCk5ISUwgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC4yNQpHRVRGdW5kICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuMjUKVkFUICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxLjUwCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQobRQFUT1RBTCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMTIuMDAKG0UATW9NbyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEyLjAwCiAgMDFhMmJkM2YtZWI0My03MTZjLWI5MDktNzEzMzgxMjM0OGVlCkNoYW5nZSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC4wMAobZAEbYQFUaGFuayB5b3UgZm9yIHNob3BwaW5nIHdpdGggdXMKG2QDHVZCAA=="
+  },
+  {
+   "name": "manual card",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-ebe7-72f3-9c58-5fa99fe9bb92",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000005",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 0,
+      "gross": 120000,
+      "net": 100000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 100000,
+     "nhil": 2500,
+     "getfund": 2500,
+     "covid": 0,
+     "vat": 15000,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 120000,
+    "discountTotal": 0,
+    "gross": 120000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 120000,
+    "paid": 120000,
+    "change": 0,
+    "tenders": [
+     {
+      "kind": "card",
+      "amount": 120000,
+      "reference": null,
+      "approvalCode": "GOLD123",
+      "last4": "4242",
+      "phone": null
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": false,
+   "bytes": "G0AbRQEdIREbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0KHSEAG0UAG2EBMDE5YTAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDA0ChtFAVZBVCBJTlZPSUNFChtFABthAFJlY2VpcHQgICAgICAgICAgICAgICAgICAgICAgICAgIEJSMDEtVDAxLTAwMDAwNQpEYXRlICAgICAgICAgICAgICAgICAgICAgICAgIDIwMjYtMTAtMTUgMTI6MDA6MDAKQ2FzaGllciAgICAgMDE5YTAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDA1Ci0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQpSaWNlCiAgMSB4IEdIUyAxMi4wMCAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxMi4wMAotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KTmV0ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEwLjAwCk5ISUwgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC4yNQpHRVRGdW5kICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuMjUKVkFUICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxLjUwCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQobRQFUT1RBTCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMTIuMDAKG0UAQ2FyZCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEyLjAwCiAgR09MRDEyMwpDaGFuZ2UgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuMDAKG2QBG2EBVGhhbmsgeW91IGZvciBzaG9wcGluZyB3aXRoIHVzChtkAx1WQgA="
+  },
+  {
+   "name": "three way split",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-ec88-772f-933a-58a436cb70e0",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000006",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 0,
+      "gross": 120000,
+      "net": 100000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 100000,
+     "nhil": 2500,
+     "getfund": 2500,
+     "covid": 0,
+     "vat": 15000,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 120000,
+    "discountTotal": 0,
+    "gross": 120000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 120000,
+    "paid": 130000,
+    "change": 10000,
+    "tenders": [
+     {
+      "kind": "momo",
+      "amount": 40000,
+      "reference": "01a2bd3f-ec61-7580-9638-00f1aa4b83ed",
+      "approvalCode": null,
+      "last4": null,
+      "phone": "******4567"
+     },
+     {
+      "kind": "card",
+      "amount": 30000,
+      "reference": null,
+      "approvalCode": "GOLD123",
+      "last4": "4242",
+      "phone": null
+     },
+     {
+      "kind": "cash",
+      "amount": 60000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": true,
+   "bytes": "G0AbcAAZ+htFAR0hERthATAxOWEwMDAwLTAwMDAtNzAwMC04MDAwLQodIQAbRQAbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDQKG0UBVkFUIElOVk9JQ0UKG0UAG2EAUmVjZWlwdCAgICAgICAgICAgICAgICAgICAgICAgICAgQlIwMS1UMDEtMDAwMDA2CkRhdGUgICAgICAgICAgICAgICAgICAgICAgICAgMjAyNi0xMC0xNSAxMjowMDowMApDYXNoaWVyICAgICAwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDUKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tClJpY2UKICAxIHggR0hTIDEyLjAwICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEyLjAwCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQpOZXQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMTAuMDAKTkhJTCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAwLjI1CkdFVEZ1bmQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC4yNQpWQVQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEuNTAKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tChtFAVRPVEFMICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxMi4wMAobRQBNb01vICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDQuMDAKICAwMWEyYmQzZi1lYzYxLTc1ODAtOTYzOC0wMGYxYWE0YjgzZWQKQ2FyZCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAzLjAwCiAgR09MRDEyMwpDYXNoICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDYuMDAKQ2hhbmdlICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxLjAwChtkARthAVRoYW5rIHlvdSBmb3Igc2hvcHBpbmcgd2l0aCB1cwobZAMdVkIA"
+  },
+  {
+   "name": "zero rated cash",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-ecf2-70f9-a9e2-20d96a6b7045",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000007",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Zero rated staple",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 30000,
+      "discount": 0,
+      "gross": 30000,
+      "net": 30000,
+      "taxClass": "zero-rated"
+     }
+    ],
+    "taxSummary": {
+     "net": 30000,
+     "nhil": 0,
+     "getfund": 0,
+     "covid": 0,
+     "vat": 0,
+     "zeroRatedBase": 30000,
+     "exemptBase": 0
+    },
+    "subtotal": 30000,
+    "discountTotal": 0,
+    "gross": 30000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 30000,
+    "paid": 50000,
+    "change": 20000,
+    "tenders": [
+     {
+      "kind": "cash",
+      "amount": 50000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": true,
+   "bytes": "G0AbcAAZ+htFAR0hERthATAxOWEwMDAwLTAwMDAtNzAwMC04MDAwLQodIQAbRQAbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDQKG0UBVkFUIElOVk9JQ0UKG0UAG2EAUmVjZWlwdCAgICAgICAgICAgICAgICAgICAgICAgICAgQlIwMS1UMDEtMDAwMDA3CkRhdGUgICAgICAgICAgICAgICAgICAgICAgICAgMjAyNi0xMC0xNSAxMjowMDowMApDYXNoaWVyICAgICAwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDUKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tClplcm8gcmF0ZWQgc3RhcGxlCiAgMSB4IEdIUyAzLjAwICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMy4wMAotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KTmV0ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAzLjAwCk5ISUwgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC4wMApHRVRGdW5kICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuMDAKVkFUICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAwLjAwCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQobRQFUT1RBTCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDMuMDAKG0UAQ2FzaCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyA1LjAwCkNoYW5nZSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMi4wMAobZAEbYQFUaGFuayB5b3UgZm9yIHNob3BwaW5nIHdpdGggdXMKG2QDHVZCAA=="
+  },
+  {
+   "name": "exempt card",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-ed5c-730b-9593-1f092643a2d2",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000008",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Exempt staple",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 50000,
+      "discount": 0,
+      "gross": 50000,
+      "net": 50000,
+      "taxClass": "exempt"
+     }
+    ],
+    "taxSummary": {
+     "net": 50000,
+     "nhil": 0,
+     "getfund": 0,
+     "covid": 0,
+     "vat": 0,
+     "zeroRatedBase": 0,
+     "exemptBase": 50000
+    },
+    "subtotal": 50000,
+    "discountTotal": 0,
+    "gross": 50000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 50000,
+    "paid": 50000,
+    "change": 0,
+    "tenders": [
+     {
+      "kind": "card",
+      "amount": 50000,
+      "reference": null,
+      "approvalCode": "GOLD123",
+      "last4": "4242",
+      "phone": null
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": false,
+   "bytes": "G0AbRQEdIREbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0KHSEAG0UAG2EBMDE5YTAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDA0ChtFAVZBVCBJTlZPSUNFChtFABthAFJlY2VpcHQgICAgICAgICAgICAgICAgICAgICAgICAgIEJSMDEtVDAxLTAwMDAwOApEYXRlICAgICAgICAgICAgICAgICAgICAgICAgIDIwMjYtMTAtMTUgMTI6MDA6MDAKQ2FzaGllciAgICAgMDE5YTAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDA1Ci0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQpFeGVtcHQgc3RhcGxlCiAgMSB4IEdIUyA1LjAwICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgNS4wMAotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KTmV0ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyA1LjAwCk5ISUwgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC4wMApHRVRGdW5kICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuMDAKVkFUICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAwLjAwCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQobRQFUT1RBTCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDUuMDAKG0UAQ2FyZCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyA1LjAwCiAgR09MRDEyMwpDaGFuZ2UgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuMDAKG2QBG2EBVGhhbmsgeW91IGZvciBzaG9wcGluZyB3aXRoIHVzChtkAx1WQgA="
+  },
+  {
+   "name": "mixed tax classes",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-edd7-7393-87c6-5f729359b7d5",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000009",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 0,
+      "gross": 120000,
+      "net": 100000,
+      "taxClass": "standard"
+     },
+     {
+      "name": "Zero rated staple",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 30000,
+      "discount": 0,
+      "gross": 30000,
+      "net": 30000,
+      "taxClass": "zero-rated"
+     },
+     {
+      "name": "Exempt staple",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 50000,
+      "discount": 0,
+      "gross": 50000,
+      "net": 50000,
+      "taxClass": "exempt"
+     }
+    ],
+    "taxSummary": {
+     "net": 180000,
+     "nhil": 2500,
+     "getfund": 2500,
+     "covid": 0,
+     "vat": 15000,
+     "zeroRatedBase": 30000,
+     "exemptBase": 50000
+    },
+    "subtotal": 200000,
+    "discountTotal": 0,
+    "gross": 200000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 200000,
+    "paid": 200000,
+    "change": 0,
+    "tenders": [
+     {
+      "kind": "cash",
+      "amount": 200000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": true,
+   "bytes": "G0AbcAAZ+htFAR0hERthATAxOWEwMDAwLTAwMDAtNzAwMC04MDAwLQodIQAbRQAbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDQKG0UBVkFUIElOVk9JQ0UKG0UAG2EAUmVjZWlwdCAgICAgICAgICAgICAgICAgICAgICAgICAgQlIwMS1UMDEtMDAwMDA5CkRhdGUgICAgICAgICAgICAgICAgICAgICAgICAgMjAyNi0xMC0xNSAxMjowMDowMApDYXNoaWVyICAgICAwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDUKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tClJpY2UKICAxIHggR0hTIDEyLjAwICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEyLjAwClplcm8gcmF0ZWQgc3RhcGxlCiAgMSB4IEdIUyAzLjAwICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMy4wMApFeGVtcHQgc3RhcGxlCiAgMSB4IEdIUyA1LjAwICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgNS4wMAotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KTmV0ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDE4LjAwCk5ISUwgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC4yNQpHRVRGdW5kICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuMjUKVkFUICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxLjUwCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQobRQFUT1RBTCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMjAuMDAKG0UAQ2FzaCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDIwLjAwCkNoYW5nZSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC4wMAobZAEbYQFUaGFuayB5b3UgZm9yIHNob3BwaW5nIHdpdGggdXMKG2QDHVZCAA=="
+  },
+  {
+   "name": "line discount",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-ee43-7154-95a3-4528fca2d516",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000010",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 12000,
+      "gross": 108000,
+      "net": 90000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 90000,
+     "nhil": 2250,
+     "getfund": 2250,
+     "covid": 0,
+     "vat": 13500,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 120000,
+    "discountTotal": 12000,
+    "gross": 108000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 108000,
+    "paid": 110000,
+    "change": 2000,
+    "tenders": [
+     {
+      "kind": "cash",
+      "amount": 110000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": true,
+   "bytes": "G0AbcAAZ+htFAR0hERthATAxOWEwMDAwLTAwMDAtNzAwMC04MDAwLQodIQAbRQAbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDQKG0UBVkFUIElOVk9JQ0UKG0UAG2EAUmVjZWlwdCAgICAgICAgICAgICAgICAgICAgICAgICAgQlIwMS1UMDEtMDAwMDEwCkRhdGUgICAgICAgICAgICAgICAgICAgICAgICAgMjAyNi0xMC0xNSAxMjowMDowMApDYXNoaWVyICAgICAwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDUKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tClJpY2UKICAxIHggR0hTIDEyLjAwICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEwLjgwCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQpOZXQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDkuMDAKTkhJTCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAwLjIzCkdFVEZ1bmQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC4yMwpWQVQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEuMzUKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tChtFAVRPVEFMICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxMC44MAobRQBDYXNoICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMTEuMDAKQ2hhbmdlICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAwLjIwChtkARthAVRoYW5rIHlvdSBmb3Igc2hvcHBpbmcgd2l0aCB1cwobZAMdVkIA"
+  },
+  {
+   "name": "weighed label",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-eeb0-7167-b7e4-f7747a4d52c6",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000011",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Tomatoes",
+      "quantityThousandths": 500,
+      "unit": "kg",
+      "unitPrice": 360000,
+      "discount": 0,
+      "gross": 180000,
+      "net": 150000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 150000,
+     "nhil": 3750,
+     "getfund": 3750,
+     "covid": 0,
+     "vat": 22500,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 180000,
+    "discountTotal": 0,
+    "gross": 180000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 180000,
+    "paid": 200000,
+    "change": 20000,
+    "tenders": [
+     {
+      "kind": "cash",
+      "amount": 200000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": true,
+   "bytes": "G0AbcAAZ+htFAR0hERthATAxOWEwMDAwLTAwMDAtNzAwMC04MDAwLQodIQAbRQAbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDQKG0UBVkFUIElOVk9JQ0UKG0UAG2EAUmVjZWlwdCAgICAgICAgICAgICAgICAgICAgICAgICAgQlIwMS1UMDEtMDAwMDExCkRhdGUgICAgICAgICAgICAgICAgICAgICAgICAgMjAyNi0xMC0xNSAxMjowMDowMApDYXNoaWVyICAgICAwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDUKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tClRvbWF0b2VzCiAgMC41IHggR0hTIDM2LjAwICAgICAgICAgICAgICAgICAgICAgIEdIUyAxOC4wMAotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KTmV0ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDE1LjAwCk5ISUwgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC4zOApHRVRGdW5kICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuMzgKVkFUICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAyLjI1Ci0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQobRQFUT1RBTCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMTguMDAKG0UAQ2FzaCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDIwLjAwCkNoYW5nZSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMi4wMAobZAEbYQFUaGFuayB5b3UgZm9yIHNob3BwaW5nIHdpdGggdXMKG2QDHVZCAA=="
+  },
+  {
+   "name": "price label",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-ef42-7335-b0fe-f496dcf50624",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000012",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Labelled produce",
+      "quantityThousandths": 333,
+      "unit": "kg",
+      "unitPrice": 30000,
+      "discount": 0,
+      "gross": 10000,
+      "net": 8333,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 8333,
+     "nhil": 208,
+     "getfund": 208,
+     "covid": 0,
+     "vat": 1250,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 10000,
+    "discountTotal": 0,
+    "gross": 10000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 10000,
+    "paid": 20000,
+    "change": 10000,
+    "tenders": [
+     {
+      "kind": "cash",
+      "amount": 20000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": true,
+   "bytes": "G0AbcAAZ+htFAR0hERthATAxOWEwMDAwLTAwMDAtNzAwMC04MDAwLQodIQAbRQAbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDQKG0UBVkFUIElOVk9JQ0UKG0UAG2EAUmVjZWlwdCAgICAgICAgICAgICAgICAgICAgICAgICAgQlIwMS1UMDEtMDAwMDEyCkRhdGUgICAgICAgICAgICAgICAgICAgICAgICAgMjAyNi0xMC0xNSAxMjowMDowMApDYXNoaWVyICAgICAwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDUKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCkxhYmVsbGVkIHByb2R1Y2UKICAwLjMzMyB4IEdIUyAzLjAwICAgICAgICAgICAgICAgICAgICAgIEdIUyAxLjAwCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQpOZXQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuODMKTkhJTCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAwLjAyCkdFVEZ1bmQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC4wMgpWQVQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuMTMKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tChtFAVRPVEFMICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMS4wMAobRQBDYXNoICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDIuMDAKQ2hhbmdlICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxLjAwChtkARthAVRoYW5rIHlvdSBmb3Igc2hvcHBpbmcgd2l0aCB1cwobZAMdVkIA"
+  },
+  {
+   "name": "held resumed paid",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-efc7-70ce-9884-a31a81f20eee",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000013",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 0,
+      "gross": 120000,
+      "net": 100000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 100000,
+     "nhil": 2500,
+     "getfund": 2500,
+     "covid": 0,
+     "vat": 15000,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 120000,
+    "discountTotal": 0,
+    "gross": 120000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 120000,
+    "paid": 120000,
+    "change": 0,
+    "tenders": [
+     {
+      "kind": "cash",
+      "amount": 120000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": true,
+   "bytes": "G0AbcAAZ+htFAR0hERthATAxOWEwMDAwLTAwMDAtNzAwMC04MDAwLQodIQAbRQAbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDQKG0UBVkFUIElOVk9JQ0UKG0UAG2EAUmVjZWlwdCAgICAgICAgICAgICAgICAgICAgICAgICAgQlIwMS1UMDEtMDAwMDEzCkRhdGUgICAgICAgICAgICAgICAgICAgICAgICAgMjAyNi0xMC0xNSAxMjowMDowMApDYXNoaWVyICAgICAwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDUKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tClJpY2UKICAxIHggR0hTIDEyLjAwICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEyLjAwCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQpOZXQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMTAuMDAKTkhJTCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAwLjI1CkdFVEZ1bmQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC4yNQpWQVQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEuNTAKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tChtFAVRPVEFMICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxMi4wMAobRQBDYXNoICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMTIuMDAKQ2hhbmdlICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAwLjAwChtkARthAVRoYW5rIHlvdSBmb3Igc2hvcHBpbmcgd2l0aCB1cwobZAMdVkIA"
+  },
+  {
+   "name": "two units card",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-f050-7261-81cf-0e41b89b981c",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000014",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 2000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 0,
+      "gross": 240000,
+      "net": 200000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 200000,
+     "nhil": 5000,
+     "getfund": 5000,
+     "covid": 0,
+     "vat": 30000,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 240000,
+    "discountTotal": 0,
+    "gross": 240000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 240000,
+    "paid": 240000,
+    "change": 0,
+    "tenders": [
+     {
+      "kind": "card",
+      "amount": 240000,
+      "reference": null,
+      "approvalCode": "GOLD123",
+      "last4": "4242",
+      "phone": null
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": false,
+   "bytes": "G0AbRQEdIREbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0KHSEAG0UAG2EBMDE5YTAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDA0ChtFAVZBVCBJTlZPSUNFChtFABthAFJlY2VpcHQgICAgICAgICAgICAgICAgICAgICAgICAgIEJSMDEtVDAxLTAwMDAxNApEYXRlICAgICAgICAgICAgICAgICAgICAgICAgIDIwMjYtMTAtMTUgMTI6MDA6MDAKQ2FzaGllciAgICAgMDE5YTAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDA1Ci0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQpSaWNlCiAgMiB4IEdIUyAxMi4wMCAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAyNC4wMAotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KTmV0ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDIwLjAwCk5ISUwgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC41MApHRVRGdW5kICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuNTAKVkFUICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAzLjAwCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQobRQFUT1RBTCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMjQuMDAKG0UAQ2FyZCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDI0LjAwCiAgR09MRDEyMwpDaGFuZ2UgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuMDAKG2QBG2EBVGhhbmsgeW91IGZvciBzaG9wcGluZyB3aXRoIHVzChtkAx1WQgA="
+  },
+  {
+   "name": "card cash change",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-f0c2-77b7-8e51-83307afca99d",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000015",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 0,
+      "gross": 120000,
+      "net": 100000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 100000,
+     "nhil": 2500,
+     "getfund": 2500,
+     "covid": 0,
+     "vat": 15000,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 120000,
+    "discountTotal": 0,
+    "gross": 120000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 120000,
+    "paid": 150000,
+    "change": 30000,
+    "tenders": [
+     {
+      "kind": "card",
+      "amount": 100000,
+      "reference": null,
+      "approvalCode": "GOLD123",
+      "last4": "4242",
+      "phone": null
+     },
+     {
+      "kind": "cash",
+      "amount": 50000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": true,
+   "bytes": "G0AbcAAZ+htFAR0hERthATAxOWEwMDAwLTAwMDAtNzAwMC04MDAwLQodIQAbRQAbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDQKG0UBVkFUIElOVk9JQ0UKG0UAG2EAUmVjZWlwdCAgICAgICAgICAgICAgICAgICAgICAgICAgQlIwMS1UMDEtMDAwMDE1CkRhdGUgICAgICAgICAgICAgICAgICAgICAgICAgMjAyNi0xMC0xNSAxMjowMDowMApDYXNoaWVyICAgICAwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDUKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tClJpY2UKICAxIHggR0hTIDEyLjAwICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEyLjAwCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQpOZXQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMTAuMDAKTkhJTCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAwLjI1CkdFVEZ1bmQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC4yNQpWQVQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEuNTAKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tChtFAVRPVEFMICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxMi4wMAobRQBDYXJkICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMTAuMDAKICBHT0xEMTIzCkNhc2ggICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgNS4wMApDaGFuZ2UgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDMuMDAKG2QBG2EBVGhhbmsgeW91IGZvciBzaG9wcGluZyB3aXRoIHVzChtkAx1WQgA="
+  },
+  {
+   "name": "mixed discounted",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-f131-776b-9a85-06d418ffdaec",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000016",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 24000,
+      "gross": 96000,
+      "net": 80000,
+      "taxClass": "standard"
+     },
+     {
+      "name": "Zero rated staple",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 30000,
+      "discount": 0,
+      "gross": 30000,
+      "net": 30000,
+      "taxClass": "zero-rated"
+     }
+    ],
+    "taxSummary": {
+     "net": 110000,
+     "nhil": 2000,
+     "getfund": 2000,
+     "covid": 0,
+     "vat": 12000,
+     "zeroRatedBase": 30000,
+     "exemptBase": 0
+    },
+    "subtotal": 150000,
+    "discountTotal": 24000,
+    "gross": 126000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 126000,
+    "paid": 130000,
+    "change": 4000,
+    "tenders": [
+     {
+      "kind": "cash",
+      "amount": 130000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": true,
+   "bytes": "G0AbcAAZ+htFAR0hERthATAxOWEwMDAwLTAwMDAtNzAwMC04MDAwLQodIQAbRQAbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDQKG0UBVkFUIElOVk9JQ0UKG0UAG2EAUmVjZWlwdCAgICAgICAgICAgICAgICAgICAgICAgICAgQlIwMS1UMDEtMDAwMDE2CkRhdGUgICAgICAgICAgICAgICAgICAgICAgICAgMjAyNi0xMC0xNSAxMjowMDowMApDYXNoaWVyICAgICAwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDUKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tClJpY2UKICAxIHggR0hTIDEyLjAwICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyA5LjYwClplcm8gcmF0ZWQgc3RhcGxlCiAgMSB4IEdIUyAzLjAwICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMy4wMAotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KTmV0ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDExLjAwCk5ISUwgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC4yMApHRVRGdW5kICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuMjAKVkFUICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxLjIwCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQobRQFUT1RBTCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMTIuNjAKG0UAQ2FzaCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEzLjAwCkNoYW5nZSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC40MAobZAEbYQFUaGFuayB5b3UgZm9yIHNob3BwaW5nIHdpdGggdXMKG2QDHVZCAA=="
+  },
+  {
+   "name": "weighed discounted",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-f19d-74d1-b00f-f09c427975da",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000017",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Tomatoes",
+      "quantityThousandths": 500,
+      "unit": "kg",
+      "unitPrice": 360000,
+      "discount": 18000,
+      "gross": 162000,
+      "net": 135000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 135000,
+     "nhil": 3375,
+     "getfund": 3375,
+     "covid": 0,
+     "vat": 20250,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 180000,
+    "discountTotal": 18000,
+    "gross": 162000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 162000,
+    "paid": 162000,
+    "change": 0,
+    "tenders": [
+     {
+      "kind": "card",
+      "amount": 162000,
+      "reference": null,
+      "approvalCode": "GOLD123",
+      "last4": "4242",
+      "phone": null
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": false,
+   "bytes": "G0AbRQEdIREbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0KHSEAG0UAG2EBMDE5YTAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDA0ChtFAVZBVCBJTlZPSUNFChtFABthAFJlY2VpcHQgICAgICAgICAgICAgICAgICAgICAgICAgIEJSMDEtVDAxLTAwMDAxNwpEYXRlICAgICAgICAgICAgICAgICAgICAgICAgIDIwMjYtMTAtMTUgMTI6MDA6MDAKQ2FzaGllciAgICAgMDE5YTAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDA1Ci0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQpUb21hdG9lcwogIDAuNSB4IEdIUyAzNi4wMCAgICAgICAgICAgICAgICAgICAgICBHSFMgMTYuMjAKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCk5ldCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxMy41MApOSElMICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuMzQKR0VURnVuZCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAwLjM0ClZBVCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMi4wMwotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KG0UBVE9UQUwgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDE2LjIwChtFAENhcmQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxNi4yMAogIEdPTEQxMjMKQ2hhbmdlICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAwLjAwChtkARthAVRoYW5rIHlvdSBmb3Igc2hvcHBpbmcgd2l0aCB1cwobZAMdVkIA"
+  },
+  {
+   "name": "cash rounding disabled",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-f204-7440-8306-7c66d1f3a704",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000018",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rounding up item",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 12500,
+      "discount": 0,
+      "gross": 12500,
+      "net": 10417,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 10417,
+     "nhil": 260,
+     "getfund": 260,
+     "covid": 0,
+     "vat": 1563,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 12500,
+    "discountTotal": 0,
+    "gross": 12500,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 12500,
+    "paid": 20000,
+    "change": 7500,
+    "tenders": [
+     {
+      "kind": "cash",
+      "amount": 20000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": true,
+   "bytes": "G0AbcAAZ+htFAR0hERthATAxOWEwMDAwLTAwMDAtNzAwMC04MDAwLQodIQAbRQAbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDQKG0UBVkFUIElOVk9JQ0UKG0UAG2EAUmVjZWlwdCAgICAgICAgICAgICAgICAgICAgICAgICAgQlIwMS1UMDEtMDAwMDE4CkRhdGUgICAgICAgICAgICAgICAgICAgICAgICAgMjAyNi0xMC0xNSAxMjowMDowMApDYXNoaWVyICAgICAwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDUKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tClJvdW5kaW5nIHVwIGl0ZW0KICAxIHggR0hTIDEuMjUgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxLjI1Ci0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQpOZXQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEuMDQKTkhJTCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAwLjAzCkdFVEZ1bmQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC4wMwpWQVQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuMTYKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tChtFAVRPVEFMICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMS4yNQobRQBDYXNoICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDIuMDAKQ2hhbmdlICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAwLjc1ChtkARthAVRoYW5rIHlvdSBmb3Igc2hvcHBpbmcgd2l0aCB1cwobZAMdVkIA"
+  },
+  {
+   "name": "zero and exempt MoMo",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-f26d-72e3-9581-c8c3c61b8c22",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000019",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Zero rated staple",
+      "quantityThousandths": 2000,
+      "unit": "each",
+      "unitPrice": 30000,
+      "discount": 0,
+      "gross": 60000,
+      "net": 60000,
+      "taxClass": "zero-rated"
+     },
+     {
+      "name": "Exempt staple",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 50000,
+      "discount": 0,
+      "gross": 50000,
+      "net": 50000,
+      "taxClass": "exempt"
+     }
+    ],
+    "taxSummary": {
+     "net": 110000,
+     "nhil": 0,
+     "getfund": 0,
+     "covid": 0,
+     "vat": 0,
+     "zeroRatedBase": 60000,
+     "exemptBase": 50000
+    },
+    "subtotal": 110000,
+    "discountTotal": 0,
+    "gross": 110000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 110000,
+    "paid": 110000,
+    "change": 0,
+    "tenders": [
+     {
+      "kind": "momo",
+      "amount": 110000,
+      "reference": "01a2bd3f-f25d-7503-ba1c-97717d907703",
+      "approvalCode": null,
+      "last4": null,
+      "phone": "******4567"
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": false,
+   "bytes": "G0AbRQEdIREbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0KHSEAG0UAG2EBMDE5YTAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDA0ChtFAVZBVCBJTlZPSUNFChtFABthAFJlY2VpcHQgICAgICAgICAgICAgICAgICAgICAgICAgIEJSMDEtVDAxLTAwMDAxOQpEYXRlICAgICAgICAgICAgICAgICAgICAgICAgIDIwMjYtMTAtMTUgMTI6MDA6MDAKQ2FzaGllciAgICAgMDE5YTAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDA1Ci0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQpaZXJvIHJhdGVkIHN0YXBsZQogIDIgeCBHSFMgMy4wMCAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDYuMDAKRXhlbXB0IHN0YXBsZQogIDEgeCBHSFMgNS4wMCAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDUuMDAKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCk5ldCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxMS4wMApOSElMICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuMDAKR0VURnVuZCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAwLjAwClZBVCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC4wMAotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KG0UBVE9UQUwgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDExLjAwChtFAE1vTW8gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxMS4wMAogIDAxYTJiZDNmLWYyNWQtNzUwMy1iYTFjLTk3NzE3ZDkwNzcwMwpDaGFuZ2UgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuMDAKG2QBG2EBVGhhbmsgeW91IGZvciBzaG9wcGluZyB3aXRoIHVzChtkAx1WQgA="
+  },
+  {
+   "name": "fully discounted sale",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-f2ce-702d-873a-3a79ceb4fb4e",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000020",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 120000,
+      "gross": 0,
+      "net": 0,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 0,
+     "nhil": 0,
+     "getfund": 0,
+     "covid": 0,
+     "vat": 0,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 120000,
+    "discountTotal": 120000,
+    "gross": 0,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 0,
+    "paid": 0,
+    "change": 0,
+    "tenders": [
+     {
+      "kind": "cash",
+      "amount": 0,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": true,
+   "bytes": "G0AbcAAZ+htFAR0hERthATAxOWEwMDAwLTAwMDAtNzAwMC04MDAwLQodIQAbRQAbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDQKG0UBVkFUIElOVk9JQ0UKG0UAG2EAUmVjZWlwdCAgICAgICAgICAgICAgICAgICAgICAgICAgQlIwMS1UMDEtMDAwMDIwCkRhdGUgICAgICAgICAgICAgICAgICAgICAgICAgMjAyNi0xMC0xNSAxMjowMDowMApDYXNoaWVyICAgICAwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDUKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tClJpY2UKICAxIHggR0hTIDEyLjAwICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAwLjAwCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQpOZXQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuMDAKTkhJTCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAwLjAwCkdFVEZ1bmQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC4wMApWQVQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuMDAKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tChtFAVRPVEFMICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC4wMAobRQBDYXNoICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuMDAKQ2hhbmdlICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAwLjAwChtkARthAVRoYW5rIHlvdSBmb3Igc2hvcHBpbmcgd2l0aCB1cwobZAMdVkIA"
+  },
+  {
+   "name": "reprint on narrow paper",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-ec88-772f-933a-58a436cb70e0",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000006",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 0,
+      "gross": 120000,
+      "net": 100000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 100000,
+     "nhil": 2500,
+     "getfund": 2500,
+     "covid": 0,
+     "vat": 15000,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 120000,
+    "discountTotal": 0,
+    "gross": 120000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 120000,
+    "paid": 130000,
+    "change": 10000,
+    "tenders": [
+     {
+      "kind": "momo",
+      "amount": 40000,
+      "reference": "01a2bd3f-ec61-7580-9638-00f1aa4b83ed",
+      "approvalCode": null,
+      "last4": null,
+      "phone": "******4567"
+     },
+     {
+      "kind": "card",
+      "amount": 30000,
+      "reference": null,
+      "approvalCode": "GOLD123",
+      "last4": "4242",
+      "phone": null
+     },
+     {
+      "kind": "cash",
+      "amount": 60000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "model": "bixolon",
+   "paperMm": 58,
+   "reprint": true,
+   "openDrawer": false,
+   "bytes": "G0AbRQEdIREbYQEwMTlhMDAwMC0wMDAwLTcwCh0hABtFABthATAxOWEwMDAwLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwChtFASoqKiBSRVBSSU5UICoqKgobRQAbRQFWQVQgSU5WT0lDRQobRQAbYQBSZWNlaXB0ICAgICAgICAgIEJSMDEtVDAxLTAwMDAwNgpEYXRlICAgICAgICAgMjAyNi0xMC0xNSAxMjowMDowMApDIDAxOWEwMDAwLTAwMDAtNzAwMC04MDAwLTAwMDAwMAotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQpSaWNlCiAgMSB4IEdIUyAxMi4wMCAgICAgICAgR0hTIDEyLjAwCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCk5ldCAgICAgICAgICAgICAgICAgICAgR0hTIDEwLjAwCk5ISUwgICAgICAgICAgICAgICAgICAgIEdIUyAwLjI1CkdFVEZ1bmQgICAgICAgICAgICAgICAgIEdIUyAwLjI1ClZBVCAgICAgICAgICAgICAgICAgICAgIEdIUyAxLjUwCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tChtFAVRPVEFMICAgICAgICAgICAgICAgICAgR0hTIDEyLjAwChtFAE1vTW8gICAgICAgICAgICAgICAgICAgIEdIUyA0LjAwCiAgMDFhMmJkM2YtZWM2MS03NTgwLTk2MzgtMDBmMWFhCkNhcmQgICAgICAgICAgICAgICAgICAgIEdIUyAzLjAwCiAgR09MRDEyMwpDYXNoICAgICAgICAgICAgICAgICAgICBHSFMgNi4wMApDaGFuZ2UgICAgICAgICAgICAgICAgICBHSFMgMS4wMAobZAEbYQFUaGFuayB5b3UgZm9yIHNob3BwaW5nIHdpdGggdXMKG2QDG2k="
+  },
+  {
+   "name": "a VAT buyer",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-ec88-772f-933a-58a436cb70e0",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000006",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 0,
+      "gross": 120000,
+      "net": 100000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 100000,
+     "nhil": 2500,
+     "getfund": 2500,
+     "covid": 0,
+     "vat": 15000,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 120000,
+    "discountTotal": 0,
+    "gross": 120000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": {
+     "name": "Esi Trading Ltd",
+     "tin": "C0012345678"
+    },
+    "cashRounding": 0,
+    "total": 120000,
+    "paid": 130000,
+    "change": 10000,
+    "tenders": [
+     {
+      "kind": "momo",
+      "amount": 40000,
+      "reference": "01a2bd3f-ec61-7580-9638-00f1aa4b83ed",
+      "approvalCode": null,
+      "last4": null,
+      "phone": "******4567"
+     },
+     {
+      "kind": "card",
+      "amount": 30000,
+      "reference": null,
+      "approvalCode": "GOLD123",
+      "last4": "4242",
+      "phone": null
+     },
+     {
+      "kind": "cash",
+      "amount": 60000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": false,
+   "bytes": "G0AbRQEdIREbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0KHSEAG0UAG2EBMDE5YTAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDA0ChtFAVZBVCBJTlZPSUNFChtFABthAFJlY2VpcHQgICAgICAgICAgICAgICAgICAgICAgICAgIEJSMDEtVDAxLTAwMDAwNgpEYXRlICAgICAgICAgICAgICAgICAgICAgICAgIDIwMjYtMTAtMTUgMTI6MDA6MDAKQ2FzaGllciAgICAgMDE5YTAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDA1ChtFAUJ1eWVyChtFAEVzaSBUcmFkaW5nIEx0ZApUSU4gQzAwMTIzNDU2NzgKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tClJpY2UKICAxIHggR0hTIDEyLjAwICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEyLjAwCkJlZm9yZSB0YXggMSB4IEdIUyAxMC4wMCAgICAgICAgICAgICAgIEdIUyAxMC4wMAotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KTmV0ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEwLjAwCk5ISUwgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC4yNQpHRVRGdW5kICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuMjUKVkFUICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxLjUwCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQobRQFUT1RBTCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMTIuMDAKG0UATW9NbyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyA0LjAwCiAgMDFhMmJkM2YtZWM2MS03NTgwLTk2MzgtMDBmMWFhNGI4M2VkCkNhcmQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMy4wMAogIEdPTEQxMjMKQ2FzaCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyA2LjAwCkNoYW5nZSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMS4wMAobZAEbYQFUaGFuayB5b3UgZm9yIHNob3BwaW5nIHdpdGggdXMKG2QDHVZCAA=="
+  },
+  {
+   "name": "a VAT buyer on narrow paper",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-ec88-772f-933a-58a436cb70e0",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000006",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 0,
+      "gross": 120000,
+      "net": 100000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 100000,
+     "nhil": 2500,
+     "getfund": 2500,
+     "covid": 0,
+     "vat": 15000,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 120000,
+    "discountTotal": 0,
+    "gross": 120000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": {
+     "name": "Esi Trading Ltd",
+     "tin": "C0012345678"
+    },
+    "cashRounding": 0,
+    "total": 120000,
+    "paid": 130000,
+    "change": 10000,
+    "tenders": [
+     {
+      "kind": "momo",
+      "amount": 40000,
+      "reference": "01a2bd3f-ec61-7580-9638-00f1aa4b83ed",
+      "approvalCode": null,
+      "last4": null,
+      "phone": "******4567"
+     },
+     {
+      "kind": "card",
+      "amount": 30000,
+      "reference": null,
+      "approvalCode": "GOLD123",
+      "last4": "4242",
+      "phone": null
+     },
+     {
+      "kind": "cash",
+      "amount": 60000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "model": "xprinter",
+   "paperMm": 58,
+   "reprint": false,
+   "openDrawer": false,
+   "bytes": "G0AbRQEdIREbYQEwMTlhMDAwMC0wMDAwLTcwCh0hABtFABthATAxOWEwMDAwLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwChtFAVZBVCBJTlZPSUNFChtFABthAFJlY2VpcHQgICAgICAgICAgQlIwMS1UMDEtMDAwMDA2CkRhdGUgICAgICAgICAyMDI2LTEwLTE1IDEyOjAwOjAwCkMgMDE5YTAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwChtFAUJ1eWVyChtFAEVzaSBUcmFkaW5nIEx0ZApUSU4gQzAwMTIzNDU2NzgKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KUmljZQogIDEgeCBHSFMgMTIuMDAgICAgICAgIEdIUyAxMi4wMApCZWZvcmUgdGF4IDEgeCBHSFMgMTAuIEdIUyAxMC4wMAotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQpOZXQgICAgICAgICAgICAgICAgICAgIEdIUyAxMC4wMApOSElMICAgICAgICAgICAgICAgICAgICBHSFMgMC4yNQpHRVRGdW5kICAgICAgICAgICAgICAgICBHSFMgMC4yNQpWQVQgICAgICAgICAgICAgICAgICAgICBHSFMgMS41MAotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQobRQFUT1RBTCAgICAgICAgICAgICAgICAgIEdIUyAxMi4wMAobRQBNb01vICAgICAgICAgICAgICAgICAgICBHSFMgNC4wMAogIDAxYTJiZDNmLWVjNjEtNzU4MC05NjM4LTAwZjFhYQpDYXJkICAgICAgICAgICAgICAgICAgICBHSFMgMy4wMAogIEdPTEQxMjMKQ2FzaCAgICAgICAgICAgICAgICAgICAgR0hTIDYuMDAKQ2hhbmdlICAgICAgICAgICAgICAgICAgR0hTIDEuMDAKG2QBG2EBVGhhbmsgeW91IGZvciBzaG9wcGluZyB3aXRoIHVzChtkAx1WQgA="
+  },
+  {
+   "name": "cash credit note",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-ec88-772f-933a-58a436cb70e0",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000006",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 0,
+      "gross": 120000,
+      "net": 100000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 100000,
+     "nhil": 2500,
+     "getfund": 2500,
+     "covid": 0,
+     "vat": 15000,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 120000,
+    "discountTotal": 0,
+    "gross": 120000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "refund",
+    "refundOf": "BR01-T01-000006",
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 120000,
+    "paid": 0,
+    "change": 0,
+    "tenders": [
+     {
+      "kind": "cash",
+      "amount": 40000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": true,
+   "bytes": "G0AbcAAZ+htFAR0hERthATAxOWEwMDAwLTAwMDAtNzAwMC04MDAwLQodIQAbRQAbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDQKG0UBHSERQ1JFRElUIE5PVEUKHSEAG0UAG2EBQ3JlZGl0IG5vdGUgZm9yIEJSMDEtVDAxLTAwMDAwNgobYQBDcmVkaXQgbm90ZSAgICAgICAgICAgICAgICAgICAgICBCUjAxLVQwMS0wMDAwMDYKRGF0ZSAgICAgICAgICAgICAgICAgICAgICAgICAyMDI2LTEwLTE1IDEyOjAwOjAwCkNhc2hpZXIgICAgIDAxOWEwMDAwLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwMDAwNQotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KUmljZQogIDEgeCBHSFMgMTIuMDAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMTIuMDAKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCk5ldCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxMC4wMApOSElMICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuMjUKR0VURnVuZCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAwLjI1ClZBVCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMS41MAotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KG0UBVE9UQUwgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEyLjAwChtFAFJlZnVuZGVkIChDYXNoKSAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgNC4wMAobZAEbYQFUaGFuayB5b3UgZm9yIHNob3BwaW5nIHdpdGggdXMKG2QDHVZCAA=="
+  },
+  {
+   "name": "card credit note",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-ec88-772f-933a-58a436cb70e0",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000006",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 0,
+      "gross": 120000,
+      "net": 100000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 100000,
+     "nhil": 2500,
+     "getfund": 2500,
+     "covid": 0,
+     "vat": 15000,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 120000,
+    "discountTotal": 0,
+    "gross": 120000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "refund",
+    "refundOf": "BR01-T01-000006",
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 120000,
+    "paid": 0,
+    "change": 0,
+    "tenders": [
+     {
+      "kind": "card",
+      "amount": 40000,
+      "reference": "REF-1",
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "model": "xprinter",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": false,
+   "bytes": "G0AbRQEdIREbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0KHSEAG0UAG2EBMDE5YTAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDA0ChtFAR0hEUNSRURJVCBOT1RFCh0hABtFABthAUNyZWRpdCBub3RlIGZvciBCUjAxLVQwMS0wMDAwMDYKG2EAQ3JlZGl0IG5vdGUgICAgICAgICAgICAgICAgICAgICAgQlIwMS1UMDEtMDAwMDA2CkRhdGUgICAgICAgICAgICAgICAgICAgICAgICAgMjAyNi0xMC0xNSAxMjowMDowMApDYXNoaWVyICAgICAwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDUKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tClJpY2UKICAxIHggR0hTIDEyLjAwICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEyLjAwCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQpOZXQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMTAuMDAKTkhJTCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAwLjI1CkdFVEZ1bmQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC4yNQpWQVQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEuNTAKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tChtFAVRPVEFMICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxMi4wMAobRQBSZWZ1bmRlZCAoQ2FyZCBSRUYtMSkgICAgICAgICAgICAgICAgICAgR0hTIDQuMDAKG2QBG2EBVGhhbmsgeW91IGZvciBzaG9wcGluZyB3aXRoIHVzChtkAx1WQgA="
+  },
+  {
+   "name": "signed by the tax authority",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-ec88-772f-933a-58a436cb70e0",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000006",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 0,
+      "gross": 120000,
+      "net": 100000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 100000,
+     "nhil": 2500,
+     "getfund": 2500,
+     "covid": 0,
+     "vat": 15000,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 120000,
+    "discountTotal": 0,
+    "gross": 120000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": {
+     "sdcId": "SDC001",
+     "counter": 42,
+     "qr": "https://evat.example/verify?c=42"
+    },
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 120000,
+    "paid": 130000,
+    "change": 10000,
+    "tenders": [
+     {
+      "kind": "momo",
+      "amount": 40000,
+      "reference": "01a2bd3f-ec61-7580-9638-00f1aa4b83ed",
+      "approvalCode": null,
+      "last4": null,
+      "phone": "******4567"
+     },
+     {
+      "kind": "card",
+      "amount": 30000,
+      "reference": null,
+      "approvalCode": "GOLD123",
+      "last4": "4242",
+      "phone": null
+     },
+     {
+      "kind": "cash",
+      "amount": 60000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": false,
+   "bytes": "G0AbRQEdIREbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0KHSEAG0UAG2EBMDE5YTAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDA0ChtFAVZBVCBJTlZPSUNFChtFABthAFJlY2VpcHQgICAgICAgICAgICAgICAgICAgICAgICAgIEJSMDEtVDAxLTAwMDAwNgpEYXRlICAgICAgICAgICAgICAgICAgICAgICAgIDIwMjYtMTAtMTUgMTI6MDA6MDAKQ2FzaGllciAgICAgMDE5YTAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDA1Ci0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQpSaWNlCiAgMSB4IEdIUyAxMi4wMCAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxMi4wMAotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KTmV0ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEwLjAwCk5ISUwgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC4yNQpHRVRGdW5kICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuMjUKVkFUICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxLjUwCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQobRQFUT1RBTCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMTIuMDAKG0UATW9NbyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyA0LjAwCiAgMDFhMmJkM2YtZWM2MS03NTgwLTk2MzgtMDBmMWFhNGI4M2VkCkNhcmQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMy4wMAogIEdPTEQxMjMKQ2FzaCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyA2LjAwCkNoYW5nZSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMS4wMAobZAEbYQEdKGsEADFBMgAdKGsDADFDBh0oawMAMUUxHShrIwAxUDBodHRwczovL2V2YXQuZXhhbXBsZS92ZXJpZnk/Yz00Mh0oawMAMVEwG2EBRS1WQVQgU0RDMDAxICM0MgobZAEbYQFUaGFuayB5b3UgZm9yIHNob3BwaW5nIHdpdGggdXMKG2QDHVZCAA=="
+  },
+  {
+   "name": "a shop not registered for VAT",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-ec88-772f-933a-58a436cb70e0",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000006",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": false
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 0,
+      "gross": 120000,
+      "net": 100000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 100000,
+     "nhil": 2500,
+     "getfund": 2500,
+     "covid": 0,
+     "vat": 15000,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 120000,
+    "discountTotal": 0,
+    "gross": 120000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 120000,
+    "paid": 130000,
+    "change": 10000,
+    "tenders": [
+     {
+      "kind": "momo",
+      "amount": 40000,
+      "reference": "01a2bd3f-ec61-7580-9638-00f1aa4b83ed",
+      "approvalCode": null,
+      "last4": null,
+      "phone": "******4567"
+     },
+     {
+      "kind": "card",
+      "amount": 30000,
+      "reference": null,
+      "approvalCode": "GOLD123",
+      "last4": "4242",
+      "phone": null
+     },
+     {
+      "kind": "cash",
+      "amount": 60000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": false,
+   "bytes": "G0AbRQEdIREbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0KHSEAG0UAG2EBMDE5YTAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDA0ChtFAVJFQ0VJUFQKG0UAG2EAUmVjZWlwdCAgICAgICAgICAgICAgICAgICAgICAgICAgQlIwMS1UMDEtMDAwMDA2CkRhdGUgICAgICAgICAgICAgICAgICAgICAgICAgMjAyNi0xMC0xNSAxMjowMDowMApDYXNoaWVyICAgICAwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDUKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tClJpY2UKICAxIHggR0hTIDEyLjAwICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEyLjAwCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KG0UBVE9UQUwgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEyLjAwChtFAE1vTW8gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgNC4wMAogIDAxYTJiZDNmLWVjNjEtNzU4MC05NjM4LTAwZjFhYTRiODNlZApDYXJkICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDMuMDAKICBHT0xEMTIzCkNhc2ggICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgNi4wMApDaGFuZ2UgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEuMDAKG2QBG2EBVGhhbmsgeW91IGZvciBzaG9wcGluZyB3aXRoIHVzChtkAx1WQgA="
+  },
+  {
+   "name": "a day with the COVID levy",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-ec88-772f-933a-58a436cb70e0",
+    "header": {
+     "org": "019a0000-0000-7000-8000-000000000001",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": null,
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000006",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Rice",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 0,
+      "gross": 120000,
+      "net": 100000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 100000,
+     "nhil": 2500,
+     "getfund": 2500,
+     "covid": 1200,
+     "vat": 15000,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 120000,
+    "discountTotal": 0,
+    "gross": 120000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 120000,
+    "paid": 130000,
+    "change": 10000,
+    "tenders": [
+     {
+      "kind": "momo",
+      "amount": 40000,
+      "reference": "01a2bd3f-ec61-7580-9638-00f1aa4b83ed",
+      "approvalCode": null,
+      "last4": null,
+      "phone": "******4567"
+     },
+     {
+      "kind": "card",
+      "amount": 30000,
+      "reference": null,
+      "approvalCode": "GOLD123",
+      "last4": "4242",
+      "phone": null
+     },
+     {
+      "kind": "cash",
+      "amount": 60000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 80,
+   "reprint": false,
+   "openDrawer": false,
+   "bytes": "G0AbRQEdIREbYQEwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0KHSEAG0UAG2EBMDE5YTAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDA0ChtFAVZBVCBJTlZPSUNFChtFABthAFJlY2VpcHQgICAgICAgICAgICAgICAgICAgICAgICAgIEJSMDEtVDAxLTAwMDAwNgpEYXRlICAgICAgICAgICAgICAgICAgICAgICAgIDIwMjYtMTAtMTUgMTI6MDA6MDAKQ2FzaGllciAgICAgMDE5YTAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDA1Ci0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQpSaWNlCiAgMSB4IEdIUyAxMi4wMCAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxMi4wMAotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KTmV0ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEwLjAwCk5ISUwgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMC4yNQpHRVRGdW5kICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDAuMjUKQ09WSUQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAwLjEyClZBVCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgMS41MAotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KG0UBVE9UQUwgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEyLjAwChtFAE1vTW8gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgNC4wMAogIDAxYTJiZDNmLWVjNjEtNzU4MC05NjM4LTAwZjFhYTRiODNlZApDYXJkICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDMuMDAKICBHT0xEMTIzCkNhc2ggICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBHSFMgNi4wMApDaGFuZ2UgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgR0hTIDEuMDAKG2QBG2EBVGhhbmsgeW91IGZvciBzaG9wcGluZyB3aXRoIHVzChtkAx1WQgA="
+  },
+  {
+   "name": "names no printer can print",
+   "receipt": {
+    "v": 5,
+    "saleId": "01a2bd3f-ec88-772f-933a-58a436cb70e0",
+    "header": {
+     "org": "Épicerie Kɔkɔɔ ₵ & Sons of Makola Junction",
+     "tin": null,
+     "branch": "019a0000-0000-7000-8000-000000000004",
+     "address": "12 Liberation Road, beside the very long market hall, Accra",
+     "device": "01a2bd3f-e785-707a-a841-bef2a4d94136",
+     "cashier": "019a0000-0000-7000-8000-000000000005",
+     "receiptNumber": "BR01-T01-000006",
+     "utcTime": "2026-10-15T12:00:00.000Z",
+     "accraTime": "2026-10-15 12:00:00",
+     "timeZone": "Africa/Accra",
+     "vatInvoice": true
+    },
+    "lines": [
+     {
+      "name": "Crème brûlée “Grande” \u001b@ tin with a name far too long for any paper ₵5",
+      "quantityThousandths": 1000,
+      "unit": "each",
+      "unitPrice": 120000,
+      "discount": 0,
+      "gross": 120000,
+      "net": 100000,
+      "taxClass": "standard"
+     }
+    ],
+    "taxSummary": {
+     "net": 100000,
+     "nhil": 2500,
+     "getfund": 2500,
+     "covid": 0,
+     "vat": 15000,
+     "zeroRatedBase": 0,
+     "exemptBase": 0
+    },
+    "subtotal": 120000,
+    "discountTotal": 0,
+    "gross": 120000,
+    "footer": "Thank you for shopping with us",
+    "fiscal": null,
+    "kind": "sale",
+    "refundOf": null,
+    "buyer": null,
+    "cashRounding": 0,
+    "total": 120000,
+    "paid": 130000,
+    "change": 10000,
+    "tenders": [
+     {
+      "kind": "momo",
+      "amount": 40000,
+      "reference": "01a2bd3f-ec61-7580-9638-00f1aa4b83ed",
+      "approvalCode": null,
+      "last4": null,
+      "phone": "******4567"
+     },
+     {
+      "kind": "card",
+      "amount": 30000,
+      "reference": null,
+      "approvalCode": "GOLD123",
+      "last4": "4242",
+      "phone": null
+     },
+     {
+      "kind": "cash",
+      "amount": 60000,
+      "reference": null,
+      "approvalCode": null,
+      "last4": null,
+      "phone": null
+     }
+    ]
+   },
+   "model": "epson",
+   "paperMm": 58,
+   "reprint": false,
+   "openDrawer": false,
+   "bytes": "G0AbRQEdIREbYQFFcGljZXJpZSBLP2s/PyBHCh0hABtFABthATAxOWEwMDAwLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwChthATEyIExpYmVyYXRpb24gUm9hZCwgYmVzaWRlIHRoZSB2ChtFAVZBVCBJTlZPSUNFChtFABthAFJlY2VpcHQgICAgICAgICAgQlIwMS1UMDEtMDAwMDA2CkRhdGUgICAgICAgICAyMDI2LTEwLTE1IDEyOjAwOjAwCkMgMDE5YTAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCkNyZW1lIGJydWxlZSA/R3JhbmRlPyA/QCB0aW4gd2l0CiAgMSB4IEdIUyAxMi4wMCAgICAgICAgR0hTIDEyLjAwCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCk5ldCAgICAgICAgICAgICAgICAgICAgR0hTIDEwLjAwCk5ISUwgICAgICAgICAgICAgICAgICAgIEdIUyAwLjI1CkdFVEZ1bmQgICAgICAgICAgICAgICAgIEdIUyAwLjI1ClZBVCAgICAgICAgICAgICAgICAgICAgIEdIUyAxLjUwCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tChtFAVRPVEFMICAgICAgICAgICAgICAgICAgR0hTIDEyLjAwChtFAE1vTW8gICAgICAgICAgICAgICAgICAgIEdIUyA0LjAwCiAgMDFhMmJkM2YtZWM2MS03NTgwLTk2MzgtMDBmMWFhCkNhcmQgICAgICAgICAgICAgICAgICAgIEdIUyAzLjAwCiAgR09MRDEyMwpDYXNoICAgICAgICAgICAgICAgICAgICBHSFMgNi4wMApDaGFuZ2UgICAgICAgICAgICAgICAgICBHSFMgMS4wMAobZAEbYQFUaGFuayB5b3UgZm9yIHNob3BwaW5nIHdpdGggdXMKG2QDHVZCAA=="
+  }
+ ],
+ "slips": [
+  {
+   "name": "cash",
+   "model": "epson",
+   "paperMm": 80,
+   "slip": {
+    "shopName": "Makola Fresh Market",
+    "registerName": "Front till",
+    "customerName": "Auntie Esi Chop Bar",
+    "method": "cash",
+    "amount": 12345600,
+    "reference": null,
+    "at": "2026-10-22 14:05",
+    "cashierName": "Efua Mensah"
+   },
+   "bytes": "G0AbcAAZ+hthARtFAU1ha29sYSBGcmVzaCBNYXJrZXQKHSERQUNDT1VOVCBQQVlNRU5UCh0hABtFAEZyb250IHRpbGwKG2EALS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCkRhdGUgICAgICAgICAgICAgICAgICAgICAgICAgICAgMjAyNi0xMC0yMiAxNDowNQpDYXNoaWVyICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgRWZ1YSBNZW5zYWgKQ3VzdG9tZXIgQXVudGllIEVzaSBDaG9wIEJhcgotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KG0UBQ2FzaCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEdIUyAxMjM0LjU2ChtFABtkARthAVRoYW5rIHlvdQobZAMdVkIA"
+  },
+  {
+   "name": "MoMo on narrow paper",
+   "model": "bixolon",
+   "paperMm": 58,
+   "slip": {
+    "shopName": "Makola Fresh Market",
+    "registerName": "Front till",
+    "customerName": "Auntie Esi Chop Bar",
+    "method": "momo",
+    "amount": 12345600,
+    "reference": "MP2610221405",
+    "at": "2026-10-22 14:05",
+    "cashierName": "Efua Mensah"
+   },
+   "bytes": "G0AbYQEbRQFNYWtvbGEgRnJlc2ggTWFya2V0Ch0hEUFDQ09VTlQgUEFZTUVOVAodIQAbRQBGcm9udCB0aWxsChthAC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCkRhdGUgICAgICAgICAgICAyMDI2LTEwLTIyIDE0OjA1CkNhc2hpZXIgICAgICAgICAgICAgIEVmdWEgTWVuc2FoCkN1c3RvbWVyIEF1bnRpZSBFc2kgQ2hvcCBCYXIKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KG0UBTW9NbyAgICAgICAgICAgICAgICAgR0hTIDEyMzQuNTYKG0UAICBSZWYgTVAyNjEwMjIxNDA1ChtkARthAVRoYW5rIHlvdQobZAMbaQ=="
+  }
+ ],
+ "tests": [
+  {
+   "model": "epson",
+   "paperMm": 58,
+   "connection": "192.168.1.50:9100",
+   "bytes": "G0AbYQEbRQFQcmludGVyIHRlc3QKG0UATW9kZWw6IGVwc29uClBhcGVyOiA1OCBtbSAoMzIgY29sdW1ucykKMTkyLjE2OC4xLjUwOjkxMDAKG2QDHVZCAA=="
+  },
+  {
+   "model": "xprinter",
+   "paperMm": 58,
+   "connection": "192.168.1.50:9100",
+   "bytes": "G0AbYQEbRQFQcmludGVyIHRlc3QKG0UATW9kZWw6IHhwcmludGVyClBhcGVyOiA1OCBtbSAoMzIgY29sdW1ucykKMTkyLjE2OC4xLjUwOjkxMDAKG2QDHVZCAA=="
+  },
+  {
+   "model": "bixolon",
+   "paperMm": 58,
+   "connection": "192.168.1.50:9100",
+   "bytes": "G0AbYQEbRQFQcmludGVyIHRlc3QKG0UATW9kZWw6IGJpeG9sb24KUGFwZXI6IDU4IG1tICgzMiBjb2x1bW5zKQoxOTIuMTY4LjEuNTA6OTEwMAobZAMbaQ=="
+  }
+ ]
+}

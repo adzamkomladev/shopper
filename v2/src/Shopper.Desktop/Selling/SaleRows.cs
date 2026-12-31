@@ -17,11 +17,12 @@ internal static class SaleRows
         Cashier cashier,
         Shift shift,
         SaleEvent recorded,
-        string? tin
+        string? tin,
+        IReadOnlyDictionary<Guid, string> phones
     )
     {
         var sale = recorded.Sale;
-        var receipt = ReceiptBuilder.Build(sale, Names(db, register, cashier, tin));
+        var receipt = ReceiptBuilder.Build(sale, Names(db, register, cashier, tin) with { TenderPhones = phones });
         db.Execute(
             $"""
             INSERT INTO local_sale (id, org_id, device_id, local_id, shift_id, payload, content_hash, receipt)
@@ -30,7 +31,13 @@ internal static class SaleRows
               {JsonSerializer.Serialize(receipt, DomainJson.Default.ReceiptDocument)})
             """
         );
-        db.Execute($"INSERT INTO receipt_output (sale_id, org_id) VALUES ({sale.Id}, {sale.OrgId})");
+        var pdf = ReceiptPdf.Create(receipt);
+        db.Execute(
+            $"""
+            INSERT INTO receipt_output (sale_id, org_id, pdf, pdf_sha256, pdf_size)
+            VALUES ({sale.Id}, {sale.OrgId}, {pdf.Bytes}, {pdf.Sha256}, {pdf.Bytes.Length})
+            """
+        );
         foreach (var line in sale.Lines)
         {
             db.Execute(
@@ -70,17 +77,14 @@ internal static class SaleRows
         );
     }
 
-    private static ReceiptNames Names(SqliteConnection db, RegisterFile register, Cashier cashier, string? tin)
+    public static ReceiptNames Names(SqliteConnection db, RegisterFile register, Cashier cashier, string? tin)
     {
-        var chosen = db.First(
-            $"SELECT payload FROM till_setting WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId}",
-            r => JsonSerializer.Deserialize(r.GetString(0), LocalJson.Default.RegisterSetting)
-        );
+        var chosen = RegisterSettings.Read(db, register);
         return new ReceiptNames(
             Org: register.ShopName,
             Tin: tin,
-            Branch: chosen?.StoreName ?? register.BranchName,
-            Device: chosen?.RegisterName ?? register.RegisterName,
+            Branch: chosen.StoreName ?? register.BranchName,
+            Device: chosen.RegisterName ?? register.RegisterName,
             Cashier: cashier.Name
         );
     }

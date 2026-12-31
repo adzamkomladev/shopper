@@ -5,7 +5,14 @@ using Shopper.Persistence.Commands;
 
 namespace Shopper.Application.Ledger;
 
-public sealed record JournalEntry(string Source, Guid SourceId, DateTimeOffset OccurredAt, Guid? BranchId, string Memo);
+public sealed record JournalEntry(
+    string Source,
+    Guid SourceId,
+    DateTimeOffset OccurredAt,
+    Guid? BranchId,
+    string Memo,
+    Guid? ReversesId = null
+);
 
 /// <summary>The only writer of journal rows. An entry is posted with the change that caused it, and once per source.</summary>
 public static class Journal
@@ -18,9 +25,9 @@ public static class Journal
         var day = await PostingDayAsync(scope, entry.OccurredAt, ct);
         var id = await scope.Db.FirstAsync(
             $"""
-            INSERT INTO journal_entry (org_id, posted_on, occurred_at, source, source_id, branch_id, memo, actor_id)
+            INSERT INTO journal_entry (org_id, posted_on, occurred_at, source, source_id, branch_id, memo, actor_id, reverses_id)
             VALUES ({scope.OrgId}, {day}, {entry.OccurredAt}, {entry.Source}, {entry.SourceId}, {entry.BranchId}, {entry.Memo},
-              {scope.Context.ActorId})
+              {scope.Context.ActorId}, {entry.ReversesId})
             ON CONFLICT (org_id, source, source_id) DO NOTHING RETURNING id
             """,
             r => (Guid?)r.GetGuid(0),

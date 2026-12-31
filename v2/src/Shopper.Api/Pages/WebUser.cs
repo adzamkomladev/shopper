@@ -1,16 +1,21 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Shopper.Api.Live;
+using Shopper.Api.Setup;
 using Shopper.Application.Access;
 using Shopper.Domain;
 using Shopper.Domain.Access;
+using Shopper.Persistence.Commands;
 
 namespace Shopper.Api.Pages;
 
 /// <summary>The signed-in person and what they may do, read again on every request.</summary>
-internal sealed record WebUser(Identity Who, HashSet<string> Permissions)
+internal sealed record WebUser(Identity Who, HashSet<string> Permissions, Guid[] Branches)
 {
     public Guid OrgId => Who.OrgId;
+
+    /// <summary>A command this person gives from the back office.</summary>
+    public CommandContext Context() => new(OrgId, Build.Version) { ActorId = Who.UserId, Role = Who.RoleName };
 
     public static WebUser Of(HttpContext http) =>
         Find(http) ?? throw new InvalidOperationException("This page needs a signed-in user.");
@@ -31,6 +36,7 @@ internal sealed record WebUser(Identity Who, HashSet<string> Permissions)
     /// <summary>A deactivated person's cookie stops working on their next click.</summary>
     public static async Task LoadAsync(HttpContext http, RequestDelegate next)
     {
+        // A public page never learns who is signed in, so it has nothing about staff to show.
         if (
             Guid.TryParse(http.User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)
             && Guid.TryParse(http.User.FindFirstValue(LiveEvents.OrgClaim), out var orgId)
@@ -45,7 +51,7 @@ internal sealed record WebUser(Identity Who, HashSet<string> Permissions)
                 await http.ChallengeAsync();
                 return;
             }
-            http.Items[typeof(WebUser)] = new WebUser(found.Who, found.Permissions);
+            http.Items[typeof(WebUser)] = new WebUser(found.Who, found.Permissions, found.Branches);
         }
         await next(http);
     }

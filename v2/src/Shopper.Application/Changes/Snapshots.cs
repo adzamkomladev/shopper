@@ -1,6 +1,7 @@
 using System.Data;
 using Npgsql;
 using Shopper.Application.Catalogue;
+using Shopper.Application.Customers;
 using Shopper.Contracts;
 using Shopper.Persistence;
 
@@ -13,11 +14,8 @@ public static class Snapshots
     {
         await using var db = await source.OpenConnectionAsync(ct);
         await using var transaction = await db.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-        var cursor = await db.FirstAsync(
-            $"SELECT coalesce(max(seq), 0) FROM store_change WHERE org_id = {orgId} AND store_id = {storeId}",
-            r => r.GetInt64(0),
-            ct
-        );
+        // Sales advance the store sequence too, even if the catalogue has not changed.
+        var cursor = await ChangeFeed.HeadAsync(db, orgId, storeId, ct);
         return new SnapshotResponse(
             ChangeFeed.Version,
             orgId,
@@ -28,7 +26,8 @@ public static class Snapshots
                 await CatalogueReader.PricesAsync(db, orgId, storeId, null, ct),
                 await CatalogueReader.TaxRulesAsync(db, orgId, ct),
                 await CatalogueReader.LabelMappingsAsync(db, orgId, ct),
-                await CatalogueReader.SettingsAsync(db, orgId, ct)
+                await CatalogueReader.SettingsAsync(db, orgId, ct),
+                await CustomerReader.ActiveAsync(db, orgId, ct)
             )
         );
     }

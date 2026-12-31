@@ -4,6 +4,8 @@ using Shopper.Contracts;
 using Shopper.Desktop.Registers;
 using Shopper.Desktop.Selling;
 using Shopper.Desktop.Storage;
+using Shopper.Domain;
+using Shopper.Domain.Sales;
 
 namespace Shopper.Desktop.Sync;
 
@@ -49,7 +51,7 @@ internal sealed class Outbox(RegisterFile register, LocalStore store, LocalComma
                 Guid.CreateVersion7(),
                 Protocol.Version,
                 [.. fits.Select(r => JsonDocument.Parse(r.Event).RootElement)],
-                [.. fits.Select(r => r.Proof).DistinctBy(p => p.SessionId)],
+                [.. fits.Select(r => r.Proof).DistinctBy(p => p.SessionId).Select(p => HostSessions.Complete(db, p))],
                 ReceiptNumbers.LastUsed(db, register)
             );
         });
@@ -89,25 +91,85 @@ internal sealed class Outbox(RegisterFile register, LocalStore store, LocalComma
             return (0, new LocalAudit(payload));
         });
 
-    /// <summary>
-    /// A server restored from an older backup holds fewer of this till's sales than it acknowledged. It cannot say which,
-    /// so all of them go up again unchanged and it keeps one of each.
-    /// </summary>
-    public async Task ReplayAsync(long held)
+    /// <summary>Compare each queue separately. An older box may only report sales.</summary>
+    public async Task ReplayAsync(HandshakeResponse box)
     {
         var acknowledged = await store.ReadAsync(db =>
-            db.First(
+        {
+            long Count(LocalName table) =>
+                db.First(
+                    $"""
+                    SELECT count(*) FROM {table} WHERE org_id = {register.OrgId}
+                      AND device_id = {register.DeviceId} AND accepted_at IS NOT NULL
+                    """,
+                    r => r.GetInt64(0)
+                );
+            var sales = db.First(
                 $"""
-                SELECT count(*) FROM local_sale
-                WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId} AND store_sequence IS NOT NULL
+                SELECT count(*) FROM local_sale WHERE org_id = {register.OrgId}
+                  AND device_id = {register.DeviceId} AND store_sequence IS NOT NULL
                 """,
                 r => r.GetInt64(0)
-            )
-        );
-        if (acknowledged <= held)
+            );
+            return (
+                Sales: sales,
+                Stock: Count(new("stock_document")),
+                Refunds: Count(new("refund")),
+                Payments: Count(new("account_payment")),
+                Customers: Count(new("customer_upload")),
+                Shifts: Count(new("shift"))
+            );
+        });
+        var lostSales = acknowledged.Sales > box.Held;
+        var lostStock = box.HeldStock is { } count ? acknowledged.Stock > count : lostSales;
+        if (
+            !lostSales
+            && !lostStock
+            && !(acknowledged.Refunds > box.HeldRefunds)
+            && !(acknowledged.Payments > box.HeldPayments)
+            && !(acknowledged.Customers > box.HeldCustomers)
+            && !(acknowledged.Shifts > box.HeldShifts)
+        )
             return;
         await commands.RunAsync("till.sync.replay", new LocalActor(), db =>
         {
+            void Resend(LocalName table) =>
+                db.Execute(
+                    $"""
+                    UPDATE {table} SET accepted_at = NULL, attempts = 0, next_attempt_at = NULL, result = coalesce(result, {"{}"})
+                    WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId} AND accepted_at IS NOT NULL
+                    """
+                );
+            if (lostStock)
+                Resend(new("stock_document"));
+            db.Execute(
+                $"UPDATE refund_attempt SET restored = 1 WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId}"
+            );
+            Resend(new("customer_upload"));
+            Resend(new("account_payment"));
+            Resend(new("refund"));
+            Resend(new("shift"));
+            // A crash after sending can leave even the attempt count at zero. Never risk a second wallet payout.
+            db.Execute(
+                $"""
+                UPDATE refund SET result = {"{}"}, next_attempt_at = NULL
+                WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId}
+                  AND accepted_at IS NULL AND result IS NULL AND blocked_code IS NULL
+                  AND json_extract(payload, '$.refund.tender.kind') = {TenderKinds.Momo}
+                """
+            );
+            var audit = new JsonObject
+            {
+                ["held"] = box.Held,
+                ["heldStock"] = box.HeldStock,
+                ["heldRefunds"] = box.HeldRefunds,
+                ["heldPayments"] = box.HeldPayments,
+                ["heldCustomers"] = box.HeldCustomers,
+                ["heldShifts"] = box.HeldShifts,
+            };
+            if (!lostSales)
+                return (0, new LocalAudit(audit));
+            db.Execute($"UPDATE receipt_output SET uploaded_at=NULL,next_upload_at=NULL WHERE org_id={register.OrgId}");
             var sales = db.Query(
                 $"""
                 SELECT local_id, payload FROM local_sale WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId}
@@ -117,8 +179,9 @@ internal sealed class Outbox(RegisterFile register, LocalStore store, LocalComma
             );
             foreach (var (id, payload) in sales)
             {
-                // shortcut: every kept sale is a v7 event; keep the version on local_sale when v8 arrives.
-                SaleRows.Queue(db, register, id, $$"""{"v":7,"type":"sale.recorded","sale":{{payload}}}""");
+                // Kept without its version: read as whichever it was, and sent as today's.
+                var sale = new SaleEvent(SaleEvent.Version, SaleEvent.Recorded, SaleEvents.Stored(payload));
+                SaleRows.Queue(db, register, id, JsonSerializer.Serialize(sale, DomainJson.Default.SaleEvent));
                 db.Execute(
                     $"""
                     UPDATE local_sale SET store_sequence = NULL
@@ -126,7 +189,8 @@ internal sealed class Outbox(RegisterFile register, LocalStore store, LocalComma
                     """
                 );
             }
-            return (0, new LocalAudit(new JsonObject { ["held"] = held, ["replayed"] = sales.Count }));
+            audit["replayed"] = sales.Count;
+            return (0, new LocalAudit(audit));
         });
     }
 }

@@ -16,13 +16,6 @@ internal static class SaleTenders
         CancellationToken ct
     )
     {
-        // shortcut: sales on account and paid with points need the customer slice; until then they stay on the till, unsent.
-        if (
-            sale.Customer is not null
-            || sale.DiscountApprovalId is not null
-            || sale.Tenders.Any(t => t.Kind is TenderKinds.Credit or TenderKinds.Loyalty)
-        )
-            throw new RuleException("NOT_SUPPORTED_YET", "Sales linked to a customer cannot be uploaded to this version yet.");
         var rounding = sale.CashRounding == 0 ? Settlement.NoRounding : Settlement.RoundToTenPesewas;
         var settled = Settle(sale, rounding);
         var paid = Money.Sum(sale.Tenders.Select(t => t.Amount));
@@ -68,11 +61,13 @@ internal static class SaleTenders
         CancellationToken ct
     )
     {
+        // The payer is asked for whole pesewas, so weighed goods at 34.608 are charged 34.61 as on a card machine.
+        var charged = Money.RoundCash(tender.Amount, Money.Pesewa);
         var payment = await scope.Db.FirstAsync(
             $"""
             SELECT id, phone FROM payment WHERE org_id = {scope.OrgId} AND reference = {tender.Reference}
               AND branch_id = {sale.BranchId} AND device_id = {sale.DeviceId} AND cashier_id = {sale.CashierId}
-              AND status = 'confirmed' AND amount = {tender.Amount} FOR UPDATE
+              AND status = 'confirmed' AND amount = {charged} FOR UPDATE
             """,
             r => (Id: r.GetGuid(0), Phone: r.GetString(1)),
             ct
@@ -87,14 +82,21 @@ internal static class SaleTenders
         return spent ? throw new RuleException("INVALID_PAYMENT", "That MoMo payment already paid for another sale.") : payment;
     }
 
-    public static async Task CheckReceiptAsync(CommandScope scope, SaleSnapshot sale, CancellationToken ct)
+    /// <summary>A receipt or credit note takes its number from the blocks issued to its register.</summary>
+    public static async Task CheckReceiptAsync(
+        CommandScope scope,
+        Guid deviceId,
+        string? receipt,
+        bool overflow,
+        CancellationToken ct
+    )
     {
-        if (sale.ReceiptNumber is not { } receipt)
+        if (receipt is null)
             return;
         var codes = await scope.Db.FirstAsync(
             $"""
             SELECT b.code, d.code FROM device d JOIN branch b ON b.org_id = d.org_id AND b.id = d.branch_id
-            WHERE d.org_id = {scope.OrgId} AND d.id = {sale.DeviceId}
+            WHERE d.org_id = {scope.OrgId} AND d.id = {deviceId}
             """,
             r => (Branch: r.GetString(0), Device: r.GetString(1)),
             ct
@@ -103,13 +105,13 @@ internal static class SaleTenders
         if (
             !int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var number)
             || number < 1
-            || receipt != ReceiptNumber.Format(codes.Branch, codes.Device, number, sale.ReceiptOverflow)
+            || receipt != ReceiptNumber.Format(codes.Branch, codes.Device, number, overflow)
         )
             throw new RuleException("SCOPE", "This receipt number belongs to another register.");
-        if (sale.ReceiptOverflow)
+        if (overflow)
             return;
         var issued = await scope.Db.FirstAsync(
-            $"""SELECT true FROM receipt_block WHERE org_id = {scope.OrgId} AND device_id = {sale.DeviceId} AND start <= {number} AND "end" >= {number}""",
+            $"""SELECT true FROM receipt_block WHERE org_id = {scope.OrgId} AND device_id = {deviceId} AND start <= {number} AND "end" >= {number}""",
             r => r.GetBoolean(0),
             ct
         );

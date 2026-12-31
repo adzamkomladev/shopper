@@ -7,7 +7,7 @@ namespace Shopper.Tests.Tills;
 /// T01 and T05 on the file a shop installs: SHOPPER_TILL names the published till. It gets an empty environment, so it
 /// cannot lean on a .NET install or anything else this machine happens to have.
 /// </summary>
-public sealed class PublishedTillTests
+public sealed partial class PublishedTillTests
 {
     private static readonly string? Published = Environment.GetEnvironmentVariable("SHOPPER_TILL");
 
@@ -83,6 +83,79 @@ public sealed class PublishedTillTests
         Assert.Equal("1|0", await database.OneAsync("SELECT count(DISTINCT entry_id) || '|' || sum(amount) FROM journal_line"));
     }
 
+    [Fact]
+    public async Task A_printer_a_customer_a_held_sale_and_a_return_work_in_it_too()
+    {
+        Assert.SkipWhen(Published is null, "Set SHOPPER_TILL to a published till.");
+        await using var database = await Database.EmptyAsync();
+        var (shop, _) = await DemoRegister.CreateAsync(database);
+        await using var box = await Box.StartAsync(database);
+        await using var till = await TestTill.EnrolAsync(box, database, shop);
+        await using var printer = new FakePrinter();
+        await till.ReadyAsync("Yaw Boateng", "1357");
+        var home = await till.LeaveAsync();
+
+        await RunAsync(
+            TestTill.NewFolder(),
+            $"""
+            wait "Yaw Boateng Admin" 15
+            click "Yaw Boateng Admin"
+            type 1357
+            key enter
+            wait "Ready for the next customer" 10
+            key alt+t
+            wait "Epson" 10
+            click "Epson"
+            type 127.0.0.1
+            key tab
+            key ctrl+a
+            type {printer.Port}
+            key f5
+            wait "Settings saved" 10
+            key ctrl+2
+            wait "Ready for the next customer" 10
+            type 6034000120024
+            key enter
+            wait "Remove Milo tin 400 g" 10
+            key f6
+            type Red cap
+            key enter
+            wait "Go on with Red cap" 10
+            key f7
+            key enter
+            wait "Remove Milo tin 400 g" 10
+            key alt+u
+            type esi
+            wait "Auntie Esi Chop Bar Esi Quaye 0244111222" option 10
+            key enter
+            wait "May spend 2,000.00 on account" 10
+            key alt+5
+            type 20
+            key f5
+            wait "Take off On account 20.00" 10
+            key f5
+            wait "Print another copy" 10
+            key alt+p
+            wait "Choose a sale" 10
+            key enter
+            wait "Return goods" button 10
+            key alt+e
+            wait "Refund 48.90" 10
+            type Tin was dented
+            key f5
+            wait "Give back in cash" 10
+            wait "Print another copy" 10
+            wait "Online" 20
+            """,
+            home
+        );
+
+        await Until.TrueAsync(async () => await database.OneAsync("SELECT count(*) FROM refund") == "1", seconds: 20);
+        Assert.Equal("0", await database.OneAsync("SELECT sum(amount) FROM journal_line"));
+        Assert.Contains("BR01-", printer.Jobs[0].Text, StringComparison.Ordinal);
+        Assert.Contains("CREDIT NOTE", printer.Jobs[1].Text, StringComparison.Ordinal);
+    }
+
     private const string SignIn = """
         wait "Efua Mensah Cashier" 15
         click "Efua Mensah Cashier"
@@ -90,14 +163,14 @@ public sealed class PublishedTillTests
         key enter
         """;
 
-    private static async Task RunAsync(string folder, string script)
+    private static async Task RunAsync(string folder, string script, string? home = null)
     {
-        using var till = Start(folder, script);
+        using var till = Start(folder, script, home);
         await till.WaitForExitAsync();
         Assert.True(till.ExitCode == 0, Said(till));
     }
 
-    private static Process Start(string folder, string script)
+    private static Process Start(string folder, string script, string? home = null, string? older = null)
     {
         var file = Path.Combine(folder, "script.txt");
         File.WriteAllText(file, script);
@@ -108,7 +181,9 @@ public sealed class PublishedTillTests
         };
         start.Environment.Clear();
         start.Environment["HOME"] = folder;
-        start.Environment["SHOPPER_TILL_HOME"] = Path.Combine(folder, "till");
+        if (older is not null)
+            start.Environment["SHOPPER_V1_HOME"] = older;
+        start.Environment["SHOPPER_TILL_HOME"] = home ?? Path.Combine(folder, "till");
         return Process.Start(start)!;
     }
 

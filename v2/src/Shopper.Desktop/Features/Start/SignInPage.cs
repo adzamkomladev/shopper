@@ -5,7 +5,7 @@ using Shopper.Desktop.Sync;
 namespace Shopper.Desktop.Features.Start;
 
 /// <summary>Who is at the till? Pick a name, type a PIN. All of it works from the number keys.</summary>
-public sealed partial class SignInPage(Till till, Action<Cashier> signedIn) : TillPage
+public sealed partial class SignInPage(Till till, Action<Cashier> signedIn, Action manage) : TillPage
 {
     private readonly TextEditor _pin = new()
     {
@@ -48,6 +48,11 @@ public sealed partial class SignInPage(Till till, Action<Cashier> signedIn) : Ti
                         .Muted()
                         .Wrap()
                         .MaxWidth(520);
+                Shortcut(Keys.D1, KeyModifiers.Ctrl, ManageCommand);
+                Button("Manage the shop with a password", ManageCommand, ButtonKind.Ghost)
+                    .MinHeight(48)
+                    .Tooltip("Ctrl+1")
+                    .Disabled(Busy);
             }
             using (Column().Width(400).Pad(32).Gap(16).ScrollY().Justify(Justify.Center).Fill(Colors.Surface))
                 Pin();
@@ -114,6 +119,14 @@ public sealed partial class SignInPage(Till till, Action<Cashier> signedIn) : Ti
 
     [Command]
     private void Again() => Open();
+
+    [Command]
+    private void Manage()
+    {
+        // A PIN still being checked would sign a cashier in underneath.
+        if (!Busy)
+            manage();
+    }
 
     [Command]
     private void Pick(StaffMember person)

@@ -16,7 +16,7 @@ public sealed class CorrectionTests
         var efua = await till.ReadyAsync();
         var basket = await till.Counter.ScanAsync(efua, "6034000120024");
         var card = new SaleTender(Guid.CreateVersion7(), TenderKinds.Card, 300_000) { ApprovalCode = "004512" };
-        await till.Counter.PayAsync(efua, basket.Revision, card);
+        await till.Counter.PayAsync(efua, basket, card);
 
         var refused = await Assert.ThrowsAsync<RuleException>(() => till.Counter.EmptyAsync(efua));
         Assert.Equal("BASKET_PAID", refused.Code);

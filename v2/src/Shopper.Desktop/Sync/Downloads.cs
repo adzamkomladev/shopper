@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
 using Shopper.Contracts;
+using Shopper.Desktop.Customers;
 using Shopper.Desktop.Registers;
 using Shopper.Desktop.Selling;
 using Shopper.Desktop.Storage;
@@ -45,7 +46,9 @@ internal sealed class Downloads(RegisterFile register, LocalStore store, LocalCo
             foreach (var change in page.Changes!)
                 Apply(db, change);
             MoveTo(db, page.Cursor!);
-            catalogue.Forget();
+            // Sale and stock acknowledgements do not change the quoting data used for the next scan.
+            if (page.Changes!.Any(change => Snapshotted.Contains(change.Entity)))
+                catalogue.Forget();
             var payload = new JsonObject
             {
                 ["cursor"] = page.Cursor,
@@ -55,7 +58,8 @@ internal sealed class Downloads(RegisterFile register, LocalStore store, LocalCo
             return (0, new LocalAudit(payload));
         });
 
-    public Task ReplaceAsync(SnapshotResponse snapshot)
+    /// <param name="marks">What the SDC signed in the part of the feed this snapshot skips.</param>
+    public Task ReplaceAsync(SnapshotResponse snapshot, List<JsonElement> marks)
     {
         if (snapshot.OrgId != register.OrgId || snapshot.StoreId != register.StoreId)
             throw new RuleException("SCOPE", "The server sent another shop's catalogue.");
@@ -76,8 +80,11 @@ internal sealed class Downloads(RegisterFile register, LocalStore store, LocalCo
                 Put(db, Entities.TaxRule, rule.Id, JsonSerializer.Serialize(rule, DomainJson.Default.TaxRule));
             foreach (var label in from.BarcodeMappings)
                 Put(db, Entities.Label, label.Id, JsonSerializer.Serialize(label, DomainJson.Default.LabelMapping));
+            CustomerLookup.Replace(db, register.OrgId, from.Customers);
             var settings = JsonSerializer.Serialize(from.Settings, DomainJson.Default.OrgSettings);
             Put(db, Entities.Settings, register.OrgId, settings);
+            foreach (var mark in marks)
+                FiscalCopy.Apply(db, register.OrgId, mark);
             MoveTo(db, snapshot.Cursor);
             db.Execute(
                 $"""
@@ -93,6 +100,16 @@ internal sealed class Downloads(RegisterFile register, LocalStore store, LocalCo
     /// <summary>A kind of row this build has no use for yet is kept as it came, ready for the build that does.</summary>
     private void Apply(SqliteConnection db, Change change)
     {
+        if (change.Entity == Entities.Customer)
+        {
+            if (change.Op == "delete")
+                CustomerLookup.Remove(db, register.OrgId, change.EntityId);
+            else
+                CustomerLookup.Project(db, register.OrgId, change.Payload.Deserialize(DomainJson.Default.Customer)!);
+            return;
+        }
+        if (change is { Entity: "fiscal-doc", Op: "upsert" })
+            FiscalCopy.Apply(db, register.OrgId, change.Payload);
         var product = change is { Entity: Entities.Product, Op: not "delete" }
             ? change.Payload.Deserialize(DomainJson.Default.Product)
             : null;

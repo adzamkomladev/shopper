@@ -4,4 +4,7 @@ namespace Shopper.Domain;
 public sealed class RuleException(string code, string message) : Exception(message)
 {
     public string Code { get; } = code;
+
+    /// <summary>What could still be spent, when a customer's credit or points fell short.</summary>
+    public long? Available { get; init; }
 }

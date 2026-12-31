@@ -90,12 +90,50 @@ public sealed class WindowTests
     }
 
     /// <summary>Unnamed controls, cut-off text and the rest of what the framework can see for itself.</summary>
-    private static void NothingToTripOn(HeadlessHost window)
+    internal static void NothingToTripOn(HeadlessHost window)
     {
+        // A dialog growing to fit its list covers it for a moment. What a person is left looking at is what counts.
+        window.Settle();
         var problems = window.Check();
         Assert.True(problems.Count == 0, string.Join('\n', problems));
     }
 
-    private static void See(HeadlessHost window, string name, Role role = default) =>
-        window.WaitFor(() => window.FindAll(name, role).Count > 0, 20, name);
+    internal static void See(HeadlessHost window, string name, Role role = default)
+    {
+        try
+        {
+            window.WaitFor(() => window.FindAll(name, role).Count > 0, 20, name);
+        }
+        catch (TimeoutException late)
+        {
+            throw new TimeoutException($"{late.Message}. On the screen instead:\n{window.Dump(400)}", late);
+        }
+    }
+
+    internal static Task OnItsThread(string folder, string who, string pin, Action<HeadlessHost> walk) =>
+        Task
+            .Factory.StartNew(
+                () =>
+                {
+                    using var fonts = FontLibrary.CreateDefault();
+                    var app = new TillApp(folder, Path.Combine(folder, "no-older-till"));
+                    var options = new HeadlessOptions
+                    {
+                        Width = 1024,
+                        Height = 700,
+                        Fonts = fonts,
+                    };
+                    using var window = new HeadlessHost(app, options);
+                    See(window, who);
+                    window.Click(who);
+                    window.Type(pin);
+                    window.Key(Keys.Enter);
+                    See(window, "Ready for the next customer");
+                    walk(window);
+                    window.Close();
+                    return app.Closing;
+                },
+                TaskCreationOptions.LongRunning
+            )
+            .Unwrap();
 }

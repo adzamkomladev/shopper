@@ -17,13 +17,13 @@ internal static class LiveEvents
 }
 
 /// <summary>Sends one committed change to the pages and to the tills. It says what moved; each reader fetches its own data.</summary>
-internal sealed class LivePublisher(IInertiaLive pages, IHubContext<StoreHub> tills) : ILivePublisher
+internal sealed class LivePublisher(IInertiaLive pages, IHubContext<StoreHub> tills, StoreListeners listeners) : ILivePublisher
 {
     public async Task PublishAsync(StoreChanged change, CancellationToken ct)
     {
         await pages.PublishAsync(LiveEvents.Of(change.OrgId, change.Topic), cancellationToken: ct);
         await tills
-            .Clients.Group(StoreHub.Group(change.StoreId))
+            .Clients.Clients(listeners.Connections(change.OrgId, change.StoreId))
             .SendAsync(StoreHub.Changed, new StoreSignal(change.StoreId, change.Topic, change.Head), ct);
     }
 }

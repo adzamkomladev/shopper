@@ -16,7 +16,8 @@ public enum ServerState
 }
 
 /// <param name="Cursor">How far this till has read the shop's changes. Null until it has a catalogue to sell from.</param>
-public sealed record SyncStatus(ServerState Server, int Pending, int Blocked, string? Cursor, string? Problem)
+/// <param name="News">Moves on when something the other values do not show has changed, such as a MoMo payment.</param>
+public sealed record SyncStatus(ServerState Server, int Pending, int Blocked, string? Cursor, string? Problem, int News = 0)
 {
     public bool Ready => Cursor is not null;
 }
@@ -40,7 +41,15 @@ internal sealed class TillSync(Exchange exchange) : IAsyncDisposable
     public void Start() => _running = Task.Run(LoopAsync);
 
     /// <summary>Something was sold, or the server said to look.</summary>
-    public void Nudge() => _nudge.Release();
+    public void Nudge()
+    {
+        // A price save can finish as the window closes. The next sync sees it on reopening.
+        lock (_nudge)
+        {
+            if (!_stop.IsCancellationRequested)
+                _nudge.Release();
+        }
+    }
 
     /// <summary>The live connection came back, perhaps to a replaced or restored server: introduce the till again.</summary>
     public void Reconnected()
@@ -51,7 +60,15 @@ internal sealed class TillSync(Exchange exchange) : IAsyncDisposable
 
     public async Task OnceAsync(CancellationToken ct)
     {
-        await exchange.RunAsync(() => SayAsync(ServerState.Online, null), ct);
+        try
+        {
+            await exchange.RunAsync(() => SayAsync(ServerState.Online, null), ct);
+        }
+        catch (ServerRefused)
+        {
+            exchange.Forget();
+            throw;
+        }
         await SayAsync(ServerState.Online, null);
     }
 
@@ -59,8 +76,11 @@ internal sealed class TillSync(Exchange exchange) : IAsyncDisposable
     {
         await _stop.CancelAsync();
         await _running;
-        _stop.Dispose();
-        _nudge.Dispose();
+        lock (_nudge)
+        {
+            _nudge.Dispose();
+            _stop.Dispose();
+        }
     }
 
     private async Task LoopAsync()
@@ -82,7 +102,6 @@ internal sealed class TillSync(Exchange exchange) : IAsyncDisposable
             }
             catch (ServerRefused no)
             {
-                exchange.Forget();
                 await SayAsync(no.Status == 409 ? ServerState.Outdated : ServerState.Refused, no.Message);
             }
             catch (OperationCanceledException) when (_stop.IsCancellationRequested)
@@ -111,7 +130,7 @@ internal sealed class TillSync(Exchange exchange) : IAsyncDisposable
     private async Task SayAsync(ServerState server, string? problem)
     {
         var (pending, blocked, cursor) = await exchange.StandingAsync();
-        var next = new SyncStatus(server, pending, blocked, cursor, problem);
+        var next = new SyncStatus(server, pending, blocked, cursor, problem, exchange.News);
         if (next == Status)
             return;
         Status = next;

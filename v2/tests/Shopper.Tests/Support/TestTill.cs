@@ -24,10 +24,16 @@ public sealed class TestTill : IAsyncDisposable
     public static string NewFolder() => Directory.CreateTempSubdirectory("shopper-till-").FullName;
 
     /// <summary>Set up with a manager's code, against a real box.</summary>
-    public static async Task<TestTill> EnrolAsync(Box box, Database database, Shop shop, string name = "Till 2")
+    public static async Task<TestTill> EnrolAsync(
+        Box box,
+        Database database,
+        Shop shop,
+        string name = "Till 2",
+        Uri? address = null
+    )
     {
         var home = RegisterHome.Take(NewFolder())!;
-        var register = await Enrolment.JoinAsync(home, box.Address, await CodeAsync(database, shop), name);
+        var register = await Enrolment.JoinAsync(home, address ?? box.Address, await CodeAsync(database, shop), name);
         return new TestTill(home, await Till.OpenAsync(home, register));
     }
 
@@ -45,12 +51,25 @@ public sealed class TestTill : IAsyncDisposable
     }
 
     /// <summary>Closes Shopper and starts it again.</summary>
-    public async Task RestartAsync()
+    /// <param name="now">What the computer's clock says from then on, when it is not the real time.</param>
+    public async Task RestartAsync(Func<DateTimeOffset>? now = null)
     {
         await Till.DisposeAsync();
         _home.Dispose();
         _home = RegisterHome.Take(_home.Folder)!;
-        Till = await Till.OpenAsync(_home, _home.Read()!);
+        Till = await Till.OpenAsync(_home, _home.Read()!, now);
+    }
+
+    private bool _left;
+
+    /// <summary>Closes Shopper and leaves its folder, for a window to open.</summary>
+    public async Task<string> LeaveAsync()
+    {
+        if (!_left)
+            await Till.DisposeAsync();
+        _left = true;
+        _home.Dispose();
+        return Folder;
     }
 
     public async Task<Cashier> SignInAsync(string name, string pin)
@@ -71,7 +90,7 @@ public sealed class TestTill : IAsyncDisposable
     public async Task<PaymentTaken> SellAsync(Cashier cashier, string code, long cash)
     {
         var basket = await Counter.ScanAsync(cashier, code);
-        return await Counter.PayAsync(cashier, basket.Revision, Cash(cash));
+        return await Counter.PayAsync(cashier, basket, Cash(cash));
     }
 
     public static SaleTender Cash(long amount) => new(Guid.CreateVersion7(), TenderKinds.Cash, amount);
@@ -98,8 +117,7 @@ public sealed class TestTill : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        await Till.DisposeAsync();
-        _home.Dispose();
+        await LeaveAsync();
         Directory.Delete(Folder, recursive: true);
     }
 }

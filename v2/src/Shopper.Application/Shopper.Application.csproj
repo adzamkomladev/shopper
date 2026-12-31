@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="NSec.Cryptography" />
     <ProjectReference Include="../Shopper.Contracts/Shopper.Contracts.csproj" />
     <ProjectReference Include="../Shopper.Persistence/Shopper.Persistence.csproj" />
   </ItemGroup>

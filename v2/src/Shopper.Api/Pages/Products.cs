@@ -50,14 +50,14 @@ public sealed record ProductsPage(
                         return await ProductList.FindAsync(db, user.OrgId, id, ct);
                     })
                     .Live(changed),
-                user.Permissions.Contains(Permissions.WriteProducts)
+                user.Branches.Length == 0 && user.Permissions.Contains(Permissions.WriteProducts)
             )
         );
     }
 }
 
 /// <summary>The amount arrives as typed. This is where it becomes money, so the browser never does arithmetic on it.</summary>
-public sealed record PriceForm(string? Amount, string? Reason, DateTimeOffset? StartsAt);
+public sealed record PriceForm(string? Amount, string? Reason, DateTimeOffset? StartsAt, string? ExpectedVersion = null);
 
 internal static class ProductRoutes
 {
@@ -75,12 +75,15 @@ internal static class ProductRoutes
         CancellationToken ct
     )
     {
-        var user = WebUser.Of(http);
-        var context = new CommandContext(user.OrgId, Build.Version) { ActorId = user.Who.UserId, Role = user.Who.RoleName };
         var amount = Money.TryParse(form.Amount, out var typed)
             ? typed
             : throw new RuleException("PRICE_INVALID", "Enter a price like 12.50.");
-        await prices.SetAsync(context, id, new SetPriceRequest(amount, form.Reason ?? "", ValidFrom: form.StartsAt), ct);
+        await prices.SetAsync(
+            WebUser.Of(http).Context(),
+            id,
+            new SetPriceRequest(amount, form.Reason ?? "", ValidFrom: form.StartsAt, ExpectedVersion: form.ExpectedVersion),
+            ct
+        );
         return Back($"/products?product={id}");
     }
 }

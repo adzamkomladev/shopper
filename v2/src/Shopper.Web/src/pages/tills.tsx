@@ -46,10 +46,12 @@ function Row({ till, mark }: { till: RegisterRow; mark: string }) {
       className={`grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-line px-4 py-2 lg:px-6 ${mark}`}
     >
       <span className="min-w-0">
-        <span className="block truncate font-medium">{till.name}</span>
+        <span className="block truncate font-medium">
+          <span className="num">{till.code}</span> · {till.name}
+        </span>
         <span className="block truncate text-sm text-quiet">
-          <span className="num">{till.code}</span>
-          {till.browser && ', in a browser'}, {till.branch}
+          {till.branch}
+          {till.browser && ', in a browser'}
         </span>
       </span>
       <span className="text-right text-sm text-quiet">

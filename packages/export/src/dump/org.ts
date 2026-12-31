@@ -1,8 +1,10 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { asset, fiscalArchive, type ShopperDatabase } from "@shopper/db-pg";
+import { asset, type ShopperDatabase } from "@shopper/db-pg";
+import { ExportError } from "../archive/error";
+import { registeredDocuments } from "../archive/documents";
 import { describeFile } from "../manifest";
 import type { DumpFile, DumpOptions, DumpResult } from "../types";
-import { ARCHIVED_ASSET_PURPOSES, EXCLUDED_TABLES, HIDDEN_COLUMNS, MAX_BLOB_BYTES } from "./tables";
+import { ARCHIVED_ASSET_PURPOSES, HIDDEN_COLUMNS, isArchivedTable, MAX_BLOB_BYTES } from "./tables";
 
 const FIRST_ID = "00000000-0000-0000-0000-000000000000";
 
@@ -21,7 +23,7 @@ export async function dumpOrg(db: ShopperDatabase, options: DumpOptions): Promis
   };
   try {
     const files: DumpFile[] = [];
-    const keys = await db.transaction(
+    const { keys, embedded } = await db.transaction(
       async (tx) => {
         const tables = await tx.execute<{ table_name: string }>(sql`
           select c.table_name from information_schema.columns c
@@ -29,7 +31,7 @@ export async function dumpOrg(db: ShopperDatabase, options: DumpOptions): Promis
           where c.table_schema = 'public' and c.column_name = 'org_id' and t.table_type = 'BASE TABLE'
           order by c.table_name`);
         for (const { table_name: table } of tables.rows) {
-          if (table in EXCLUDED_TABLES) continue;
+          if (!isArchivedTable(table)) continue;
           const hidden = sql`ARRAY[${sql.join(
             (HIDDEN_COLUMNS[table] ?? []).map((c) => sql`${c}`),
             sql`, `,
@@ -56,7 +58,12 @@ export async function dumpOrg(db: ShopperDatabase, options: DumpOptions): Promis
           await options.afterTable?.(table);
         }
         const uploaded = await tx
-          .select({ key: asset.key, bytes: asset.sizeBytes, sha256: asset.sha256 })
+          .select({
+            key: asset.key,
+            bytes: asset.sizeBytes,
+            sha256: asset.sha256,
+            prefix: sql<null>`null`,
+          })
           .from(asset)
           .where(
             and(
@@ -64,28 +71,53 @@ export async function dumpOrg(db: ShopperDatabase, options: DumpOptions): Promis
               inArray(asset.purpose, [...ARCHIVED_ASSET_PURPOSES]),
             ),
           );
-        const fiscal = await tx
-          .select({
-            key: fiscalArchive.key,
-            bytes: fiscalArchive.bytes,
-            sha256: fiscalArchive.sha256,
-          })
-          .from(fiscalArchive)
-          .where(eq(fiscalArchive.orgId, options.orgId));
-        return [...uploaded, ...fiscal].sort((a, b) => a.key.localeCompare(b.key));
+        const documents = await registeredDocuments(tx, options.orgId);
+        return {
+          keys: [...uploaded, ...documents.files].sort((a, b) => a.key.localeCompare(b.key)),
+          embedded: documents.embedded,
+        };
       },
       { isolationLevel: "repeatable read", accessMode: "read only" },
     );
     const missingBlobs: string[] = [];
-    for (const registered of keys.filter(
-      (row, i) => keys.findIndex((other) => other.key === row.key) === i,
-    )) {
+    for (const [index, registered] of keys.entries()) {
+      if (keys[index - 1]?.key === registered.key) continue;
+      const required = embedded && registered.prefix;
+      if (required && !registered.key.startsWith(required)) {
+        if (options.requireDocuments)
+          throw new ExportError(
+            "not_ready",
+            "A document uses a storage key outside its registered purpose.",
+          );
+        missingBlobs.push(registered.key);
+        continue;
+      }
+      // Upgraded boxes store immutable fiscal documents in PostgreSQL.
+      if (required === "fiscal/" && registered.bytes <= MAX_BLOB_BYTES) {
+        const { rows } = await db.execute<{ content: Uint8Array }>(sql`
+          select a.content from archive_file a
+          join fiscal_archive f on f.org_id=a.org_id and f.key=a.key
+          where a.org_id=${options.orgId} and a.key=${registered.key}
+            and a.sha256=${registered.sha256} and a.bytes=${registered.bytes}`);
+        if (rows[0]) {
+          const path = `blobs/${registered.key}`;
+          files.push(await write(path, rows[0].content, `${options.prefix}/${path}`));
+          continue;
+        }
+      }
       const bytes = await options.blobs.get(options.orgId, registered.key, MAX_BLOB_BYTES);
       const file = bytes && (await describeFile(`blobs/${registered.key}`, bytes));
       // Only bytes that are the ones their row registered are signed as the business's own; the rest are named.
-      if (file && file.bytes === registered.bytes && file.sha256 === registered.sha256)
+      if (file && file.bytes === registered.bytes && file.sha256 === registered.sha256) {
         files.push({ ...file, key: registered.key });
-      else missingBlobs.push(registered.key);
+        continue;
+      }
+      if (required && options.requireDocuments)
+        throw new ExportError(
+          "not_ready",
+          "Restore the missing or changed fiscal document or receipt before exporting.",
+        );
+      missingBlobs.push(registered.key);
     }
     return { files, missingBlobs };
   } catch (error) {

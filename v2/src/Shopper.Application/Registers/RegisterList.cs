@@ -15,13 +15,13 @@ public sealed record RegisterRow(
 
 public static class RegisterList
 {
-    public static Task<List<RegisterRow>> ReadAsync(NpgsqlConnection db, Guid orgId, CancellationToken ct) =>
+    public static Task<List<RegisterRow>> ReadAsync(NpgsqlConnection db, Guid orgId, Guid[] branches, CancellationToken ct) =>
         db.QueryAsync(
             $"""
             SELECT d.id, d.name, b.code || '-' || d.code, b.name, d.surface = 'browser', d.created_at,
               (SELECT max(s.occurred_at) FROM sale s WHERE s.org_id = d.org_id AND s.device_id = d.id)
             FROM device d JOIN branch b ON b.org_id = d.org_id AND b.id = d.branch_id
-            WHERE d.org_id = {orgId} ORDER BY b.name, d.code
+            WHERE d.org_id = {orgId} AND (cardinality({branches}) = 0 OR b.id = ANY({branches})) ORDER BY b.name, d.code
             """,
             r => new RegisterRow(
                 r.GetGuid(0),

@@ -31,7 +31,7 @@ public sealed class DemoShop(CommandRunner commands, NpgsqlDataSource source)
             p => p.Email,
             p => (Password: PasswordHash.Create(p.Password), Pin: PasswordHash.Create(p.Pin))
         );
-        var orgId = Guid.CreateVersion7();
+        var orgId = commands.Licence?.RequireActive().Organization ?? Guid.CreateVersion7();
         return await commands.RunAsync<Guid?>(
             "org.provision",
             new CommandContext(orgId, appVersion),
@@ -44,6 +44,7 @@ public sealed class DemoShop(CommandRunner commands, NpgsqlDataSource source)
                     await PersonAsync(scope, person, roles[person.Role], hashes[person.Email], ct);
                 await PlacesAsync(scope, ct);
                 await ProductsAsync(scope, ct);
+                await DemoCustomers.AddAsync(scope, ct);
                 return new Outcome<Guid?>(
                     orgId,
                     new AuditDetails(
@@ -66,29 +67,7 @@ public sealed class DemoShop(CommandRunner commands, NpgsqlDataSource source)
             $"INSERT INTO org (id, name, slug, vat_registered_from, tin) VALUES ({scope.OrgId}, {name}, 'makola', {new DateOnly(2020, 1, 1)}, 'C0012345678')",
             ct
         );
-        await scope.Db.ExecuteAsync(
-            $"""
-            INSERT INTO tax_class (org_id, code, name) VALUES
-              ({scope.OrgId}, 'standard', 'Standard'), ({scope.OrgId}, 'zero-rated', 'Zero-rated'), ({scope.OrgId}, 'exempt', 'Exempt')
-            """,
-            ct
-        );
-        // Ghana's rates from 1 January 2026.
-        await scope.Db.ExecuteAsync(
-            $"""
-            INSERT INTO tax_rule (org_id, effective_from, vat_bps, nhil_bps, getfund_bps, covid_bps, source) VALUES
-              ({scope.OrgId}, {new DateOnly(2026, 1, 1)}, 1500, 250, 250, 0,
-               'https://gra.gov.gh/news/portfolio/notice-to-all-vat-registered-taxpayers/')
-            """,
-            ct
-        );
-        await scope.Db.ExecuteAsync(
-            $"""
-            INSERT INTO barcode_mapping (org_id, prefix, product_start, product_length, value_start, value_length, kind, decimals, unit)
-            VALUES ({scope.OrgId}, 20, 2, 5, 7, 5, 'weight', 0, 'g')
-            """,
-            ct
-        );
+        await Provision.DefaultsAsync(scope, ct);
     }
 
     private static async Task PersonAsync(
@@ -99,22 +78,7 @@ public sealed class DemoShop(CommandRunner commands, NpgsqlDataSource source)
         CancellationToken ct
     )
     {
-        var id = Guid.CreateVersion7();
-        await scope.Db.ExecuteAsync(
-            $"""INSERT INTO "user" (id, org_id, email, name, email_verified) VALUES ({id}, {scope.OrgId}, {person.Email}, {person.Name}, true)""",
-            ct
-        );
-        await scope.Db.ExecuteAsync(
-            $"""
-            INSERT INTO account (org_id, account_id, provider_id, user_id, password)
-            VALUES ({scope.OrgId}, {id.ToString()}, 'credential', {id}, {hash.Password})
-            """,
-            ct
-        );
-        await scope.Db.ExecuteAsync(
-            $"INSERT INTO member (org_id, organization_id, user_id, role_id) VALUES ({scope.OrgId}, {scope.OrgId}, {id}, {roleId})",
-            ct
-        );
+        var id = await Provision.MemberAsync(scope, person.Name, person.Email, roleId, hash.Password, ct);
         await scope.Db.ExecuteAsync(
             $"INSERT INTO cashier_pin (org_id, user_id, pin_hash) VALUES ({scope.OrgId}, {id}, {hash.Pin})",
             ct

@@ -45,6 +45,9 @@ public static class Money
     public static string ToDecimal(long amount) =>
         ((decimal)Divide(amount, Pesewa) / 100).ToString("#,##0.00", CultureInfo.InvariantCulture);
 
+    /// <summary>A saved value in an editable field must keep any fractions of a pesewa.</summary>
+    public static string ToInput(long amount) => ((decimal)amount / Cedi).ToString("0.00##", CultureInfo.InvariantCulture);
+
     /// <summary>"GH₵ 1,234.50"</summary>
     public static string Format(long amount) => $"GH₵ {ToDecimal(amount)}";
 
@@ -57,6 +60,10 @@ public static class Money
             | NumberStyles.AllowThousands
             | NumberStyles.AllowLeadingWhite
             | NumberStyles.AllowTrailingWhite;
+        // "12,50" is twelve and a half to some people. It must not become twelve hundred and fifty.
+        var groups = (text ?? "").Trim().Split('.')[0].Split(',');
+        if (groups.Length > 1 && (groups[0].Length is 0 or > 3 || groups.Skip(1).Any(g => g.Length != 3)))
+            return false;
         if (!decimal.TryParse(text, styles, CultureInfo.InvariantCulture, out var value) || value > Max / Cedi)
             return false;
         var units = value * Cedi;

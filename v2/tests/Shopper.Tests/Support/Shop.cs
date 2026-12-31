@@ -10,24 +10,12 @@ namespace Shopper.Tests.Support;
 /// <summary>What commands stage, kept in memory: these tests stop at the transaction, not at the worker.</summary>
 public sealed class RecordingOutbox : IJobOutbox
 {
-    public List<StoreChanged> Changes { get; } = [];
-    public List<(Guid PriceId, DateTimeOffset StartsAt)> Windows { get; } = [];
+    public List<Job> Jobs { get; } = [];
+    public IEnumerable<StoreChanged> Changes => Jobs.OfType<StoreChanged>();
 
-    public Task StageAsync(StoreChanged change, NpgsqlTransaction transaction, CancellationToken ct)
+    public Task StageAsync(Job job, NpgsqlTransaction transaction, CancellationToken ct)
     {
-        Changes.Add(change);
-        return Task.CompletedTask;
-    }
-
-    public Task StartPriceWindowAsync(
-        Guid orgId,
-        Guid priceId,
-        DateTimeOffset startsAt,
-        NpgsqlTransaction transaction,
-        CancellationToken ct
-    )
-    {
-        Windows.Add((priceId, startsAt));
+        Jobs.Add(job);
         return Task.CompletedTask;
     }
 }
@@ -35,6 +23,7 @@ public sealed class RecordingOutbox : IJobOutbox
 /// <summary>v2's commands over one golden database, called as the API calls them.</summary>
 public sealed class Shop(Database database)
 {
+    public Database Database => database;
     public RecordingOutbox Outbox { get; } = new();
     public CommandRunner Commands => new(database.Source, Outbox);
 

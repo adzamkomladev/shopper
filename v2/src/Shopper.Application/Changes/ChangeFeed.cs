@@ -87,6 +87,8 @@ public static class ChangeFeed
     {
         await using var db = await source.OpenConnectionAsync(ct);
         await using var transaction = await db.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, ct);
+        // A connected till may have no sales to upload and no reason to repeat its handshake.
+        await Departure.RequireAuthorityAsync(db, orgId, ct);
         var head = await HeadAsync(db, orgId, storeId, ct);
         if ((!bootstrapped && cursor == 0) || cursor > head || head - cursor > SnapshotBehind)
             return new PullResponse(head.ToString(), Snapshot: true);

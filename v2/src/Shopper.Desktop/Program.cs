@@ -1,5 +1,9 @@
 using Shopper.Desktop.Features;
+using Shopper.Desktop.Installation;
 using Shopper.Desktop.Registers;
+
+if (args is ["install" or "rollback" or "manifest", ..])
+    return Installer.Run(args);
 
 var geist = Path.Combine(AppContext.BaseDirectory, "Fonts", "Geist.ttf");
 return DesktopHost.Run(

@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using Npgsql;
 using NpgsqlTypes;
+using Shopper.Persistence.Commands;
 
 namespace Shopper.Persistence;
 
@@ -14,6 +15,24 @@ public sealed class Sql(int literalLength, int formattedCount)
     private readonly List<NpgsqlParameter> _values = new(formattedCount);
 
     public void AppendLiteral(string literal) => _text.Append(literal);
+
+    // Identifiers are a closed set. No caller-supplied text becomes SQL.
+    public void AppendFormatted(CommandTable table) =>
+        _text.Append(
+            table switch
+            {
+                CommandTable.Audit => "audit_log",
+                CommandTable.Run => "workflow_run",
+                CommandTable.Step => "workflow_step",
+                CommandTable.RegistrationAudit => "registration_audit_log",
+                CommandTable.RegistrationRun => "registration_workflow_run",
+                CommandTable.RegistrationStep => "registration_workflow_step",
+                _ => throw new ArgumentOutOfRangeException(nameof(table)),
+            }
+        );
+
+    public void AppendFormatted(ArchiveTable table) =>
+        _text.Append("public.\"").Append(table.Name.Replace("\"", "\"\"")).Append('"');
 
     public void AppendFormatted<T>(T value) => Add(new NpgsqlParameter { Value = (object?)value ?? DBNull.Value });
 

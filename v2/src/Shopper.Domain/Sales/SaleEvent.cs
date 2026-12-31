@@ -1,5 +1,5 @@
-using System.Text.Json;
 using System.Text.Json.Serialization;
+using Shopper.Domain.Customers;
 
 namespace Shopper.Domain.Sales;
 
@@ -32,7 +32,7 @@ public sealed record SaleSnapshot(
     long Total,
     long Change,
     long Paid,
-    JsonElement? Customer,
+    SaleCustomer? Customer,
     Guid? DiscountApprovalId,
     IReadOnlyList<SaleTender> Tenders
 )

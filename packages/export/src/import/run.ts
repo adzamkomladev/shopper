@@ -8,6 +8,7 @@ import {
   type MoveCredentials,
   type ShopperTransaction,
 } from "@shopper/db-pg";
+import { registeredDocuments } from "../archive/documents";
 import type { ImportInput } from "../types";
 import { sha256 } from "@shopper/utils";
 import { ARCHIVE_FORMAT } from "../schemas/manifest";
@@ -37,16 +38,13 @@ export const importArchive = defineCommand({
         `This archive was made by a newer Shopper (${manifest.product_version}). Update this Shopper before importing it.`,
         409,
       );
+    if ("archive_file" in manifest.tables)
+      throw new ImportError("Staged archive files cannot be imported as business records.", 422);
     const replaced = (await archivedDeparture(tx, ctx.orgId))
       ? await replaceOrg(tx, ctx.orgId)
       : undefined;
-    for (const blob of manifest.blobs)
-      await input.blobs.put(
-        ctx.orgId,
-        blob.path.slice("blobs/".length),
-        await checked(input, blob),
-      );
     await tx.execute(sql`select set_config('shopper.import', 'on', true)`);
+    let sourceHasReceiptCopies = false;
     let rows = 0;
     let files = manifest.blobs.length;
     for (const table of await tableOrder(tx, Object.keys(manifest.tables))) {
@@ -61,6 +59,7 @@ export const importArchive = defineCommand({
         const passwords = table === "account" ? (input.credentials?.passwords ?? []) : [];
         // Columns the archive lacks (it predates them) take their defaults: additive changes need no upcaster.
         const keys = new Set(records.flatMap((line) => Object.keys(JSON.parse(line) as object)));
+        if (table === "asset" && keys.has("receipt_object")) sourceHasReceiptCopies = true;
         if (passwords.length) keys.add("password");
         const list = sql.join(
           columns.filter((column) => keys.has(column)).map((column) => sql.identifier(column)),
@@ -80,6 +79,34 @@ export const importArchive = defineCommand({
         rows += records.length;
         files += 1;
       }
+    }
+    const documents = await registeredDocuments(tx, ctx.orgId);
+    const fiscal = new Set<string>();
+    if (documents.embedded) {
+      // A signature authenticates the list it covers. Check that the shop's rows require no further files.
+      const signed = new Map(manifest.blobs.map((part) => [part.path, part]));
+      if (signed.size !== manifest.blobs.length)
+        throw new ImportError("A document appears twice in the archive.");
+      for (const file of documents.files) {
+        if (file.prefix === "receipts/" && !sourceHasReceiptCopies) continue;
+        if (!file.key.startsWith(file.prefix))
+          throw new ImportError("A document uses a storage key outside its registered purpose.");
+        const part = signed.get(`blobs/${file.key}`);
+        if (!part || part.sha256 !== file.sha256 || part.bytes !== file.bytes)
+          throw new ImportError(`${file.key} is missing or differs from its registered document.`);
+        if (file.prefix === "fiscal/") fiscal.add(file.key);
+      }
+    }
+    for (const blob of manifest.blobs) {
+      const key = blob.path.slice("blobs/".length);
+      const data = await checked(input, blob);
+      if (fiscal.has(key))
+        await tx.execute(sql`
+          insert into archive_file (org_id,key,content,sha256,bytes)
+          values (${ctx.orgId},${key},${data},${blob.sha256},${blob.bytes})`);
+      else if (documents.embedded && key.startsWith("fiscal/"))
+        throw new ImportError("Unregistered fiscal file.");
+      await input.blobs.put(ctx.orgId, key, data);
     }
     await tx.execute(sql`select set_config('shopper.import', 'off', true)`);
     if (input.credentials) await applyCredentials(tx, ctx.orgId, input.credentials);

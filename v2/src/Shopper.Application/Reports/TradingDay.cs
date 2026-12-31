@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Npgsql;
 using Shopper.Domain;
 using Shopper.Domain.Receipts;
@@ -19,11 +18,13 @@ public sealed record SaleRow(
 );
 
 /// <summary>The ledger's figures for the day; a report never adds sales up a second way.</summary>
-public sealed record DayTotals(long Takings, long SalesBeforeTax, long Tax, long Rounding, int Count);
+public sealed record DayTotals(long Takings, long SalesBeforeTax, long Tax, long Rounding, long PaidWithPoints, int Count);
 
-public static class SalesToday
+public sealed class TradingDay(Guid orgId, Guid[] branches, DateOnly day)
 {
-    public static Task<List<SaleRow>> RowsAsync(NpgsqlConnection db, Guid orgId, int limit, CancellationToken ct) =>
+    private DateTimeOffset Start => new(day.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+
+    public Task<List<SaleRow>> RowsAsync(NpgsqlConnection db, int limit, CancellationToken ct) =>
         db.QueryAsync(
             $"""
             SELECT s.id, s.receipt_number, s.occurred_at, d.name, d.surface, u.name,
@@ -32,7 +33,9 @@ public static class SalesToday
               s.total
             FROM sale s JOIN device d ON d.org_id = s.org_id AND d.id = s.device_id
             JOIN "user" u ON u.org_id = s.org_id AND u.id = s.cashier_id
-            WHERE s.org_id = {orgId} AND s.occurred_at >= {Today()} ORDER BY s.occurred_at DESC, s.id DESC LIMIT {limit}
+            WHERE s.org_id = {orgId} AND (cardinality({branches}) = 0 OR s.branch_id = ANY({branches}))
+              AND s.occurred_at >= {Start} AND s.occurred_at < {Start.AddDays(1)}
+            ORDER BY s.occurred_at DESC, s.id DESC LIMIT {limit}
             """,
             r => new SaleRow(
                 r.GetGuid(0),
@@ -48,22 +51,30 @@ public static class SalesToday
             ct
         );
 
-    public static async Task<DayTotals> TotalsAsync(NpgsqlConnection db, Guid orgId, CancellationToken ct)
+    public async Task<DayTotals> TotalsAsync(NpgsqlConnection db, CancellationToken ct)
     {
-        var day = Accra.Day(DateTimeOffset.UtcNow);
+        // A sale uploaded after a ledger lock posts later, but still belongs to the day the till sold it.
         var accounts = await db.QueryAsync(
             $"""
             SELECT a.system_key, sum(l.amount)::bigint FROM journal_line l
             JOIN journal_entry e ON e.org_id = l.org_id AND e.id = l.entry_id
             JOIN ledger_account a ON a.org_id = l.org_id AND a.id = l.account_id
-            WHERE l.org_id = {orgId} AND l.posted_on = {day} AND e.source = 'sale' AND a.system_key IS NOT NULL GROUP BY 1
+            WHERE l.org_id = {orgId} AND e.posted_on >= {day} AND e.source = 'sale' AND a.system_key IS NOT NULL
+              AND e.occurred_at >= {Start} AND e.occurred_at < {Start.AddDays(1)}
+              AND (cardinality({branches}) = 0 OR e.branch_id = ANY({branches}))
+            GROUP BY 1
             """,
             r => (Key: r.GetString(0), Sum: r.GetInt64(1)),
             ct
         );
-        long Of(params string[] keys) => accounts.Where(a => keys.Contains(a.Key)).Sum(a => a.Sum);
+        long Of(params string[] keys) => Money.Sum(accounts.Where(a => keys.Contains(a.Key)).Select(a => a.Sum));
+        // A fully discounted sale can have no journal entry at all.
         var count = await db.FirstAsync(
-            $"SELECT count(*)::int FROM journal_entry WHERE org_id = {orgId} AND posted_on = {day} AND source = 'sale'",
+            $"""
+            SELECT count(*)::int FROM sale WHERE org_id = {orgId}
+              AND occurred_at >= {Start} AND occurred_at < {Start.AddDays(1)}
+              AND (cardinality({branches}) = 0 OR branch_id = ANY({branches}))
+            """,
             r => r.GetInt32(0),
             ct
         );
@@ -72,17 +83,26 @@ public static class SalesToday
             -Of("sales"),
             -Of("vat", "nhil", "getfund", "covid"),
             -Of("rounding"),
+            // The loyalty posting nets redemptions against new points. Rewards offsets only the new points.
+            Of("loyalty", "rewards"),
             count
         );
     }
 
     /// <summary>The stored receipt. It is shown as it was made, never worked out again.</summary>
-    public static async Task<ReceiptDocument?> ReceiptAsync(NpgsqlConnection db, Guid orgId, Guid saleId, CancellationToken ct) =>
+    public static async Task<ReceiptDocument?> ReceiptAsync(
+        NpgsqlConnection db,
+        Guid orgId,
+        Guid[] branches,
+        Guid saleId,
+        CancellationToken ct
+    ) =>
         await db.FirstAsync(
-            $"SELECT receipt::text FROM sale WHERE org_id = {orgId} AND id = {saleId}",
-            r => JsonSerializer.Deserialize(r.GetString(0), DomainJson.Default.ReceiptDocument),
+            $"""
+            SELECT receipt::text FROM sale WHERE org_id = {orgId} AND id = {saleId}
+              AND (cardinality({branches}) = 0 OR branch_id = ANY({branches}))
+            """,
+            r => StoredReceipts.Read(r.GetString(0)),
             ct
         );
-
-    private static DateTimeOffset Today() => new(DateTimeOffset.UtcNow.UtcDateTime.Date, TimeSpan.Zero);
 }

@@ -1,5 +1,6 @@
 using Shopper.Desktop.Selling;
 using Shopper.Domain;
+using Shopper.Domain.Access;
 
 namespace Shopper.Desktop.Features.Selling;
 
@@ -38,6 +39,11 @@ public sealed partial class CounterPage
             )
                 if (Searching)
                     Results();
+            if (_basket.Customer is null && cashier.May(Permissions.ReadCustomers))
+            {
+                Button("Add customer", WhoCommand).MinHeight(48).Tooltip("Alt+U").Focusable(false);
+                Button("Invoice", InvoiceCommand).MinHeight(48).Tooltip("Alt+I").Focusable(false);
+            }
         }
         Divider();
     }
@@ -75,6 +81,22 @@ public sealed partial class CounterPage
     }
 
     [Command]
+    private void Scan()
+    {
+        NextCustomer();
+        Focus("scan");
+    }
+
+    [Command]
+    private void Loose()
+    {
+        NextCustomer();
+        _scan.Insert(_loose.Text);
+        Focus("scan");
+        Edited();
+    }
+
+    [Command]
     private async void Edited()
     {
         Problem = null;
@@ -97,14 +119,14 @@ public sealed partial class CounterPage
         var typed = _scan.Value.Trim();
         if (typed.Length == 0)
             return;
-        var lit = _foundFor == typed && _lit < _found.Count ? _found[_lit].Id : (Guid?)null;
+        var lit = _foundFor == typed && _lit < _found.Count ? _found[_lit] : null;
         // Emptied before anything is awaited, so the next scan never lands behind this one.
         Forget();
         await ChangeAsync(async () =>
         {
             if (lit is null && !typed.All(char.IsAsciiDigit))
-                lit = (await till.Counter.SearchAsync(typed)).FirstOrDefault()?.Id;
-            return lit is { } id ? await till.Counter.AddAsync(cashier, id) : await till.Counter.ScanAsync(cashier, typed);
+                lit = (await till.Counter.SearchAsync(typed)).FirstOrDefault();
+            return lit is null ? await till.Counter.ScanAsync(cashier, typed) : await PickAsync(lit);
         });
     }
 
@@ -112,9 +134,12 @@ public sealed partial class CounterPage
     private async void Add(FoundProduct product)
     {
         Forget();
-        await ChangeAsync(() => till.Counter.AddAsync(cashier, product.Id));
         Focus("scan");
+        await ChangeAsync(() => PickAsync(product));
     }
+
+    private Task<BasketView> PickAsync(FoundProduct product) =>
+        product.MatchedBarcode is { } code ? till.Counter.ScanAsync(cashier, code) : till.Counter.AddAsync(cashier, product.Id);
 
     [Command]
     private void Forget()

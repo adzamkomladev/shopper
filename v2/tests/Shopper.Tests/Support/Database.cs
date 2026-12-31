@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using System.Collections.Concurrent;
 using System.IO.Compression;
 using Npgsql;
 using Shopper.Persistence;
@@ -11,21 +11,34 @@ namespace Shopper.Tests.Support;
 /// </summary>
 public sealed class Database : IAsyncDisposable
 {
-    private static readonly string Server = Environment.GetEnvironmentVariable("SHOPPER_TEST_POSTGRES")
+    internal static readonly string Server = Environment.GetEnvironmentVariable("SHOPPER_TEST_POSTGRES")
         ?? "Host=127.0.0.1;Port=55432;Username=postgres;Password=test";
 
-    private static readonly Lazy<Task<string>> Template = new(BuildTemplateAsync);
+    private static readonly ConcurrentDictionary<string, Lazy<Task<string>>> Templates = new();
 
     public string Name { get; } = $"t_{Guid.NewGuid():N}";
     public string ConnectionString => $"{Server};Database={Name}";
     public NpgsqlDataSource Source { get; private set; } = null!;
 
-    public static async Task<Database> CreateAsync()
+    /// <param name="dump">Which recording of v1 to start from; the golden day when not given.</param>
+    public static async Task<Database> CreateAsync(string dump = "server.sql.gz")
     {
         var database = new Database();
-        await AdminAsync($"CREATE DATABASE {database.Name} TEMPLATE {await Template.Value}");
+        var template = await Templates.GetOrAdd(dump, d => new Lazy<Task<string>>(() => BuildTemplateAsync(d))).Value;
+        await AdminAsync($"CREATE DATABASE {database.Name} TEMPLATE {template}");
         database.Source = NpgsqlDataSource.Create(database.ConnectionString);
         return database;
+    }
+
+    /// <summary>Copies an idle database for a second box in a relocation test.</summary>
+    public async Task<Database> CloneAsync()
+    {
+        await Source.DisposeAsync();
+        var copy = new Database();
+        await AdminAsync($"CREATE DATABASE {copy.Name} TEMPLATE {Name}");
+        Source = NpgsqlDataSource.Create(ConnectionString);
+        copy.Source = NpgsqlDataSource.Create(copy.ConnectionString);
+        return copy;
     }
 
     /// <summary>The same shop before the golden day's first sale.</summary>
@@ -42,6 +55,19 @@ public sealed class Database : IAsyncDisposable
         );
         return database;
     }
+
+    /// <summary>Takes a permission from every role, so a test can see the refusal.</summary>
+    public Task RevokeAsync(string permission) =>
+        RunAsync($"DELETE FROM role_permission WHERE permission_id = (SELECT id FROM permission WHERE code = '{permission}')");
+
+    public Task GrantAsync(string permission) =>
+        RunAsync(
+            $"""
+            INSERT INTO role_permission (org_id, role_id, permission_id)
+            SELECT r.org_id, r.id, p.id FROM role r, permission p WHERE p.code = '{permission}'
+            ON CONFLICT DO NOTHING
+            """
+        );
 
     public async Task RunAsync(string sql)
     {
@@ -72,6 +98,23 @@ public sealed class Database : IAsyncDisposable
         await AdminAsync($"DROP DATABASE IF EXISTS {Name} WITH (FORCE)");
     }
 
+    /// <summary>Everything as it is now, to be put back with <see cref="RestoreAsync"/>. Nothing else may be using it.</summary>
+    public Task BackUpAsync() => CopyAsync(Name, $"{Name}_backup");
+
+    public async Task RestoreAsync()
+    {
+        await AdminAsync($"DROP DATABASE {Name} WITH (FORCE)");
+        await CopyAsync($"{Name}_backup", Name);
+        await AdminAsync($"DROP DATABASE {Name}_backup");
+    }
+
+    private async Task CopyAsync(string from, string to)
+    {
+        Source.Clear();
+        await AdminAsync($"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '{from}'");
+        await AdminAsync($"CREATE DATABASE {to} TEMPLATE {from}");
+    }
+
     /// <summary>An empty database, for the first start of a new shop.</summary>
     public static async Task<Database> EmptyAsync()
     {
@@ -81,12 +124,12 @@ public sealed class Database : IAsyncDisposable
         return database;
     }
 
-    private static async Task<string> BuildTemplateAsync()
+    private static async Task<string> BuildTemplateAsync(string dump)
     {
-        var name = $"golden_{Process.GetCurrentProcess().Id}";
+        var name = $"golden_{dump[..dump.IndexOf('.')]}_{Environment.ProcessId}";
         await AdminAsync($"DROP DATABASE IF EXISTS {name}");
         await AdminAsync($"CREATE DATABASE {name}");
-        await using var file = File.OpenRead(Path.Combine(Golden.Folder, "server.sql.gz"));
+        await using var file = File.OpenRead(Path.Combine(Golden.Folder, dump));
         using var script = new StreamReader(new GZipStream(file, CompressionMode.Decompress));
         await using var source = NpgsqlDataSource.Create($"{Server};Database={name};Pooling=false");
         await using (var connection = await source.OpenConnectionAsync())

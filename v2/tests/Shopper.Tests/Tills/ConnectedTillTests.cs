@@ -41,10 +41,34 @@ public sealed class ConnectedTillTests
         await Until.TrueAsync(() => Task.FromResult(till.Till.Status.Server == ServerState.Offline));
         // A sale goes on, and arrives by itself when the box is back.
         var basket = await till.Counter.ReadAsync(cashier);
-        Assert.NotNull((await till.Counter.PayAsync(cashier, basket.Revision, TestTill.Cash(1_000_000))).Receipt);
+        Assert.NotNull((await till.Counter.PayAsync(cashier, basket, TestTill.Cash(1_000_000))).Receipt);
         till.Till.Nudge();
         await Until.TrueAsync(() => Task.FromResult(till.Till.Status.Pending == 1));
         await box.StartAsync();
         await Until.TrueAsync(async () => await database.OneAsync("SELECT count(*) FROM sale") == "1", seconds: 40);
+    }
+
+    [Fact]
+    public async Task A_box_lost_after_sync_but_before_the_live_handshake_wakes_the_idle_register()
+    {
+        await using var database = await Database.EmptyAsync();
+        var (shop, register) = await DemoRegister.CreateAsync(database);
+        await using var box = await Box.StartAsync(database);
+        await register.SignInAsync(shop, database, "Efua Mensah", "1234");
+        var wake = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var back = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var connection = new LiveConnection(
+            box.Address,
+            new ServerTrust(null),
+            new DeviceCredential(register.Scope.DeviceId, register.Token),
+            () => wake.TrySetResult(),
+            () => back.TrySetResult()
+        );
+        await box.KillAsync();
+        connection.Start();
+        await wake.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.False(back.Task.IsCompleted);
+        await box.StartAsync();
+        await back.Task.WaitAsync(TimeSpan.FromSeconds(20));
     }
 }

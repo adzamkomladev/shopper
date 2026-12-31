@@ -1,5 +1,7 @@
 import { useId, useState, type ComponentProps, type ReactNode } from 'react'
 
+import { MONEY_PATTERN } from '../lib/format'
+
 const looks = {
   primary: 'bg-brand text-on-brand hover:opacity-90 active:opacity-80',
   plain: 'border border-line bg-surface text-ink hover:bg-sunk active:bg-sunk',
@@ -17,7 +19,7 @@ export function Button({ look = 'plain', busy, keys, className = '', children, d
       {...rest}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-medium whitespace-nowrap transition-[background-color,opacity] duration-100 disabled:cursor-not-allowed disabled:opacity-45 ${looks[look]} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-medium whitespace-nowrap transition-[background-color,opacity] duration-100 disabled:cursor-not-allowed disabled:bg-sunk disabled:text-quiet disabled:opacity-100 ${looks[look]} ${className}`}
     >
       {children}
       {keys && <Key>{keys}</Key>}
@@ -27,7 +29,7 @@ export function Button({ look = 'plain', busy, keys, className = '', children, d
 
 export function Key({ children }: { children: ReactNode }) {
   return (
-    <kbd className="hidden rounded border border-current/35 px-1.5 font-sans text-xs leading-5 font-normal opacity-80 lg:inline">
+    <kbd className="hidden rounded border border-current/35 px-1.5 font-sans text-xs leading-5 font-normal lg:inline">
       {children}
     </kbd>
   )
@@ -42,17 +44,25 @@ type FieldProps = ComponentProps<'input'> & {
   big?: boolean
 }
 
-export function Field({ label, note, needs, big, className = '', id = label, onChange, ...rest }: FieldProps) {
+export function Field({ label, note, needs, big, className = '', id: suppliedId, onChange, ...rest }: FieldProps) {
+  const fallback = useId()
+  const id = suppliedId ?? fallback
   const [wrong, setWrong] = useState(false)
-  const problem = wrong ? needs : rest.problem
+  // A decimal field is a price unless it brings its own pattern.
+  const decimal = rest.inputMode === 'decimal' && !rest.pattern
+  const problem = wrong ? (decimal ? 'Enter 12.50 or 1,250.00.' : needs) : rest.problem
   delete rest.problem
-  const size = big ? 'h-14 text-2xl font-semibold num' : 'h-11'
+  // What a big field shows before anyone types is what it will send, so it looks like a value.
+  const size = big
+    ? 'h-14 text-2xl font-semibold num placeholder:text-ink'
+    : 'h-11 placeholder:font-normal placeholder:text-quiet'
   return (
     <div className={className}>
       <label htmlFor={id} className="mb-1.5 block text-sm font-medium">
         {label}
       </label>
       <input
+        {...(decimal && { pattern: MONEY_PATTERN.source, onFocus: (event) => event.currentTarget.select() })}
         {...rest}
         id={id}
         onChange={(event) => {
@@ -60,7 +70,7 @@ export function Field({ label, note, needs, big, className = '', id = label, onC
           onChange?.(event)
         }}
         onInvalid={(event) => {
-          if (!needs) return
+          if (!needs && !decimal) return
           event.preventDefault()
           setWrong(true)
           if (event.currentTarget.form?.querySelector('input:invalid') === event.currentTarget)
@@ -68,7 +78,7 @@ export function Field({ label, note, needs, big, className = '', id = label, onC
         }}
         aria-invalid={problem ? true : undefined}
         aria-describedby={problem || note ? `${id}-note` : undefined}
-        className={`w-full rounded-lg border bg-surface px-3 placeholder:font-normal placeholder:text-quiet ${problem ? 'border-danger' : 'border-field'} ${size}`}
+        className={`w-full rounded-lg border bg-surface px-3 ${problem ? 'border-danger' : 'border-field'} ${size}`}
       />
       <Note id={`${id}-note`} problem={problem}>
         {note}
@@ -107,7 +117,7 @@ export function Choice<T extends string>({ label, value, options, onChange }: Ch
         {options.map((option) => (
           <label
             key={option.value}
-            className="grid min-h-10 cursor-pointer place-items-center rounded-md font-medium text-quiet has-checked:bg-surface has-checked:text-ink has-checked:shadow-sm dark:has-checked:bg-tint has-focus-visible:outline-2 has-focus-visible:outline-brand"
+            className="grid min-h-11 cursor-pointer place-items-center rounded-md font-medium text-quiet has-checked:bg-surface has-checked:text-ink has-checked:inset-ring-2 has-checked:inset-ring-brand dark:has-checked:bg-tint has-focus-visible:outline-2 has-focus-visible:outline-brand"
           >
             <input
               type="radio"

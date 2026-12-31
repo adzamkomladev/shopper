@@ -41,7 +41,7 @@ internal sealed class BrowserRegister(
             return null;
         await using var db = await source.OpenConnectionAsync(ct);
         var scope = await RegisterScope.ResolveAsync(db, device.Id, device.Token, ct);
-        return scope?.OrgId == user.OrgId ? scope : null;
+        return scope?.OrgId == user.OrgId && (user.Branches.Length == 0 || user.Branches.Contains(scope.BranchId)) ? scope : null;
     }
 
     public async Task EnrollAsync(HttpContext http, WebUser user, Guid branchId, string name, CancellationToken ct)

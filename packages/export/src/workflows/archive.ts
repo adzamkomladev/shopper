@@ -36,6 +36,7 @@ export async function runArchiveExport(
         const dumped = await dumpOrg(db, {
           orgId: params.orgId,
           blobs: deps.blobs,
+          requireDocuments: true,
           prefix,
         });
         // Kept in storage, not in the step's output: a large business has thousands of parts.

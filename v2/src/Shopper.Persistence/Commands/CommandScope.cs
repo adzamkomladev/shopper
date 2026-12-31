@@ -9,26 +9,38 @@ namespace Shopper.Persistence.Commands;
 public sealed class CommandScope(NpgsqlConnection db, NpgsqlTransaction transaction, CommandContext context, IJobOutbox jobs)
 {
     private readonly Dictionary<(Guid, string), StoreChanged> _changes = [];
+    private readonly HashSet<Job> _jobs = [];
 
     public NpgsqlConnection Db => db;
-
-    public NpgsqlTransaction Transaction => transaction;
-
-    public IJobOutbox Jobs => jobs;
 
     /// <summary>A command narrows this as it learns who approved it or which role acted.</summary>
     public CommandContext Context { get; set; } = context;
 
     public Guid OrgId => Context.OrgId;
 
+    internal Func<BoxTerms>? Licence { get; init; }
+
+    public required bool Hosted { get; init; }
+
+    public bool Registration { get; set; }
+    public CommandTable Runs => Registration ? CommandTable.RegistrationRun : CommandTable.Run;
+    internal CommandTable Steps => Registration ? CommandTable.RegistrationStep : CommandTable.Step;
+    private CommandTable Audit => Registration ? CommandTable.RegistrationAudit : CommandTable.Audit;
+
     /// <summary>The last head of a store's topic wins, so one command announces each store once.</summary>
     public void Announce(Guid storeId, string topic, long head) =>
         _changes[(storeId, topic)] = new StoreChanged(OrgId, storeId, topic, head);
 
-    internal async Task StageAnnouncementsAsync(CancellationToken ct)
+    /// <summary>Work to do once this commits. Staging the same job twice does it once.</summary>
+    public void Stage(Job job) => _jobs.Add(job);
+
+    internal async Task StageJobsAsync(CancellationToken ct)
     {
-        foreach (var change in _changes.Values)
-            await jobs.StageAsync(change, transaction, ct);
+        foreach (var job in _changes.Values.Concat(_jobs))
+        {
+            if (await this.ReserveAsync(job, ct))
+                await jobs.StageAsync(job, transaction, ct);
+        }
     }
 
     /// <summary>
@@ -38,7 +50,7 @@ public sealed class CommandScope(NpgsqlConnection db, NpgsqlTransaction transact
     public async Task AuditAsync(string command, AuditDetails details, CancellationToken ct)
     {
         var last = await db.FirstAsync(
-            $"SELECT chain_seq, hash FROM audit_log WHERE org_id = {OrgId} AND chain_seq IS NOT NULL ORDER BY chain_seq DESC LIMIT 1",
+            $"SELECT chain_seq, hash FROM {Audit} WHERE org_id = {OrgId} AND chain_seq IS NOT NULL ORDER BY chain_seq DESC LIMIT 1",
             r => (Seq: r.GetInt64(0), Hash: r.GetString(1)),
             ct
         );
@@ -67,7 +79,7 @@ public sealed class CommandScope(NpgsqlConnection db, NpgsqlTransaction transact
         };
         await db.ExecuteAsync(
             $"""
-            INSERT INTO audit_log (id, org_id, actor_id, role, device_id, branch_id, approver_id, reason, device_time, entity,
+            INSERT INTO {Audit} (id, org_id, actor_id, role, device_id, branch_id, approver_id, reason, device_time, entity,
               entity_id, before, after, app_version, command, payload, chain_seq, prev_hash, hash, created_at, updated_at)
             VALUES ({entry.Id}, {entry.OrgId}, {entry.ActorId}, {entry.Role}, {entry.DeviceId}, {entry.BranchId},
               {entry.ApproverId}, {entry.Reason}, {entry.DeviceTime}, {entry.Entity}, {entry.EntityId}, {entry.Before},

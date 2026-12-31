@@ -1,80 +1,56 @@
-import { Head, router } from '@inertiajs/react'
-import { Search } from 'lucide-react'
-import { useRef, type KeyboardEvent } from 'react'
+import { Head } from '@inertiajs/react'
+import { useRef } from 'react'
 import { PriceTag } from '../components/price-tag'
 import { PricePanel } from '../components/price-panel'
+import { Nothing, SearchList } from '../components/search-list'
 import { Shell } from '../components/shell'
 import { shortcuts } from '../lib/shortcuts'
+import { show } from '../lib/visit'
 import { routes } from '../../types/routes'
 import type { ProductRow, ProductsPage } from '../../types/inertia'
 
 const PAGE = 50
 /** Four columns when the list has the room, whatever the window's size. */
 const COLUMNS =
-  'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 lg:px-6 @3xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_14rem]'
+  'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 lg:px-6 @3xl:grid-cols-[minmax(0,32rem)_8rem_9rem_11rem]'
 
 export default function Products({ search, products = [], selected, history = [], mayPrice }: ProductsPage) {
   const box = useRef<HTMLInputElement>(null)
-  const typing = useRef<ReturnType<typeof setTimeout>>(undefined)
-
-  const show = (query: { search?: string; product?: string | undefined }, only: string[], after?: () => void) =>
-    router.get(routes.products.url(), JSON.parse(JSON.stringify({ search: search || undefined, ...query })), {
-      only,
-      replace: true,
-      preserveState: true,
-      preserveScroll: true,
-      ...(after && { onSuccess: after }),
-    })
-  const open = (id: string) => show({ product: id }, ['selected', 'history'])
+  const go = (query: { search?: string; product?: string | undefined }, only: string[], after?: () => void) =>
+    show(routes.products.url(), { search: search || undefined, ...query }, only, after)
+  const open = (id: string) => go({ product: id }, ['selected', 'history'])
   const close = () => {
     const row = selected && `product-${selected.id}`
-    show({ product: undefined }, ['selected', 'history'], () => row && document.getElementById(row)?.focus())
+    go({ product: undefined }, ['selected', 'history'], () => row && document.getElementById(row)?.focus())
   }
-  const find = (text: string) => {
-    clearTimeout(typing.current)
-    typing.current = setTimeout(() => show({ search: text || '', product: selected?.id }, ['search', 'products']), 180)
-  }
-
   return (
     <Shell ref={shortcuts({ '/': () => box.current?.select(), ...(selected && { Escape: close }) })}>
       <Head title="Products" />
       <div className={`grid h-full ${selected ? 'lg:grid-cols-[minmax(0,1fr)_25rem]' : ''}`}>
-        <section aria-label="Products" className="flex min-h-0 flex-col" onKeyDown={moveFocus}>
-          <div className="relative border-b border-line bg-surface">
-            <Search size={18} aria-hidden className="absolute top-1/2 left-4 -translate-y-1/2 text-quiet lg:left-6" />
-            <input
-              ref={box}
-              type="search"
-              data-row
-              autoFocus={!selected}
-              defaultValue={search}
-              onChange={(event) => find(event.target.value)}
-              aria-label="Find a product by name, SKU or barcode"
-              placeholder="Find a product by name, SKU or barcode"
-              className="h-14 w-full bg-transparent pr-4 pl-11 text-base outline-none placeholder:text-quiet focus-visible:shadow-[inset_0_-2px_var(--brand)] lg:pl-13"
-            />
-          </div>
-          <div className="@container min-h-0 flex-1 overflow-y-auto">
-            {products.length === 0 ? <Nothing search={search} /> : <Rows {...{ products, selected, open }} />}
-          </div>
-        </section>
+        <SearchList
+          label="Products"
+          find="Name, SKU or barcode"
+          search={search}
+          autoFocus={!selected}
+          box={box}
+          onFind={(text) => go({ search: text, product: selected?.id }, ['search', 'products'])}
+        >
+          {products.length === 0 ? (
+            <Nothing title={search ? `Nothing matches “${search}”` : 'No products yet'}>
+              {search
+                ? 'Try part of the name, the SKU, or scan the barcode.'
+                : 'Products appear here once the shop has a catalogue.'}
+            </Nothing>
+          ) : (
+            <Rows {...{ products, selected, open }} />
+          )}
+        </SearchList>
         {selected && (
           <PricePanel key={selected.id} product={selected} history={history} mayPrice={mayPrice} onClose={close} />
         )}
       </div>
     </Shell>
   )
-}
-
-/** Up and down move between the search box and the rows, so the list works without a mouse. */
-function moveFocus(event: KeyboardEvent<HTMLElement>) {
-  const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
-  if (!step) return
-  const stops = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-row]')]
-  const next = stops[stops.indexOf(document.activeElement as HTMLElement) + step]
-  if (!next) return
-  event.preventDefault()
-  next.focus()
 }
 
 type RowsProps = { products: ProductRow[]; selected: ProductRow | null | undefined; open: (id: string) => void }
@@ -89,7 +65,7 @@ function Rows({ products, selected, open }: RowsProps) {
         <span>Product</span>
         <span>SKU</span>
         <span>Barcode</span>
-        <span className="text-right">Price, GH₵</span>
+        <span className="pr-8 text-right">Price, GH₵</span>
       </div>
       <ul>
         {products.map((product) => (
@@ -120,18 +96,5 @@ function Rows({ products, selected, open }: RowsProps) {
         <p className="p-6 text-center text-sm text-quiet">Showing the first {PAGE}. Search to narrow the list.</p>
       )}
     </>
-  )
-}
-
-function Nothing({ search }: { search: string }) {
-  return (
-    <div className="grid h-full content-center justify-items-center gap-1 p-6 text-center">
-      <p className="font-medium">{search ? `Nothing matches “${search}”` : 'No products yet'}</p>
-      <p className="max-w-[40ch] text-quiet">
-        {search
-          ? 'Try part of the name, the SKU, or scan the barcode.'
-          : 'Products appear here once the shop has a catalogue.'}
-      </p>
-    </div>
   )
 }

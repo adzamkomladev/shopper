@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using Shopper.Application.Catalogue;
 using Shopper.Domain;
@@ -8,27 +7,28 @@ using Shopper.Persistence.Commands;
 
 namespace Shopper.Application.Checkout;
 
-/// <summary>What the browser asks to pay with. Change and rounding are worked out here.</summary>
-public sealed record Payment(string Kind, long Amount, string? ApprovalCode = null, string? Last4 = null);
-
 /// <summary>
 /// Selling from a browser. It uses the native till's quoting, sale event and acceptance, so a browser sale and a till
 /// sale differ only in which register made them.
 /// </summary>
 public sealed class BrowserCheckout(CommandRunner commands, string appVersion)
 {
-    public Task AddAsync(Cashier cashier, string code, CancellationToken ct) =>
-        EditAsync(
+    public async Task<Guid> AddAsync(Cashier cashier, string code, CancellationToken ct)
+    {
+        Guid touched = default;
+        await EditAsync(
             cashier,
             "basket.add",
             async (scope, lines) =>
             {
                 var line = await ResolveAsync(scope, cashier, code.Trim(), ct);
-                BasketRules.Add(lines, line);
+                touched = BasketRules.Add(lines, line);
                 return new JsonObject { ["productId"] = line.ProductId.ToString() };
             },
             ct
         );
+        return touched;
+    }
 
     public Task SetQuantityAsync(Cashier cashier, Guid lineId, long thousandths, CancellationToken ct) =>
         EditAsync(
@@ -69,39 +69,41 @@ public sealed class BrowserCheckout(CommandRunner commands, string appVersion)
                 lines.Clear();
                 return Task.FromResult(new JsonObject { ["lines"] = count });
             },
-            ct
+            ct,
+            emptied: true
         );
 
+    /// <summary>Items may be added after part of the money is in, as long as nothing already paid would be too much.</summary>
     private Task EditAsync(
         Cashier cashier,
         string name,
         Func<CommandScope, List<DraftLine>, Task<JsonObject>> edit,
-        CancellationToken ct
+        CancellationToken ct,
+        bool emptied = false
     ) =>
         commands.RunAsync(
             name,
-            cashier.Register.Context(appVersion) with
-            {
-                ActorId = cashier.UserId,
-            },
+            cashier.Context(appVersion),
             async scope =>
             {
-                var basket = await Basket.FindAsync(scope.Db, cashier, ct) ?? new Basket(Guid.CreateVersion7(), 0, []);
+                var open = await OpenBasket.ReadAsync(scope.Db, cashier, ct);
+                var (basket, paid) = (open.Basket, open.Tenders);
                 var payload = await edit(scope, basket.Lines);
-                var lines = JsonSerializer.SerializeToNode(basket.Lines, BasketJson.Default.ListDraftLine);
-                await scope.Db.ExecuteAsync(
-                    $"""
-                    INSERT INTO register_basket (id, org_id, device_id, cashier_id, revision, lines)
-                    VALUES ({basket.Id}, {scope.OrgId}, {cashier.Register.DeviceId}, {cashier.UserId}, {basket.Revision
-                        + 1}, {lines})
-                    ON CONFLICT (id) DO UPDATE SET revision = excluded.revision, lines = excluded.lines, updated_at = now()
-                    """,
+                if (paid.Count > 0)
+                {
+                    if (basket.Lines.Count == 0)
+                        throw new RuleException("TENDER_ACTIVE", "Take the payments off before emptying the basket.");
+                    var (quote, _) = await OpenBasket.PriceAsync(scope.Db, cashier, basket.Lines, ct);
+                    if (Money.Sum(paid.Where(t => t.Kind != TenderKinds.Cash).Select(t => t.Amount)) > quote.Totals.Gross)
+                        throw new RuleException("TENDER_ACTIVE", "More than that is already paid. Take a payment off first.");
+                }
+                // An emptied basket is the next customer's.
+                await (basket with { Tenders = paid, CustomerId = emptied ? null : basket.CustomerId }).SaveAsync(
+                    scope,
+                    cashier,
                     ct
                 );
-                return new Outcome<int>(
-                    basket.Revision + 1,
-                    new AuditDetails(payload) { Entity = "basket", EntityId = basket.Id }
-                );
+                return new Outcome<int>(basket.Revision + 1, basket.Audit(payload));
             },
             ct
         );
@@ -114,17 +116,31 @@ public sealed class BrowserCheckout(CommandRunner commands, string appVersion)
         string[] codes = [code, .. items];
         var found = await scope.Db.QueryAsync(
             $"""
-            SELECT b.code, b.product_id, b.quantity_thousandths FROM product_barcode b
-            WHERE b.org_id = {scope.OrgId} AND b.code = ANY({codes})
+            WITH matches AS (
+              SELECT code, product_id, quantity_thousandths FROM product_barcode
+              WHERE org_id = {scope.OrgId} AND code = ANY({codes})
+            )
+            SELECT code, product_id, quantity_thousandths FROM matches
             UNION ALL
             SELECT {code}, p.id, 1000 FROM product p
-            WHERE p.org_id = {scope.OrgId} AND p.archived_at IS NULL AND (p.id::text = {code} OR upper(p.sku) = upper({code}))
+            WHERE NOT EXISTS (SELECT FROM matches WHERE code = {code})
+              AND p.org_id = {scope.OrgId} AND p.archived_at IS NULL AND (p.id::text = {code} OR upper(p.sku) = upper({code}))
             """,
             r => (Code: r.GetString(0), ProductId: r.GetGuid(1), Quantity: r.GetInt32(2)),
             ct
         );
-        var refs = await CatalogueReader.ReferencesAsync(scope.Db, scope.OrgId, [.. found.Select(f => f.ProductId)], ct);
         var (branchId, now) = (cashier.Register.BranchId, DateTimeOffset.UtcNow);
+        // Enter may precede the suggestions. Resolve a typed name in the same queued
+        // change as a barcode, so a following scan cannot overtake the first one.
+        if (found.Count == 0 && code.Any(char.IsLetter) && !Guid.TryParse(code, out _))
+        {
+            var named = await ProductList.NamedAsync(scope.Db, scope.OrgId, code, ct);
+            if (named.Count > 1)
+                throw new RuleException("PRODUCT_AMBIGUOUS", $"Several products match “{code}”. Type it again and choose one.");
+            if (named is [var only])
+                found.Add((code, only, 1000));
+        }
+        var refs = await CatalogueReader.ReferencesAsync(scope.Db, scope.OrgId, [.. found.Select(f => f.ProductId)], ct);
         var line = Scanning.Resolve(
             refs,
             mappings,

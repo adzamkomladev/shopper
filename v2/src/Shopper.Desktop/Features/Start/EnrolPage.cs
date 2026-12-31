@@ -4,7 +4,7 @@ using Shopper.Sync;
 namespace Shopper.Desktop.Features.Start;
 
 /// <summary>Joins this computer to a shop. Seen once in a till's life, by whoever installs it.</summary>
-public sealed partial class EnrolPage(RegisterHome home, Action<RegisterFile> joined) : TillPage
+public sealed partial class EnrolPage(RegisterHome home, Action<RegisterFile> joined, Action manage) : TillPage
 {
     private const int CodeLength = 6;
     private readonly TextEditor _server = new();
@@ -27,16 +27,29 @@ public sealed partial class EnrolPage(RegisterHome home, Action<RegisterFile> jo
             }
             ProblemBanner();
             using (Field("Shop’s address", _serverProblem, "As shown beside the code", id: "server"))
-                TextField(_server, "https://shop.local").MinHeight(48).OnKey(Keys.Enter, JoinCommand);
+                Entry(_server, "server", "https://shop.local").OnKey(Keys.Enter, JoinCommand);
             using (Field("Code", _codeProblem, id: "code"))
-                TextField(_code, "000000").MinHeight(48).FontSize(20).OnKey(Keys.Enter, JoinCommand);
+                Entry(_code, "code", "000000").OnKey(Keys.Enter, JoinCommand);
             using (Field("Name of this till", _nameProblem, "Printed on its receipts", id: "name"))
-                TextField(_name, "Front counter").MinHeight(48).OnKey(Keys.Enter, JoinCommand);
+                Entry(_name, "name", "Front counter").OnKey(Keys.Enter, JoinCommand);
             Button(Busy ? "Setting up…" : "Set up this till", JoinCommand, ButtonKind.Primary)
                 .FillWidth()
                 .MinHeight(52)
                 .Disabled(Busy);
+            Shortcut(Keys.D1, KeyModifiers.Ctrl, ManageCommand);
+            Button("Manage the shop instead", ManageCommand, ButtonKind.Ghost)
+                .FillWidth()
+                .MinHeight(48)
+                .Tooltip("Ctrl+1")
+                .Disabled(Busy);
         }
+    }
+
+    [Command]
+    private void Manage()
+    {
+        if (!Busy)
+            manage();
     }
 
     [Command]

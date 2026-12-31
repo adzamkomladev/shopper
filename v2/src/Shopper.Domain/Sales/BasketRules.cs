@@ -29,6 +29,12 @@ public static class BasketRules
             throw new RuleException("LINE_UNKNOWN", "That line is no longer in the basket.");
         if (unitOf(lines[at].ProductId) == "each" && thousandths % Quantity.One != 0)
             throw new RuleException("QUANTITY_INVALID", "This is sold whole. Enter 1, 2, 3…");
+        // The manager agreed to the price for what was in front of them, not for whatever the line becomes.
+        if (lines[at].Override is { ApproverId: not null } && thousandths > lines[at].QuantityThousandths)
+            throw new RuleException(
+                "OVERRIDE_QUANTITY",
+                "A manager approved this price for a smaller quantity. Remove the line, or set it back to its list price, then ask again."
+            );
         lines[at] = lines[at] with { QuantityThousandths = Within(thousandths) };
     }
 

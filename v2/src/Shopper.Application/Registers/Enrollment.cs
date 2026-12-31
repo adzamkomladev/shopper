@@ -1,8 +1,10 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
+using Shopper.Application.Access;
 using Shopper.Contracts;
 using Shopper.Domain;
+using Shopper.Domain.Access;
 using Shopper.Domain.Audit;
 using Shopper.Persistence;
 using Shopper.Persistence.Commands;
@@ -27,6 +29,19 @@ public sealed class Enrollment(CommandRunner commands)
             context,
             async scope =>
             {
+                if (
+                    context.ActorId is { } actor
+                    && !await Grants.HoldsAsync(
+                        scope.Db,
+                        scope.OrgId,
+                        actor,
+                        Permissions.EnrollDevice,
+                        branchId,
+                        DateTimeOffset.UtcNow,
+                        ct
+                    )
+                )
+                    throw new RuleException("SCOPE", "You cannot set up a till at this branch.");
                 var found = await scope.Db.FirstAsync(
                     $"SELECT true FROM branch WHERE org_id = {scope.OrgId} AND id = {branchId}",
                     r => r.GetBoolean(0),
@@ -66,6 +81,7 @@ public sealed class Enrollment(CommandRunner commands)
             new CommandContext(request.OrgId, appVersion),
             async scope =>
             {
+                var limit = commands.Licence?.ForShop(scope.OrgId).RequireActive().Terminals;
                 var known = await scope.Db.FirstAsync($"SELECT true FROM org WHERE id = {scope.OrgId}", r => r.GetBoolean(0), ct);
                 if (!known)
                     throw new RuleException("ENROLL_CODE", "That code is wrong or has expired. Ask for a new one.");
@@ -98,6 +114,16 @@ public sealed class Enrollment(CommandRunner commands)
                     );
                     return Refuse("That code is wrong or has expired. Ask for a new one.", 401, null);
                 }
+                // The command lock serializes enrolments. Refusal rolls the code consumption back.
+                if (
+                    limit is { } seats
+                    && await scope.Db.FirstAsync(
+                        $"SELECT count(*) >= {seats} FROM device_credential WHERE org_id={scope.OrgId} AND revoked_at IS NULL",
+                        r => r.GetBoolean(0),
+                        ct
+                    )
+                )
+                    throw new RuleException("CONFLICT", "Register limit reached. Revoke an unused register or add a seat.");
                 var register = await RegisterAsync(scope, branchId, request.Name.Trim(), browser, ct);
                 scope.Announce(register.StoreId, Topics.Registers, 0);
                 return Enrolled(register);

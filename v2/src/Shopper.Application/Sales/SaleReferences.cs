@@ -18,6 +18,7 @@ internal static class SaleReferences
         var refs = await CatalogueReader.ReferencesAsync(scope.Db, scope.OrgId, [], ct);
         var rule = refs.RuleOn(on) ?? throw new RuleException(Invalid, "No tax rule covers the day of this sale.");
         var prices = await PricesAsync(scope, sale, ct);
+        var registered = await ReferenceHistory.RegisteredAsync(scope, at, on, refs.RegisteredOn(on), ct);
         var classes = await scope.Db.QueryAsync(
             $"SELECT code FROM tax_class WHERE org_id = {scope.OrgId}",
             r => r.GetString(0),
@@ -38,7 +39,7 @@ internal static class SaleReferences
             var taxed =
                 line.Tax.Rule == TaxRates.From(rule)
                 && line.Tax.On == on
-                && line.Tax.Registered == refs.RegisteredOn(on)
+                && line.Tax.Registered == registered
                 && line.Tax.Discount == line.Discount
                 && line.Tax.PriceMode is PriceModes.Inclusive or PriceModes.Exclusive
                 && classes.Contains(line.Tax.TaxClass);
@@ -78,7 +79,7 @@ internal static class SaleReferences
         );
         if (line.Label is not { } label)
             return Tax.Line(input, line.Discount);
-        var mapping = await LabelAsync(scope, line, label, ct);
+        var mapping = await LabelAsync(scope, line, label, at, ct);
         if (label.Kind == LabelKinds.Weight)
             return Tax.Line(input, line.Discount);
         var original = prices.GetValueOrDefault(label.OriginalPriceId ?? Guid.Empty);
@@ -99,7 +100,13 @@ internal static class SaleReferences
             : throw InvalidLabel();
     }
 
-    private static async Task<LabelMapping> LabelAsync(CommandScope scope, SaleLine line, LineLabel label, CancellationToken ct)
+    private static async Task<LabelMapping> LabelAsync(
+        CommandScope scope,
+        SaleLine line,
+        LineLabel label,
+        DateTimeOffset at,
+        CancellationToken ct
+    )
     {
         if (
             label.Code.Length != 13
@@ -108,16 +115,11 @@ internal static class SaleReferences
             || !Scanning.ValidChecksum(label.Code)
         )
             throw InvalidLabel();
-        var mapping = (await CatalogueReader.LabelMappingsAsync(scope.Db, scope.OrgId, ct)).FirstOrDefault(m =>
-            m.Kind == label.Kind && label.Code.StartsWith(m.Prefix.ToString(), StringComparison.Ordinal)
-        ) ?? throw InvalidLabel();
+        var mapping = await ReferenceHistory.MappingAsync(scope, label.Code[..2], at, ct);
+        if (mapping is null || mapping.Kind != label.Kind)
+            throw InvalidLabel();
         var item = Scanning.Field(label.Code, mapping.Product);
-        var known = await scope.Db.FirstAsync(
-            $"SELECT true FROM product_barcode WHERE org_id = {scope.OrgId} AND product_id = {line.ProductId} AND code = {item}",
-            r => r.GetBoolean(0),
-            ct
-        );
-        return known ? mapping : throw InvalidLabel();
+        return await ReferenceHistory.KnownAsync(scope, item, line.ProductId, at, ct) ? mapping : throw InvalidLabel();
     }
 
     /// <summary>By id, not by date: a sale made last week may use a price that has since ended.</summary>

@@ -2,11 +2,34 @@
 // or runs with --inertia-types.
 
 export interface InertiaPages {
+  approvals: ApprovalsPage
   checkout: CheckoutPage
+  customers: CustomersPage
+  'signup/finish': FinishPage
+  'signup/invitation': InvitationPage
+  'billing/licence': LicencePage
+  manage: ManagementPage
+  operator: OperatorPage
+  payments: PaymentsPage
   products: ProductsPage
+  refunds: RefundsPage
   sale: SalePage
   sales: SalesPage
+  'signup/sent': SentPage
+  shift: ShiftPage
+  shifts: ShiftsPage
+  'shop/account': ShopAccountPage
+  'shop/cart': ShopCartPage
+  'shop/checkout': ShopCheckoutPage
+  'shop/signin': ShopLoginPage
+  'shop/order': ShopOrderPage
+  shop: ShopPage
+  'shop/product': ShopProductPage
+  'shop/receipt': ShopReceiptPage
   'sign-in': SignInPage
+  'signup/start': SignupPage
+  links: StatementLinksPage
+  statement: StatementPage
   tills: TillsPage
 }
 
@@ -16,12 +39,69 @@ export interface SharedProps {
   viewer: Viewer
 }
 
+export interface ApprovalsPage {
+  waiting: WaitingApproval[]
+}
+
 export interface CheckoutPage {
   register: RegisterView | null
   branches: BranchChoice[]
   basket?: BasketView
   find: string
   matches?: ProductRow[]
+  who: string
+  people?: CustomerRow[]
+  held?: HeldBasket[]
+  may: CheckoutRights
+}
+
+export interface CustomersPage {
+  search: string
+  customers?: CustomerRow[]
+  selected?: CustomerFile
+  loyalty?: LoyaltySettings
+  may: CustomerRights
+}
+
+export interface FinishPage {
+  id: string
+  token: string
+  owner: Candidate
+}
+
+export interface InvitationPage {
+  id: string
+  token: string
+  shop: string
+  email: string
+  role: string
+}
+
+export interface LicencePage {
+  shop: string
+  available: boolean
+  purchase: Purchase | null
+  checking: boolean
+}
+
+export interface ManagementPage {
+  desk: DeskView
+  page: number
+}
+
+export interface OperatorPage {
+  directory: DirectoryPage | null
+  file: TenantFile | null
+  search: string
+  mayUpdate: boolean
+  mayReview: boolean
+  mayRead: boolean
+}
+
+export interface PaymentsPage {
+  rows: PaymentException[]
+  page: number
+  next: boolean
 }
 
 export interface ProductsPage {
@@ -32,9 +112,18 @@ export interface ProductsPage {
   mayPrice: boolean
 }
 
+export interface RefundsPage {
+  register: boolean
+  receipt: string
+  sale: RefundableSale | null
+  quote?: RefundQuote
+  managers: Manager[]
+}
+
 export interface SalePage {
   receipt: ReceiptDocument
-  new: boolean
+  pdf: string | null
+  stamp: ReceiptStamp | null
 }
 
 export interface SalesPage {
@@ -42,8 +131,105 @@ export interface SalesPage {
   totals?: DayTotals
 }
 
+export interface SentPage {
+}
+
+export interface ShiftPage {
+  report: ZReport
+  branch: string
+  openedBy: string
+  closedBy: string
+  approver: string | null
+}
+
+export interface ShiftsPage {
+  register: RegisterView | null
+  branches: BranchChoice[]
+  shift: ShiftView | null
+  totals: ShiftTotals | null
+  mayReadTotals: boolean
+  managers: Manager[]
+  faces: number[]
+  closed: ClosedShift[]
+}
+
+export interface ShopAccountPage {
+  shop: ShopHead
+  profile: ShopProfile
+  loyalty: PointHistory
+  receipts: PurchaseRow[]
+}
+
+export interface ShopCartPage {
+  shop: ShopHead
+  quote: StoreQuote
+}
+
+export interface ShopCheckoutPage {
+  shop: ShopHead
+  attempt: string
+  quote: StoreQuote
+  choices: SlotChoices
+  profile: ShopProfile | null
+}
+
+export interface ShopLoginPage {
+  shop: ShopHead
+  login: string | null
+}
+
+export interface ShopOrderPage {
+  shop: ShopHead
+  id: string
+  secret: string | null
+  order: OrderView
+  canPayByCard: boolean
+  canPayByWallet: boolean
+  payment: OrderCheckoutView | null
+  review: string | null
+}
+
+export interface ShopPage {
+  shop: ShopHead
+  categories: StoreCategory[]
+  category: string | null
+  search: string
+  list: StoreList
+  reviews: ReviewRow[]
+}
+
+export interface ShopProductPage {
+  shop: ShopHead
+  product: StoreItem
+}
+
+export interface ShopReceiptPage {
+  shop: ShopHead
+  receipt: ReceiptDocument
+  pdf: boolean
+  stamp: ReceiptStamp | null
+}
+
 export interface SignInPage {
   shop: string | null
+  hosted: boolean
+  signup: boolean
+}
+
+export interface SignupPage {
+  offer: string
+}
+
+export interface StatementLinksPage {
+  customer: string
+  name: string
+  links: StatementLinkRow[]
+  today: string
+  available: boolean
+}
+
+export interface StatementPage {
+  statement: StatementDocument
 }
 
 export interface TillsPage {
@@ -57,7 +243,26 @@ export interface Viewer {
   role: string
   maySell: boolean
   maySeeSales: boolean
+  maySeeCustomers: boolean
+  mayRefund: boolean
   mayEnroll: boolean
+  mayApprove: boolean
+  mayRunShifts: boolean
+  mayReconcile: boolean
+  mayManage: boolean
+}
+
+export interface WaitingApproval {
+  id: string
+  kind: string
+  branch: string
+  register: string
+  cashier: string
+  amount: number
+  receipt: string | null
+  reason: string | null
+  goods: ReturnGoods | null
+  expiresAt: string
 }
 
 export interface RegisterView {
@@ -77,9 +282,16 @@ export interface BasketView {
   lines: BasketLine[]
   tax: number
   total: number
+  left: number
   cashDue: number
   cashChoices: number[]
   sellable: boolean
+  overpaid: boolean
+  rounding: number
+  awaited: number
+  tenders: TenderView[]
+  customer: BasketCustomer | null
+  unused: MomoView[]
 }
 
 export interface ProductRow {
@@ -92,6 +304,126 @@ export interface ProductRow {
   price: number | null
   nextPrice: number | null
   nextFrom: string | null
+  priceVersion: string
+}
+
+export interface CustomerRow {
+  id: string
+  name: string
+  phone: string
+  kind: string
+  businessName: string | null
+  balance: number
+  limit: number
+  points: number
+  lastSale: string | null
+  archived: boolean
+  hasTin: boolean
+}
+
+export interface HeldBasket {
+  id: string
+  name: string | null
+  customer: string | null
+  items: number
+  first: string
+  paid: number
+  heldAt: string
+}
+
+export interface CheckoutRights {
+  momo: boolean
+  findCustomers: boolean
+  addCustomers: boolean
+  discount: boolean
+  priceManagers: Manager[] | null
+}
+
+export interface CustomerFile {
+  customer: Customer
+  account: AccountView
+  verified: boolean
+  entries: AccountEntry[]
+}
+
+export interface LoyaltySettings {
+  enabled: boolean
+  earnBps: number
+  pointValue: number
+  expiryDays: number
+}
+
+export interface CustomerRights {
+  edit: boolean
+  manage: boolean
+  shopWide: boolean
+  statements: boolean
+}
+
+export interface Candidate {
+  name: string
+  email: string
+  shopName: string
+  shopCode: string
+  offer: string
+}
+
+export interface Purchase {
+  id: string
+  amount: number
+  vat: number
+  terminals: number
+  months: number
+  paid: boolean
+  checkout: string | null
+  issued: boolean
+}
+
+export interface DeskView {
+  sections: DeskOption[]
+  section: string
+  search: string
+  day: string
+  description: string
+  actions: DeskAction[]
+  rows: DeskRow[]
+  more: boolean
+  licence: boolean
+  days: number
+}
+
+export interface DirectoryPage {
+  view: string
+  page: number
+  next: boolean
+  shops: TenantRow[]
+  reviews: VerificationRow[]
+  relays: RelayHealth[]
+}
+
+export interface TenantFile {
+  shop: TenantRow
+  team: TenantPerson[]
+  boxes: RelayRow[]
+  review: ReviewFile | null
+  support: Support | null
+}
+
+export interface PaymentException {
+  id: string
+  kind: string
+  status: string
+  provider: string
+  method: string
+  order: number
+  reference: string
+  refundId: string | null
+  at: string
+  branch: string
+  amount: number
+  canRecord: boolean
+  reason: string | null
+  providerPayment: string | null
 }
 
 export interface PriceChange {
@@ -99,6 +431,30 @@ export interface PriceChange {
   from: string
   reason: string | null
   by: string | null
+}
+
+export interface RefundableSale {
+  id: string
+  receipt: string
+  at: string
+  customer: string | null
+  lines: RefundableLine[]
+  paidBy: string[]
+  needsManager: boolean
+}
+
+export interface RefundQuote {
+  total: number
+  rounding: number
+  account: number
+  points: number
+  pointsValue: number
+  problem: string | null
+}
+
+export interface Manager {
+  id: string
+  name: string
 }
 
 export interface ReceiptDocument {
@@ -122,6 +478,13 @@ export interface ReceiptDocument {
   tenders: ReceiptTender[]
 }
 
+export interface ReceiptStamp {
+  device: string
+  counter: number
+  signature: string
+  image: string | null
+}
+
 export interface SaleRow {
   id: string
   receipt: string | null
@@ -139,7 +502,187 @@ export interface DayTotals {
   salesBeforeTax: number
   tax: number
   rounding: number
+  paidWithPoints: number
   count: number
+}
+
+export interface ZReport {
+  kind: string
+  shiftId: string
+  storeId: string
+  branchId: string
+  deviceId: string
+  registerName: string | null
+  openedAt: string
+  openedBy: string
+  at: string
+  sales: ShiftSales
+  refunds: ShiftRefunds
+  tenders: ShiftTender[]
+  cash: ShiftCash
+  movements: ShiftMovement[]
+  cashiers: ShiftCashier[]
+  appVersion: string
+  declared: DrawerCount
+  variances: TenderVariance[]
+  threshold: number
+  approverId: string | null
+  closedAt: string
+  closedBy: string
+  anchor: ShiftAnchor
+  account: ShiftAccount | null
+}
+
+export interface ShiftView {
+  id: string
+  openedAt: string
+  openedBy: string
+  float: number
+  movements: MovementRow[]
+  counted: boolean
+  variances: TenderVariance[] | null
+}
+
+export interface ShiftTotals {
+  sales: ShiftSales
+  refunds: ShiftRefunds
+  tenders: ShiftTender[]
+  account: ShiftAccount
+  cash: ShiftCash
+}
+
+export interface ClosedShift {
+  id: string
+  closedAt: string
+  closedBy: string
+  variance: number
+}
+
+export interface ShopHead {
+  slug: string
+  name: string
+  branch: StoreBranch
+  branches: StoreBranch[]
+  count: number
+  accounts: boolean
+  challenge: string | null
+}
+
+export interface ShopProfile {
+  phone: string
+  name: string | null
+  email: string | null
+  addresses: AddressForm[]
+}
+
+export interface PointHistory {
+  enabled: boolean
+  points: number
+  tier: string | null
+  entries: PointRow[]
+}
+
+export interface PurchaseRow {
+  id: string
+  number: string | null
+  branch: string
+  at: string
+  total: number | null
+  pdf: boolean
+}
+
+export interface StoreQuote {
+  lines: StoreLine[]
+  total: number
+  deliveryFee: number | null
+  deliveredTotal: number
+  ready: boolean
+}
+
+export interface SlotChoices {
+  pickup: boolean
+  delivery: boolean
+  paused: boolean
+  slots: OrderSlot[]
+}
+
+export interface OrderView {
+  number: number
+  status: string
+  branch: string
+  fulfilment: string
+  slotStart: string
+  slotEnd: string
+  address: DeliveryAddress | null
+  name: string
+  heldUntil: string
+  placedAt: string
+  receiptNumber: string | null
+  tax: number
+  total: number
+  lines: OrderViewLine[]
+  timeline: OrderMoment[]
+  reviewed: boolean
+  reviewable: boolean
+}
+
+export interface OrderCheckoutView {
+  id: string
+  method: string
+  status: string
+  link: string | null
+  refund: string | null
+}
+
+export interface StoreCategory {
+  id: string
+  name: string
+}
+
+export interface StoreList {
+  products: StoreProduct[]
+  page: number
+  pages: number
+  total: number
+}
+
+export interface ReviewRow {
+  author: string
+  rating: number
+  comment: string | null
+  published: string
+}
+
+export interface StoreItem {
+  id: string
+  name: string
+  sku: string
+  unit: string
+  categoryId: string | null
+  category: string | null
+  price: number | null
+  available: boolean
+  image: string | null
+}
+
+export interface StatementLinkRow {
+  id: string
+  from: string
+  to: string
+  expiresAt: string
+  revoked: boolean
+  viewCount: number
+  expired: boolean
+}
+
+export interface StatementDocument {
+  v: number
+  shop: StatementShop
+  customer: StatementCustomer
+  period: StatementPeriod
+  opening: number
+  entries: StatementEntry[]
+  closing: number
 }
 
 export interface RegisterRow {
@@ -152,15 +695,207 @@ export interface RegisterRow {
   lastSale: string | null
 }
 
+export interface ReturnGoods {
+  method: string
+  lines: ReturnItem[]
+}
+
 export interface BasketLine {
   id: string
   name: string
   unit: string
   quantity: number
   unitPrice: number
+  listPrice: number | null
   discount: number
   total: number
   problem: string | null
+}
+
+export interface TenderView {
+  id: string
+  kind: string
+  amount: number
+  detail: string | null
+  status: string | null
+  reference: string | null
+  problem: string | null
+}
+
+export interface BasketCustomer {
+  id: string
+  name: string
+  phone: string
+  twin: boolean
+  available: number | null
+  points: number
+  usablePoints: number
+  pointValue: number
+  editable: Customer | null
+}
+
+export interface MomoView {
+  reference: string
+  amount: number
+  phone: string
+  network: string
+  status: string
+  failureReason: string | null
+  updatedAt: string | null
+}
+
+export interface Customer {
+  id: string
+  orgId: string
+  name: string
+  phone: string
+  kind: string
+  businessName: string | null
+  tin: string | null
+  version: number
+  archivedAt: string | null
+  mergedIntoId: string | null
+}
+
+export interface AccountView {
+  limit: number
+  balance: number
+  held: number
+  available: number
+  eligible: boolean
+  points: number
+  pointValue: number
+  loyaltyEnabled: boolean
+}
+
+export interface AccountEntry {
+  id: string
+  what: string
+  amount: number | null
+  points: number | null
+  at: string
+  detail: string | null
+  saleId: string | null
+  by: string | null
+}
+
+export interface DeskOption {
+  value: string
+  label: string
+}
+
+export interface DeskAction {
+  key: string
+  label: string
+  fields: DeskField[]
+  confirm: boolean
+}
+
+export interface DeskRow {
+  id: string
+  title: string
+  detail: string
+  amount: string
+  version: string
+  actions: DeskAction[]
+}
+
+export interface TenantRow {
+  slug: string
+  name: string
+  mode: string
+  channel: string
+  review: string | null
+  progress: string | null
+  branches: number
+  devices: number
+}
+
+export interface VerificationRow {
+  slug: string
+  shop: string
+  business: string | null
+  version: number
+  submitted: string | null
+  expires: string | null
+  payouts: boolean
+}
+
+export interface RelayHealth {
+  slug: string
+  shop: string
+  licence: string
+  site: string
+  online: boolean
+  revoked: boolean
+  support: string | null
+  seen: string | null
+  published: string | null
+  lag: number | null
+  billing: string | null
+  waiting: number
+  oldest: string | null
+}
+
+export interface TenantPerson {
+  name: string
+  email: string
+  role: string
+  owner: boolean
+  active: boolean
+}
+
+export interface RelayRow {
+  licence: string
+  site: string
+  until: string | null
+  enrolled: boolean
+  active: boolean
+  online: boolean
+  lastSeen: string | null
+  lag: number | null
+  movable: boolean
+}
+
+export interface ReviewFile {
+  status: string
+  version: number
+  name: string | null
+  registration: string | null
+  tinEnd: string | null
+  bankEnd: string | null
+  expires: string | null
+  note: string | null
+  bank: string | null
+  submitted: string | null
+  decided: string | null
+  payouts: boolean
+  checks: ReviewCheck[]
+  documents: ReviewDocument[]
+}
+
+export interface Support {
+  created: string
+  trading: string | null
+  active: number
+  archived: number
+  locations: RegisterSite[]
+  products: SampleProduct[]
+  invitations: InvitationRow[]
+  workflows: RunRow[]
+  subscription: SubscriptionRow | null
+  invoices: InvoiceRow[]
+  activity: ActivityRow[]
+}
+
+export interface RefundableLine {
+  id: string
+  name: string
+  unit: string
+  sold: number
+  left: number
+  gross: number
+  finalSale: boolean
 }
 
 export interface ReceiptHeader {
@@ -210,6 +945,265 @@ export interface ReceiptTender {
   approvalCode: string | null
   last4: string | null
   phone: string | null
+}
+
+export interface ShiftSales {
+  count: number
+  gross: number
+  tax: number
+}
+
+export interface ShiftRefunds {
+  count: number
+  total: number
+}
+
+export interface ShiftTender {
+  tender: string
+  sales: number
+  refunds: number
+  expected: number
+}
+
+export interface ShiftCash {
+  float: number
+  sales: number
+  refunds: number
+  drops: number
+  expected: number
+}
+
+export interface ShiftMovement {
+  kind: string
+  amount: number
+  reason: string | null
+  actorId: string
+  at: string
+}
+
+export interface ShiftCashier {
+  userId: string
+  name: string | null
+}
+
+export interface DrawerCount {
+  counts: Record<string, number>
+  cash: number
+  card: number
+  momo: number
+}
+
+export interface TenderVariance {
+  tender: string
+  expected: number
+  declared: number
+  variance: number
+}
+
+export interface ShiftAnchor {
+  seq: number
+  hash: string
+}
+
+export interface ShiftAccount {
+  sales: number
+  payments: ShiftPayments
+  refunds: number
+  points: number
+  pointsValue: number
+}
+
+export interface MovementRow {
+  kind: string
+  amount: number
+  reason: string | null
+  by: string
+  at: string
+}
+
+export interface StoreBranch {
+  id: string
+  name: string
+}
+
+export interface AddressForm {
+  label: string | null
+  line1: string | null
+  area: string | null
+  city: string | null
+  phone: string | null
+  isDefault: boolean
+  landmark: string | null
+  id: string | null
+}
+
+export interface PointRow {
+  at: string
+  reason: string
+  points: number
+}
+
+export interface StoreLine {
+  productId: string
+  name: string
+  unit: string
+  quantity: number
+  price: number
+  gross: number
+  problem: string | null
+}
+
+export interface OrderSlot {
+  start: string
+  end: string
+  open: boolean
+}
+
+export interface DeliveryAddress {
+  line1: string
+  area: string
+  city: string
+  landmark: string | null
+}
+
+export interface OrderViewLine {
+  name: string
+  unit: string
+  quantity: number
+  gross: number
+}
+
+export interface OrderMoment {
+  status: string
+  at: string
+}
+
+export interface StoreProduct {
+  id: string
+  name: string
+  unit: string
+  price: number
+  image: string | null
+}
+
+export interface StatementShop {
+  name: string
+}
+
+export interface StatementCustomer {
+  name: string
+  phone: string
+}
+
+export interface StatementPeriod {
+  from: string
+  to: string
+}
+
+export interface StatementEntry {
+  kind: string
+  method: string | null
+  amount: number
+  balance: number
+  occurredAt: string
+}
+
+export interface ReturnItem {
+  id: string
+  name: string
+  unit: string
+  quantity: number
+}
+
+export interface DeskField {
+  key: string
+  label: string
+  value: string
+  kind: string
+  options: DeskOption[] | null
+  required: boolean
+}
+
+export interface ReviewCheck {
+  name: string
+  passed: boolean
+  reason: string | null
+}
+
+export interface ReviewDocument {
+  id: string
+  kind: string
+  director: string | null
+  cardEnd: string | null
+  expires: string | null
+}
+
+export interface RegisterSite {
+  store: string
+  hours: string
+  branch: string | null
+  code: string | null
+  device: string | null
+  register: string | null
+  revoked: boolean
+  seen: string | null
+}
+
+export interface SampleProduct {
+  sku: string
+  name: string
+  visible: boolean
+  archived: boolean
+  updated: string
+}
+
+export interface InvitationRow {
+  email: string
+  role: string | null
+  status: string
+  channel: string
+  until: string
+}
+
+export interface RunRow {
+  instance: string
+  type: string
+  step: string
+  status: string
+  updated: string
+}
+
+export interface SubscriptionRow {
+  status: string
+  day: number
+  next: string
+}
+
+export interface InvoiceRow {
+  reference: string
+  start: string
+  end: string
+  stores: number
+  registers: number
+  amount: number
+  vat: number
+  status: string
+  reminders: number
+  paid: string | null
+}
+
+export interface ActivityRow {
+  action: string
+  entity: string | null
+  actor: string | null
+  role: string | null
+  reason: string | null
+  at: string
+}
+
+export interface ShiftPayments {
+  cash: number
+  momo: number
 }
 
 declare module '@inertiajs/core' {

@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Shopper.Desktop.Registers;
 using Shopper.Domain;
 using Shopper.Domain.Sales;
 
@@ -11,10 +12,7 @@ namespace Shopper.Desktop.Storage;
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
 )]
 [JsonSerializable(typeof(DraftLabel))]
-[JsonSerializable(typeof(RegisterSetting))]
+[JsonSerializable(typeof(RegisterSettings))]
 [JsonSerializable(typeof(List<string>))]
 [JsonSerializable(typeof(List<ReceiptBlock>))]
 internal sealed partial class LocalJson : JsonSerializerContext;
-
-/// <summary>The names a shop gave this till in v1's settings. They print on its receipts.</summary>
-internal sealed record RegisterSetting(string? StoreName = null, string? RegisterName = null);

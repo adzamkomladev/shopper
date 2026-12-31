@@ -9,10 +9,12 @@ export function PriceTag({ product }: { product: ProductRow }) {
     <span className="shrink-0 text-right">
       <span key={product.price} className={`num block rounded font-semibold ${mark(String(product.price))}`}>
         {product.price === null ? <span className="text-danger">No price</span> : amount(product.price)}
-        {product.unit !== 'each' && <span className="font-normal text-quiet"> /{product.unit}</span>}
+        <span className="inline-block w-8 pl-1 text-left font-normal text-quiet">
+          {product.unit !== 'each' && `/${product.unit}`}
+        </span>
       </span>
       {product.nextPrice !== null && product.nextFrom && (
-        <span className="num block text-sm text-brand">
+        <span className="num block pr-8 text-sm text-brand">
           {amount(product.nextPrice)} from {when(product.nextFrom)}
         </span>
       )}

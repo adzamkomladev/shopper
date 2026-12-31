@@ -1,0 +1,75 @@
+name: v2 Windows printer
+on:
+  push:
+    branches: [feat/v2]
+    paths: [.github/workflows/v2printer.yml]
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: v2
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+jobs:
+  printer:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { global-json-file: v2/global.json }
+      - run: dotnet build tests/Shopper.Tests -c Release
+      - name: Start the Windows print spooler
+        shell: pwsh
+        run: |
+          Set-Service Spooler -StartupType Manual
+          Start-Service Spooler
+      # This test does not depend on creating a virtual printer.
+      - name: Enumerate printers and reject invalid connections
+        shell: pwsh
+        run: |
+          $test = 'Shopper.Tests.Tills.WindowsPrinterTests.Windows_lists_its_printers_and_a_wrong_name_or_port_is_a_reason_and_not_a_crash'
+          dotnet tests/Shopper.Tests/bin/Release/net10.0/Shopper.Tests.dll -failSkips -method $test -result-junit "$env:RUNNER_TEMP/enumeration.xml"
+          $result = $LASTEXITCODE
+          [xml]$report = Get-Content "$env:RUNNER_TEMP/enumeration.xml"
+          if ($result -ne 0 -or @($report.testsuites.testsuite.testcase | Where-Object name -eq $test).Count -ne 1) { throw 'Enumeration test failed or did not run' }
+      - name: Create a file-backed Windows print queue
+        id: queue
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          $driver = Get-PrinterDriver -Name 'Generic / Text Only' -ErrorAction SilentlyContinue
+          if (-not $driver) {
+            Add-PrinterDriver -Name 'Generic / Text Only' -ErrorAction SilentlyContinue
+            $driver = Get-PrinterDriver -Name 'Generic / Text Only' -ErrorAction SilentlyContinue
+          }
+          if (-not $driver) { $driver = Get-PrinterDriver | Select-Object -First 1 }
+          if (-not $driver) { throw 'No installed printer driver is available' }
+          Add-PrinterPort -Name "$env:RUNNER_TEMP\shopper-printer.raw"
+          Add-Printer -Name 'Shopper CI Printer' -DriverName $driver.Name -PortName "$env:RUNNER_TEMP\shopper-printer.raw"
+      - name: Send a test page through the Windows spooler
+        if: ${{ !cancelled() && steps.queue.outcome == 'success' }}
+        shell: pwsh
+        env:
+          SHOPPER_PRINTER: Shopper CI Printer
+        run: |
+          $test = 'Shopper.Tests.Tills.WindowsPrinterTests.A_test_page_goes_out_whole'
+          dotnet tests/Shopper.Tests/bin/Release/net10.0/Shopper.Tests.dll -failSkips -method $test -result-junit "$env:RUNNER_TEMP/page.xml"
+          $result = $LASTEXITCODE
+          [xml]$report = Get-Content "$env:RUNNER_TEMP/page.xml"
+          if ($result -ne 0 -or @($report.testsuites.testsuite.testcase | Where-Object name -eq $test).Count -ne 1) { throw 'Print test failed or did not run' }
+          $path = "$env:RUNNER_TEMP\shopper-printer.raw"
+          for ($i = 0; $i -lt 30 -and ((Get-PrintJob -PrinterName $env:SHOPPER_PRINTER).Count -gt 0 -or -not (Test-Path $path)); $i++) { Start-Sleep 1 }
+          if ((Get-PrintJob -PrinterName $env:SHOPPER_PRINTER).Count -gt 0 -or -not (Test-Path $path)) { throw 'The print job did not reach the file port' }
+          $bytes = [IO.File]::ReadAllBytes($path)
+          if ($bytes.Length -lt 6 -or $bytes[0] -ne 0x1b -or $bytes[1] -ne 0x40 -or -not [Text.Encoding]::ASCII.GetString($bytes).Contains('Printer test') -or $bytes[-4] -ne 0x1d -or $bytes[-3] -ne 0x56 -or $bytes[-2] -ne 0x42 -or $bytes[-1] -ne 0) { throw 'The captured page is missing its ESC/POS header, test text or cut command' }
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: v2-windows-printer
+          path: |
+            ${{ runner.temp }}/enumeration.xml
+            ${{ runner.temp }}/page.xml
+            ${{ runner.temp }}/shopper-printer.raw
+          if-no-files-found: warn

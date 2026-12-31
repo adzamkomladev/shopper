@@ -17,7 +17,12 @@ internal sealed record ArchiveShop(Guid Id, string Name, string Slug);
 
 internal sealed record ArchiveRows(long Rows, ArchivePart[] Files);
 
-internal sealed record ArchivePart(string Path, int Bytes, string Sha256, int? Rows = null);
+internal sealed record ArchivePart(
+    string Path,
+    int Bytes,
+    string Sha256,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Rows = null
+);
 
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.SnakeCaseLower,

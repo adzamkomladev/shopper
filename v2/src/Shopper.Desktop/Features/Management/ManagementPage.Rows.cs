@@ -1,3 +1,5 @@
+using Shopper.Contracts;
+
 namespace Shopper.Desktop.Features.Management;
 
 /// <summary>How the page looks: sections down the side, the section's own tasks on top, and a card for each record.</summary>
@@ -129,7 +131,7 @@ public sealed partial class ManagementPage
                             foreach (var (which, action) in row.Actions.Index())
                                 Button(
                                         action.Label,
-                                        ChangeCommand(row, which),
+                                        IsDownload(action) ? DownloadCommand(at) : ChangeCommand(row, which),
                                         id: action.Key,
                                         label: $"{action.Label} {row.Title}"
                                     )

@@ -10,11 +10,27 @@ internal sealed partial record Desk
     private async Task<Section> LocationsAsync(CancellationToken ct)
     {
         DeskOption[] choices = [new("yes", "Yes"), new("no", "No")];
+        var stores = Wide("branch.write")
+            ? await Db.QueryAsync(
+                $"SELECT id,name FROM store WHERE org_id={Org} ORDER BY name,id",
+                r => new DeskOption(r.GetGuid(0).ToString(), r.GetString(1)),
+                ct
+            )
+            : [];
         var rows = await Db.QueryAsync(
             $"""
             SELECT b.id,b.name,s.name,b.alert_phones,coalesce(f.pickup,false),coalesce(f.delivery,false),
               coalesce(f.delivery_fee,0),coalesce(to_char(f.opens,'HH24:MI'),'08:00'),coalesce(to_char(f.closes,'HH24:MI'),'20:00'),
-              coalesce(f.slot_minutes,60),coalesce(f.slot_capacity,10),coalesce(f.lead_minutes,60),concat(b.xmin::text,'/',f.xmin::text)
+              coalesce(f.slot_minutes,60),coalesce(f.slot_capacity,10),coalesce(f.lead_minutes,60),concat(b.xmin::text,'/',f.xmin::text),b.store_id,
+              NOT EXISTS(SELECT FROM device WHERE org_id=b.org_id AND branch_id=b.id)
+              AND NOT EXISTS(SELECT FROM device_enrollment WHERE org_id=b.org_id AND branch_id=b.id)
+              AND NOT EXISTS(SELECT FROM stock_document WHERE org_id=b.org_id AND branch_id=b.id)
+              AND NOT EXISTS(SELECT FROM stock_take WHERE org_id=b.org_id AND branch_id=b.id)
+              AND NOT EXISTS(SELECT FROM online_order WHERE org_id=b.org_id AND branch_id=b.id)
+              AND NOT EXISTS(SELECT FROM price WHERE org_id=b.org_id AND branch_id=b.id)
+              AND NOT EXISTS(SELECT FROM member_branch WHERE org_id=b.org_id AND branch_id=b.id)
+              AND f.branch_id IS NULL,
+              EXISTS(SELECT FROM branch other WHERE other.org_id=b.org_id AND other.id<>b.id)
             FROM branch b JOIN store s ON s.org_id=b.org_id AND s.id=b.store_id
             LEFT JOIN branch_fulfilment f ON f.org_id=b.org_id AND f.branch_id=b.id
             WHERE b.org_id={Org} AND (cardinality({Branches})=0 OR b.id=ANY({Branches}))
@@ -64,6 +80,18 @@ internal sealed partial record Desk
                         ),
                     ]
                     : [];
+                if (stores.Count > 0 && r.GetBoolean(14))
+                {
+                    var others = stores.Where(s => s.Value != r.GetGuid(13).ToString()).ToArray();
+                    if (others.Length > 0)
+                        actions =
+                        [
+                            .. actions,
+                            new("move", "Move to another store", [Choice("store", "Destination store", others)], true),
+                        ];
+                    if (r.GetBoolean(15))
+                        actions = [.. actions, new("remove", "Remove unused branch", [], true)];
+                }
                 return new DeskRow(
                     r.GetGuid(0).ToString(),
                     r.GetString(1),
@@ -86,6 +114,26 @@ internal sealed partial record Desk
     {
         var id = Guid.Parse(edit.Id);
         var v = edit.Values;
+        if (edit.Action == "move")
+        {
+            await Db.ExecuteAsync(
+                $"UPDATE branch SET store_id={Guid.Parse(v["store"])},updated_at=now() WHERE org_id={Org} AND id={id}",
+                ct
+            );
+            return;
+        }
+        if (edit.Action == "remove")
+        {
+            try
+            {
+                await Db.ExecuteAsync($"DELETE FROM branch WHERE org_id={Org} AND id={id}", ct);
+            }
+            catch (Npgsql.PostgresException used) when (used.SqlState == Npgsql.PostgresErrorCodes.ForeignKeyViolation)
+            {
+                throw new RuleException("CONFLICT", "This branch has linked records and must be kept.");
+            }
+            return;
+        }
         if (edit.Action == "edit")
         {
             var phones =

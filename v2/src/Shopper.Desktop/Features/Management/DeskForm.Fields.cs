@@ -38,7 +38,10 @@ public sealed partial class DeskForm
         var field = input.Field;
         var hint =
             input.Elsewhere is { } now ? (now.Length == 0 ? "Somebody else cleared this" : $"Somebody else saved “{now}”")
-            : field.Kind == "spreadsheet" ? "Paste from Excel or a CSV file, headings first. Up to 100 products."
+            : field.Kind == "spreadsheet"
+                ? "Paste from Excel or a CSV file, headings first, or type the full path of an .xlsx file (up to 1 MiB). Up to 100 products."
+            : field.Kind == "pdf"
+                ? "Type the full path of a PDF file on this computer, up to 5 MiB. It is only read when you continue."
             : field.Required ? null
             : "Optional";
         using (Field(field.Label, input.Problem, hint, id: input.Id))
@@ -52,7 +55,7 @@ public sealed partial class DeskForm
                 PasswordField(input.Text, "").FillWidth().MinHeight(48).FontSize(18).OnKey(Keys.Enter, SaveCommand);
             else if (field.Kind == "spreadsheet")
                 // Checking and importing have different keys, so a key held down cannot do both.
-                Entry(input.Text, input.Id, "SKU,Name,Selling Price,Tax Class")
+                Entry(input.Text, input.Id, "SKU,Name,Selling Price,Tax Class  or  /home/ama/products.xlsx")
                     .Height(220)
                     .FontSize(16)
                     .Wrap(false)
@@ -61,16 +64,29 @@ public sealed partial class DeskForm
                     .OnKey(Keys.Enter, KeyModifiers.Ctrl, _plan is null ? SaveCommand : null)
                     .OnKey(Keys.Enter, KeyModifiers.Ctrl | KeyModifiers.Shift, _plan is null ? null : SaveCommand);
             else
-                Entry(input.Text, input.Id, field.Kind == "money" ? "0.00" : null).OnKey(Keys.Enter, SaveCommand);
+                Entry(
+                        input.Text,
+                        input.Id,
+                        field.Kind == "money" ? "0.00"
+                            : field.Kind == "pdf" ? "/home/ama/certificate.pdf"
+                            : null
+                    )
+                    .OnKey(Keys.Enter, SaveCommand);
     }
 
-    private static string? ProblemOf(DeskInput input) =>
+    private string? ProblemOf(DeskInput input) =>
         input.Field.Required && string.IsNullOrWhiteSpace(input.Value) ? "This is needed."
         : input.Field.Kind == "spreadsheet" && input.Value.Length > LongestSheet ? "Paste at most 50,000 characters at a time."
-        : null;
+        : Attach(input);
 
+    /// <summary>A change to the rows means the check, and the workbook read for it, no longer apply.</summary>
     [Command]
-    private void Edited() => _plan = null;
+    private void Edited()
+    {
+        _plan = null;
+        foreach (var input in _inputs)
+            input.Bytes = null;
+    }
 
     private void Planned()
     {

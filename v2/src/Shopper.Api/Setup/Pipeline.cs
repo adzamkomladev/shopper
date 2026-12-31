@@ -24,6 +24,11 @@ internal static class Pipeline
 
     public static void UseShopper(this WebApplication app)
     {
+        var storage =
+            Uri.TryCreate(app.Configuration["SHOPPER_RECEIPTS_ENDPOINT"], UriKind.Absolute, out var bucket)
+            && (bucket.Scheme == "https" || bucket.Scheme == "http" && bucket.IsLoopback)
+                ? $" {bucket.Scheme}://{bucket.Authority}"
+                : "";
         var development = app.Environment.IsDevelopment();
         var challenge = app.Services.GetRequiredService<ShopChallenge>().SiteKey is not null;
         if (app.Configuration["SHOPPER_SHOP_URL"] is { Length: > 0 } previous)
@@ -58,7 +63,7 @@ internal static class Pipeline
                             : "";
                     headers.ContentSecurityPolicy =
                         $"default-src 'self'; script-src 'self' 'nonce-{NonceOf(http)}'{widget}; frame-src 'self'{widget}; style-src 'self' 'unsafe-inline'; "
-                        + "img-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+                        + $"img-src 'self' data:; connect-src 'self' ws: wss:{storage}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
                 }
                 return next(http);
             }

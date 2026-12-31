@@ -1,3 +1,4 @@
+using Shopper.Application.Archives;
 using Shopper.Application.Management;
 using Shopper.Contracts;
 
@@ -12,8 +13,30 @@ internal static class ManagementRoutes
 {
     public static void MapManagementPages(this IEndpointRouteBuilder pages)
     {
+        pages
+            .MapGet("/manage/exports/{job:guid}", DownloadAsync)
+            .Needs("export.run")
+            .AddEndpointFilter(Registers.ApiErrors.HandleAsync);
+        pages
+            .MapPost("/manage/kyb/upload", UploadAsync)
+            .Needs("org.kyb.submit")
+            .AddEndpointFilter(Registers.ApiErrors.HandleAsync);
         pages.MapGet("/manage", ReadAsync).RequireAuthorization().WithName("manage");
         pages.MapPost("/manage", SubmitAsync).RequireAuthorization().WithName("manage.save");
+    }
+
+    private static async Task<IResult> DownloadAsync(Guid job, HttpContext http, ArchiveDownload download, CancellationToken ct)
+    {
+        http.Response.Headers.CacheControl = "private, no-store";
+        var bytes = await download.ReadAsync(WebUser.Of(http).Context(), job, ct);
+        return Results.File(bytes, "application/zip", $"shopper-{job}.shopper");
+    }
+
+    private static async Task<IResult> UploadAsync(KybUpload upload, HttpContext http, ManagementDesk desk, CancellationToken ct)
+    {
+        http.Response.Headers.CacheControl = "private, no-store";
+        var grant = await desk.IssueKybAsync(WebUser.Of(http).Context(), upload, ct);
+        return Results.Json(grant, ContractsJson.Default.KybGrant);
     }
 
     private static async Task<IResult> ReadAsync(

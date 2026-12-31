@@ -30,6 +30,8 @@ export type DumpOptions = {
   /** Where the table pages are written in the org's blobs. */
   prefix: string;
   pageRows?: number;
+  /** A diagnostic dump names missing documents. A move must stop before signing or issuing relocations. */
+  requireDocuments?: boolean;
   /** Runs after each table is read; a test uses it to play the shop trading while the dump runs. */
   afterTable?: (table: string) => Promise<void>;
 };

@@ -42,3 +42,10 @@ public sealed record DeskResult(string Message, string? Url = null, string? Prev
 public sealed record DeskLogin(string Name, string Token);
 
 public sealed record DeskCredentials(string Email, string Password, string ShopCode);
+
+public sealed record KybUpload(int Size, string Sha256)
+{
+    public const int Limit = 5 * 1024 * 1024;
+}
+
+public sealed record KybGrant(Guid Id, string Url);

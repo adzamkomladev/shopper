@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import type { DeskAction, DeskRow } from '../../../types/inertia'
 import { Button } from '../controls'
+import { DownloadArchive } from './download'
 
 type Props = { rows: DeskRow[]; onTask: (action: DeskAction, row: DeskRow) => void }
 
@@ -22,9 +23,10 @@ function Row({ row, onTask }: { row: DeskRow; onTask: Props['onTask'] }) {
     <li
       aria-labelledby={title}
       {...(row.actions.length === 0 && { 'data-row': true, tabIndex: -1 })}
-      className="grid gap-x-6 gap-y-2 border-b border-line px-4 py-3 -outline-offset-2 lg:px-6 @3xl:grid-cols-[minmax(0,1fr)_auto] @3xl:items-center"
+      className="flex flex-wrap gap-x-6 gap-y-2 border-b border-line px-4 py-3 -outline-offset-2 lg:px-6 @3xl:items-center"
     >
-      <div className="flex min-w-0 items-start justify-between gap-4">
+      {/* The text keeps at least 20rem; actions that do not fit beside it wrap below, then wrap among themselves. */}
+      <div className="flex min-w-0 flex-[1_1_100%] items-start justify-between gap-4 @3xl:flex-[1_1_20rem]">
         <div className="min-w-0 wrap-anywhere">
           <p id={title} className="font-medium">
             {row.title}
@@ -34,12 +36,16 @@ function Row({ row, onTask }: { row: DeskRow; onTask: Props['onTask'] }) {
         {row.amount && <span className="num max-w-1/2 shrink-0 text-right font-medium">{row.amount}</span>}
       </div>
       {row.actions.length > 0 && (
-        <div className="flex flex-wrap gap-2 @3xl:justify-end">
-          {row.actions.map((action) => (
-            <Button key={action.key} data-row aria-describedby={title} onClick={() => onTask(action, row)}>
-              {action.label}
-            </Button>
-          ))}
+        <div className="flex max-w-full min-w-0 flex-wrap gap-2 @3xl:ml-auto @3xl:justify-end">
+          {row.actions.map((action) =>
+            action.key === 'download' ? (
+              <DownloadArchive key={action.key} action={action} id={row.id} describedBy={title} />
+            ) : (
+              <Button key={action.key} data-row aria-describedby={title} onClick={() => onTask(action, row)}>
+                {action.label}
+              </Button>
+            ),
+          )}
         </div>
       )}
     </li>

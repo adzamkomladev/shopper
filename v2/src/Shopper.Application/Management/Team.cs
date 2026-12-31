@@ -79,16 +79,39 @@ internal sealed partial record Desk
         );
         DeskAction[] invite =
             Site.CanRegister && May("user.write") && May("role.write") && roles.Count > 0
-                ? [new("invite", "Invite colleague", [new("email", "Email", Kind: "email"), Choice("role", "Role", [.. roles])])]
+                ?
+                [
+                    new(
+                        "invite",
+                        "Invite colleague",
+                        [new("email", "Email", Kind: "email"), Choice("role", "Role", [new("", "Choose a role"), .. roles])]
+                    ),
+                ]
                 : [];
+        if (Site.Origin is null && May("user.write") && May("role.write") && May("cashier.pin.assign") && roles.Count > 0)
+            invite =
+            [
+                new(
+                    "create",
+                    "Add colleague",
+                    [
+                        new("name", "Name"),
+                        new("email", "Email", Kind: "email"),
+                        Choice("role", "Role", [new("", "Choose a role"), .. roles]),
+                        new("password", "Password (12–128 characters)", Kind: "password"),
+                        new("pin", "Till PIN (4–6 digits)", Kind: "password"),
+                    ],
+                    true
+                ),
+            ];
         return new("Review branch access, unlock a colleague or change their access to this shop.", invite, rows);
     }
 
     private async Task MemberAsync(CommandScope scope, DeskEdit edit, CancellationToken ct)
     {
-        if (edit.Action == "invite")
+        if (edit.Action is "invite" or "create")
         {
-            await InviteAsync(scope, edit, ct);
+            await AddColleagueAsync(scope, edit, ct);
             return;
         }
         var user = Guid.Parse(edit.Id);

@@ -4,8 +4,7 @@ using Shopper.Sync;
 namespace Shopper.Desktop.Features.Management;
 
 /// <summary>
-/// One management task: its boxes, a last look when the task asks for one, and the answer. Nothing here is queued. What was
-/// typed stays until the server has said yes or the person closes the form.
+/// One management task: its boxes, a last look if asked, and the answer. Nothing is queued; typing stays until saved or closed.
 /// </summary>
 public sealed partial class DeskForm(
     ShopClient client,
@@ -47,10 +46,20 @@ public sealed partial class DeskForm(
             if (_sent is not null && !Busy)
                 Text("The answer was lost, so this may already be saved. Send it again to find out. It is never done twice.")
                     .Wrap();
-            using (Column(id: "desk-fields").Gap(14).PadX(4).MaxHeight(380).ScrollY().Disabled(Busy || _sent is not null))
-                if (Reviewing)
+            // The last look and the boxes are separate lists, so neither inherits the other's scroll. The last look takes focus keys.
+            if (Reviewing)
+                using (
+                    Column(id: "desk-review", role: Role.Region, label: "Check these details")
+                        .Gap(14)
+                        .PadX(4)
+                        .MaxHeight(380)
+                        .ScrollY()
+                        .Focusable()
+                        .Disabled(Busy || _sent is not null)
+                )
                     Review();
-                else
+            else
+                using (Column(id: "desk-fields").Gap(14).PadX(4).MaxHeight(380).ScrollY().Disabled(Busy || _sent is not null))
                     foreach (var input in _inputs)
                         Draw(input);
             using (Row().Gap(12))
@@ -87,13 +96,16 @@ public sealed partial class DeskForm(
         if (_sent is null && !Ready())
             return;
         var checks = Checks;
-        var edit = _sent ?? Compose();
+        var (id, version) = (_row?.Id ?? "", _plan?.Preview ?? _row?.Version ?? "");
+        var edit = _sent;
         DeskResult? done = null;
         var gone = false;
         await OnceAsync(async () =>
         {
             try
             {
+                // Files go up first. A request that was already sent is sent again exactly as it was.
+                edit ??= await ComposeAsync(id, version);
                 done = await client.SubmitAsync(edit, proof);
             }
             // The window closed under the request. Nothing is shown: the answer, if any, was never seen.
@@ -129,8 +141,8 @@ public sealed partial class DeskForm(
             _checking = false;
         Outdated();
         Focus(_sent is null ? First : "desk-form-save");
-        var fresh = await reload(edit.Id);
-        if (_sent is null && fresh is not null && fresh.Version != edit.Version)
+        var fresh = await reload(id);
+        if (_sent is null && fresh is not null && fresh.Version != version)
             Renew(fresh);
         Invalidate();
     }
@@ -149,19 +161,10 @@ public sealed partial class DeskForm(
         if (!action.Confirm || Reviewing)
             return true;
         (_checking, Problem) = (true, null);
+        ScrollTo("desk-review", 0);
         Focus("desk-form-back");
         return false;
     }
-
-    private DeskEdit Compose() =>
-        new(
-            section,
-            action.Key,
-            Guid.CreateVersion7(),
-            _row?.Id ?? "",
-            _plan?.Preview ?? _row?.Version ?? "",
-            _inputs.ToDictionary(i => i.Field.Key, i => i.Value)
-        );
 
     /// <summary>Carries on from the record as it is now, showing what changed beside what was typed.</summary>
     private void Renew(DeskRow fresh)
@@ -184,6 +187,7 @@ public sealed partial class DeskForm(
             return;
         }
         (_checking, Problem) = (false, null);
+        ScrollTo("desk-fields", 0);
         Focus(First);
     }
 

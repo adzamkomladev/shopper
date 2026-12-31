@@ -19,7 +19,8 @@ internal sealed partial record Desk(
     Shopper.Application.Verification.PublicSite Site,
     Billing.BillingCheckout Checkout,
     Payments.MomoGateways Gateways,
-    bool IdentityReady
+    bool IdentityReady,
+    bool ReviewOffice
 )
 {
     private const int Size = 30;
@@ -123,7 +124,7 @@ internal sealed partial record Desk(
         {
             var raw = edit.Values.GetValueOrDefault(field.Key, "");
             // A final tab denotes an empty cell, including the optional tax class on an existing SKU.
-            var value = field.Kind == "spreadsheet" ? raw : raw.Trim();
+            var value = field.Kind == "spreadsheet" || field.Key == "password" ? raw : raw.Trim();
             if ((field.Required && value == "") || (field.Options is not null && !field.Options.Any(o => o.Value == value)))
                 throw new RuleException("MALFORMED", $"Check {field.Label} and try again.");
             edit.Values[field.Key] = value;

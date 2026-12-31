@@ -17,41 +17,27 @@ public sealed partial class ManagementDesk(
     Billing.BillingCheckout checkout,
     Shopper.Application.Verification.PublicSite site,
     Payments.MomoGateways gateways,
-    Store.TextService texts
+    Store.TextService texts,
+    Assets.IReceiptObjects objects,
+    Platform.PlatformOffice office,
+    Payments.Paystack paystack
 )
 {
-    public async Task<DeskView> ReadAsync(
-        CommandContext context,
-        string? section,
-        string? search,
-        string? day,
-        int? page,
-        CancellationToken ct,
-        int? days = null
-    )
-    {
-        if (page is < 0 or > 100000 || search?.Length > 200)
-            throw new RuleException("MALFORMED", "Use a shorter search or return to the first page.");
-        await using var db = await source.OpenConnectionAsync(ct);
-        var access = await OpenAsync(db, context, ct);
-        return await access.ViewAsync(
-            section,
-            search?.Trim() ?? "",
-            string.IsNullOrEmpty(day) ? Accra.Day(DateTimeOffset.UtcNow) : Desk.Date(day),
-            page ?? 0,
-            null,
-            ct,
-            days ?? 30
-        );
-    }
-
     public async Task<DeskResult> SubmitAsync(CommandContext context, DeskEdit edit, CancellationToken ct)
     {
         var import = edit is { Section: "catalogue", Action: "import", Id: "" };
         if (
             edit.RequestId.Version != 7
             || edit.Values.Count > 30
-            || edit.Values.Any(p => p.Value is null || p.Value.Length > (import && p.Key == "rows" ? 50000 : 500))
+            || edit.Values.Any(p =>
+                p.Value is null
+                || p.Value.Length
+                    > (
+                        import && p.Key == "rows"
+                            ? (p.Value.StartsWith(Workbook.Prefix, StringComparison.Ordinal) ? 1398200 : 50000)
+                            : 500
+                    )
+            )
             || string.IsNullOrEmpty(edit.Section)
             || edit.Id.Length > 100
         )
@@ -65,6 +51,7 @@ public sealed partial class ManagementDesk(
             await desk.ValidateAsync(edit, ct);
             return await desk.VerifyAsync(ct);
         }
+        var evidence = edit.Section == "kyb" ? await EvidenceAsync(context, edit, ct) : null;
         try
         {
             return await commands.RunAsync<DeskResult?>(
@@ -77,7 +64,9 @@ public sealed partial class ManagementDesk(
                     if (!desk.Sections.Any(s => s.Value == edit.Section))
                         throw Desk.Denied();
                     var sensitive =
-                        edit is { Section: "staff", Action: "pin" } or { Section: "kyc", Action: "verify" or "identify" };
+                        edit
+                        is { Section: "staff", Action: "pin" or "create" }
+                            or { Section: "kyc", Action: "verify" or "identify" };
                     var digest = CanonicalJson.Hash(JsonSerializer.SerializeToNode(edit, ContractsJson.Default.DeskEdit)!);
                     var prior = await scope.Db.FirstAsync(
                         $"""
@@ -97,6 +86,8 @@ public sealed partial class ManagementDesk(
                         return prior.SameActor && (sensitive ? PasswordHash.Verify(prior.Digest, digest) : prior.Digest == digest)
                             ? new Outcome<DeskResult?>(prior.Rejected ? null : new("Already saved.", prior.Url), null)
                             : throw Desk.Conflict();
+                    if (evidence != null)
+                        desk.Banks = evidence.Banks;
                     var action = await desk.ValidateAsync(import ? edit with { Version = "" } : edit, ct);
                     string? url = null;
                     var rejected = false;
@@ -126,6 +117,8 @@ public sealed partial class ManagementDesk(
                             await desk.ImportAsync(scope, batch, ct);
                             summary = batch.Summary;
                         }
+                        else if (edit.Section == "kyb")
+                            await desk.SubmitBusinessAsync(scope, edit, evidence ?? throw Desk.Conflict(), ct);
                         else if (edit is { Section: "kyc", Action: "verify" })
                             rejected = !await desk.VerifyCodeAsync(scope, edit, ct);
                         else
@@ -152,9 +145,12 @@ public sealed partial class ManagementDesk(
                     };
                     if (summary is not null)
                         audit["batch"] = summary;
-                    else if (edit.Section != "order-payments")
+                    else if (edit.Section is not ("order-payments" or "kyb"))
                         foreach (var field in action.Fields)
-                            if (edit.Section != "kyc" || field.Key is "role" or "limit" or "sighted" or "type")
+                            if (
+                                field.Kind != "password"
+                                && (edit.Section != "kyc" || field.Key is "role" or "limit" or "sighted" or "type")
+                            )
                                 audit[field.Key] = edit.Values[field.Key];
                     return new Outcome<DeskResult?>(
                         new("Saved.", url),

@@ -4,7 +4,7 @@ import type { DeskAction, DeskRow, DeskView } from '../../../types/inertia'
 import { routes } from '../../../types/routes'
 import { Button } from '../controls'
 import { uuidv7 } from '../customer-form'
-import { TaskField } from './fields'
+import { TaskFields } from './fields'
 import { focus, NOTES, open, valuesOf, WORDS, type Stage } from './stage'
 
 export type Task = { section: string; action: DeskAction; row?: DeskRow }
@@ -28,26 +28,25 @@ export function TaskDialog({ task: opened, onSaved, onClose }: Props) {
   const { values } = form.data
   const errors = form.errors as Record<string, string>
   const busy = form.processing || loading
-  // Spreadsheet rows are sent twice: once to be checked, then with the version of that check to be saved.
-  const sheet = action.fields.some((field) => field.kind === 'spreadsheet')
-  const [checked, setChecked] = useState<{ version: string; message: string } | null>(null)
+  const [held, setHeld] = useState<string[]>([])
+  const uploading = held.length > 0
+  const rowsKey = action.fields.find((field) => field.kind === 'spreadsheet')?.key
+  const sheet = rowsKey !== undefined
+  const [proof, setProof] = useState<{ rows: string; version: string; message: string } | null>(null)
+  const checked = proof && proof.rows === values[rowsKey ?? ''] ? proof : null
   const checking = sheet && !checked
-  // Rows that went stale only need checking again; there are no newer details to load into them.
   const stale = !sheet && errors['code'] === 'CONFLICT'
   const problem = WORDS[stage] ?? errors['form']
   const blocked = stale || stage === 'gone' || stage === 'denied'
-  const uncheck = () => {
-    setChecked(null)
-    setRequestId(uuidv7())
-  }
 
   const save = (event: FormEvent) => {
     event.preventDefault()
-    if (busy || blocked) return
+    if (busy || blocked || uploading) return
     if (action.confirm && !sheet && action.fields.length > 0 && stage !== 'confirming' && stage !== 'unsure') {
       setStage('confirming')
       return
     }
+    const sent = values[rowsKey ?? ''] ?? ''
     form.transform((data) => ({
       section: task.section,
       action: action.key,
@@ -73,11 +72,11 @@ export function TaskDialog({ task: opened, onSaved, onClose }: Props) {
         const message = flash['importMessage']
         const found = typeof version === 'string' && version !== ''
         setRequestId(uuidv7())
-        if (found) setChecked({ version, message: typeof message === 'string' ? message : '' })
+        if (found) setProof({ rows: sent, version, message: typeof message === 'string' ? message : '' })
         setStage(found ? 'editing' : 'unchecked')
       },
       onError: () => {
-        if (sheet) setChecked(null) // refused for good: the corrected submit needs a fresh id
+        if (sheet) setProof(null) // refused for good: the corrected submit needs a fresh id
         setRequestId(uuidv7())
         setStage('editing')
       },
@@ -141,23 +140,18 @@ export function TaskDialog({ task: opened, onSaved, onClose }: Props) {
           </p>
         </header>
         <fieldset disabled={busy || blocked || stage === 'unsure'} className="grid gap-4 empty:hidden">
-          {action.fields.map((field) => {
-            const value = values[field.key] ?? ''
-            const differs = stage === 'reviewing' && field.kind !== 'password' && value !== field.value
-            return (
-              <TaskField
-                key={field.key}
-                field={field}
-                value={value}
-                saved={differs ? field.value : undefined}
-                onChange={(typed) => {
-                  form.setData('values', { ...values, [field.key]: typed })
-                  if (sheet) uncheck()
-                  if (stage === 'confirming' || stage === 'unchecked') setStage('editing')
-                }}
-              />
-            )
-          })}
+          <TaskFields
+            fields={action.fields}
+            values={values}
+            reviewing={stage === 'reviewing'}
+            onChange={(key, typed) => {
+              form.setData((data) => ({ ...data, values: { ...data.values, [key]: typed } }))
+              if (sheet) setProof(null) // any new rows or file choice ends the old check at once
+              if (sheet) setRequestId(uuidv7())
+              if (stage === 'confirming' || stage === 'unchecked') setStage('editing')
+            }}
+            onHold={(key, on) => setHeld((now) => [...now.filter((each) => each !== key), ...(on ? [key] : [])])}
+          />
         </fieldset>
         {action.fields.length === 0 && <p>This takes effect as soon as you confirm it.</p>}
         {checked && stage === 'editing' && !busy && (
@@ -185,7 +179,13 @@ export function TaskDialog({ task: opened, onSaved, onClose }: Props) {
               Load latest details
             </Button>
           ) : (
-            <Button type="submit" look="primary" busy={busy} disabled={blocked} className="whitespace-normal">
+            <Button
+              type="submit"
+              look="primary"
+              busy={busy}
+              disabled={blocked || uploading}
+              className="whitespace-normal"
+            >
               {checking
                 ? 'Check rows'
                 : stage === 'unsure'

@@ -1,7 +1,7 @@
 import { sql, type SQL } from "drizzle-orm";
 import { foldSales } from "@shopper/core/reports";
 import type { ShopperDatabase, ShopperTransaction } from "@shopper/db-pg";
-import { EXCLUDED_TABLES, HIDDEN_COLUMNS } from "../dump/tables";
+import { HIDDEN_COLUMNS, isArchivedTable } from "../dump/tables";
 import type { DayTotals, ReconciliationReport } from "../types";
 
 /** The per-day figures compared: what an owner reads as the day's sales and tax. */
@@ -59,7 +59,7 @@ async function archivedTables(tx: ShopperTransaction) {
     join information_schema.tables t using (table_schema, table_name)
     where c.table_schema = 'public' and c.column_name = 'org_id' and t.table_type = 'BASE TABLE'
     order by c.table_name`);
-  return rows.map((row) => row.table_name).filter((table) => !(table in EXCLUDED_TABLES));
+  return rows.map((row) => row.table_name).filter(isArchivedTable);
 }
 
 /**

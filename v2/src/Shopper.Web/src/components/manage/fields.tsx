@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import type { DeskField } from '../../../types/inertia'
 import { Field } from '../controls'
+import { Evidence } from './evidence'
 import { Spreadsheet } from './spreadsheet'
 
 /** Costs and quantities keep more places than a price does, so the server judges the amount and this only the shape. */
@@ -14,13 +15,48 @@ type Props = {
   /** What is saved now, when it differs from what was typed. */
   saved?: string | undefined
   onChange: (value: string) => void
+  /** A file is being read, is on its way, or was refused, so the task must not be submitted yet. */
+  onHold: (held: boolean) => void
+}
+
+type ListProps = {
+  fields: DeskField[]
+  values: Record<string, string>
+  /** Show what is saved now beside anything that differs, after the latest details were loaded. */
+  reviewing: boolean
+  onChange: (key: string, value: string) => void
+  onHold: (key: string, held: boolean) => void
+}
+
+/** Every field of a task, in the order the server gave them. */
+export function TaskFields({ fields, values, reviewing, onChange, onHold }: ListProps) {
+  return (
+    <>
+      {fields.map((field) => {
+        const value = values[field.key] ?? ''
+        const differs = reviewing && field.kind !== 'password' && value !== field.value
+        return (
+          <TaskField
+            key={field.key}
+            field={field}
+            value={value}
+            saved={differs ? field.value : undefined}
+            onChange={(typed) => onChange(field.key, typed)}
+            onHold={(held) => onHold(field.key, held)}
+          />
+        )
+      })}
+    </>
+  )
 }
 
 /** One field of a task, drawn from what the server says it holds. */
-export function TaskField({ field, value, saved, onChange }: Props) {
+function TaskField({ field, value, saved, onChange, onHold }: Props) {
   const label = field.required ? field.label : `${field.label} (optional)`
-  if (field.kind === 'choice') return <Pick {...{ field, value, saved, onChange }} label={label} />
-  if (field.kind === 'spreadsheet') return <Spreadsheet {...{ label, value, onChange }} required={field.required} />
+  if (field.kind === 'choice') return <Pick {...{ field, value, saved, onChange, onHold }} label={label} />
+  if (field.kind === 'spreadsheet')
+    return <Spreadsheet {...{ label, value, onChange, onHold }} required={field.required} />
+  if (field.kind === 'pdf') return <Evidence {...{ label, value, onChange, onHold }} required={field.required} />
   const number = field.kind === 'money' || field.kind === 'quantity'
   return (
     <Field

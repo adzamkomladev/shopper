@@ -22,7 +22,7 @@ internal sealed partial record Desk
             ct
         );
 
-    private async Task InviteAsync(CommandScope scope, DeskEdit edit, CancellationToken ct)
+    private async Task AddColleagueAsync(CommandScope scope, DeskEdit edit, CancellationToken ct)
     {
         var email = edit.Values["email"].ToLowerInvariant();
         if (email.Length > 254 || !MailAddress.TryCreate(email, out var address) || address.Address != email)
@@ -38,6 +38,23 @@ internal sealed partial record Desk
             )
         )
             throw new RuleException("CONFLICT", "This person is already invited or on staff.");
+        if (edit.Action == "create")
+        {
+            var name = edit.Values["name"];
+            if (name.Length > 100 || name.Any(char.IsControl))
+                throw new RuleException("MALFORMED", "Enter the colleague’s name in up to 100 characters.");
+            var credentials = Setup.Standalone.Credentials(edit.Values["password"], edit.Values["pin"]);
+            var user = await Setup.Provision.MemberAsync(
+                scope,
+                name,
+                email,
+                Guid.Parse(edit.Values["role"]),
+                credentials.Password,
+                ct
+            );
+            await Db.ExecuteAsync($"INSERT INTO cashier_pin(org_id,user_id,pin_hash) VALUES({Org},{user},{credentials.Pin})", ct);
+            return;
+        }
         var id = edit.RequestId;
         var digest = CanonicalJson.Sha256(Site.Token("invitation", id));
         await Db.ExecuteAsync(

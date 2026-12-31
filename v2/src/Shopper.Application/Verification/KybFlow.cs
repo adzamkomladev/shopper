@@ -67,7 +67,7 @@ public sealed class KybFlow(CommandRunner commands) : CaseFlow(commands, "kyb")
 
         async Task<Outcome<JsonObject>> CheckAsync(CommandScope current)
         {
-            // Validate references without treating a database row as proof of the uploaded bytes.
+            // A legacy submission may still be waiting for evidence and bank verification in its original service.
             var checks = await current.Db.FirstAsync(
                 $$"""
                 SELECT coalesce(tin ~ '^[PCGQV][0-9]{10}$',false),jsonb_array_length(directors)>0,
@@ -78,23 +78,49 @@ public sealed class KybFlow(CommandRunner commands) : CaseFlow(commands, "kyb")
                     WHERE d->>'kind' IN ('registration_certificate','tin_certificate')) = 2 AND NOT EXISTS(
                     SELECT FROM (SELECT d->>'assetId' AS ref FROM jsonb_array_elements(documents) d
                       UNION ALL SELECT d->>'cardAssetId' FROM jsonb_array_elements(directors) d) upload
-                    WHERE NOT EXISTS (SELECT FROM asset a WHERE a.org_id={{id}} AND a.id::text=ref AND a.purpose='kyb_document'))
+                    WHERE NOT EXISTS (SELECT FROM asset a WHERE a.org_id={{id}} AND a.id::text=ref AND a.purpose='kyb_document')),
+                  EXISTS (SELECT FROM jsonb_array_elements(checks) c WHERE c->>'check'='settlement_bank' AND c->>'ok'='true')
+                  AND NOT EXISTS (
+                    SELECT FROM (SELECT d->>'assetId' AS ref FROM jsonb_array_elements(documents) d
+                      UNION ALL SELECT d->>'cardAssetId' FROM jsonb_array_elements(directors) d) upload
+                    WHERE NOT EXISTS (SELECT FROM asset a WHERE a.org_id={{id}} AND a.id::text=ref AND a.purpose='kyb_document'
+                      AND a.verified_sha256=a.sha256))
                 FROM kyb_case WHERE org_id={{id}}
                 """,
-                r => new[] { r.GetBoolean(0), r.GetBoolean(1), r.GetBoolean(2), r.GetBoolean(3), r.GetBoolean(4) },
+                r =>
+                    new[]
+                    {
+                        r.GetBoolean(0),
+                        r.GetBoolean(1),
+                        r.GetBoolean(2),
+                        r.GetBoolean(3),
+                        r.GetBoolean(4),
+                        r.GetBoolean(5),
+                    },
                 ct
             );
             string[] names = ["tin", "directors", "ghana_card", "card_expiry", "documents"];
             var results = new JsonArray([.. names.Select((name, i) => new JsonObject { ["check"] = name, ["ok"] = checks![i] })]);
-            var ok = checks!.All(check => check);
+            var verified = checks![5];
+            if (verified)
+                results.Add((JsonNode)new JsonObject { ["check"] = "settlement_bank", ["ok"] = true });
+            var ok = checks.Take(names.Length).All(check => check);
+            var status =
+                !ok ? "checks_failed"
+                : verified ? "in_review"
+                : "submitted";
             await current.Db.ExecuteAsync(
                 $"""
-                UPDATE kyb_case SET status={(ok ? "submitted" : "checks_failed")}, checks={(JsonNode)results},updated_at=now()
+                UPDATE kyb_case SET status={status}, checks={(JsonNode)results},updated_at=now()
                 WHERE org_id={id} AND version={item.Version}
                 """,
                 ct
             );
-            var outcome = new JsonObject { ["ok"] = ok, ["pending"] = new JsonArray("documents", "settlement_bank") };
+            var outcome = new JsonObject
+            {
+                ["ok"] = ok,
+                ["pending"] = verified ? new JsonArray() : new JsonArray("documents", "settlement_bank"),
+            };
             return new Outcome<JsonObject>(outcome, new AuditDetails(outcome) { Entity = "kyb_case", EntityId = id });
         }
     }

@@ -18,6 +18,8 @@ namespace Shopper.Contracts;
 [JsonSerializable(typeof(DeskLogin))]
 [JsonSerializable(typeof(DeskCredentials))]
 [JsonSerializable(typeof(DeskResult))]
+[JsonSerializable(typeof(KybUpload))]
+[JsonSerializable(typeof(KybGrant))]
 [JsonSerializable(typeof(ReceiptFile))]
 [JsonSerializable(typeof(ReceiptGrant))]
 [JsonSerializable(typeof(ReceiptLink))]

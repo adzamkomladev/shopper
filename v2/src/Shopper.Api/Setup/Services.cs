@@ -35,6 +35,7 @@ internal static class Services
     public static void AddShopper(this WebApplicationBuilder builder, string database)
     {
         var services = builder.Services;
+        services.AddSingleton<Shopper.Application.Archives.ArchiveDownload>();
         services.AddSingleton<IReceiptObjects, ReceiptBucket>();
         services.AddSingleton<ReceiptFiles>();
         services.AddSingleton(s => new Shopper.Application.Reports.Statements(

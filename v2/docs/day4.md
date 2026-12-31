@@ -1,9 +1,8 @@
 # Day 4 · Managing a shop
 
-The Day 4 migration workbook lists the desktop and browser destination of each of the 91 previous screens. A
-**mapped** row identifies where to do the task. **Partial** rows describe the remaining capability or qualification
-step. **Lab only** identifies simulated equipment. Keep the existing route or operator procedure for a gap until it
-has a verified replacement.
+The migration workbook covers all 91 earlier screens. **Mapped** names the current route or service owner.
+**Lab only** means a device, live provider, signed installer or deployed service still needs qualification.
+See [standalone setup, verification, export and the 19 follow-up entries](day4/local.md).
 
 ## Getting in and getting back to a sale
 
@@ -39,7 +38,7 @@ cannot add rights.
 | Give someone access or retire a till | Staff, Invitations, Roles and Registers | Inspect branch limits before assigning a role. Cancel a pending invitation if it went to the wrong address. A used or cancelled link cannot admit another person. |
 | Configure the shop | Settings, Branches, Online orders and Payment provider | Add a branch from its store. Use Branches for alerts, pickup, delivery fees, capacity and lead time. Online orders on the box controls the publishing buffer. |
 | Request a credit limit or staff role and check the person's identity | Customers or Staff → Identity checks | Start at the person's record. Check their phone, identity and deadline before deciding. Existing v1 waits stay with their original service. |
-| Check business verification progress | Business verification | Finish evidence submission in the existing onboarding service. |
+| Check business verification progress | Business verification | Submit documents, save a multi-director draft or follow a review on the configured service. |
 | Resolve an unpaid invoice or renew maintenance | Billing | Use the original reference. Check a pending payment before initiating another. A read-only subscription still permits billing recovery and trading. |
 | Close or investigate a trading day | Reports, Product sales, Journal and Financial statements | Use the same date and location. Product sales counts till and online units before returns and shows returned units separately. Monetary totals come from journal postings. |
 | Review the books, fiscal documents or tax | Finance, Tax, VAT returns and Fiscal documents | Review the period before locking it. A new dated rule leaves previous sale lines intact. A VAT return is a working record, with no external filing. |
@@ -47,8 +46,9 @@ cannot add rights.
 
 ### Importing products
 
-Copy up to 100 data rows with the headings below from a spreadsheet, or use CSV text. The browser can read a local
-CSV file. Excel users can paste the cells, including the header. Each line contains four columns in this order.
+Import up to 100 products per batch. Choose an XLSX workbook (first sheet, up to 1 MiB) or CSV file
+in the browser. On the till enter the full XLSX path or paste CSV or tab-separated rows. Include headings
+and use values instead of formulas. The minimum example for a new product is below.
 
 ```csv
 SKU,Name,Selling Price,Tax Class
@@ -57,9 +57,10 @@ TEA-50,Tea 50 bags,12.50,standard
 
 Choose **Check rows**. Resolve the row indicated by an error and check again. Review the counts to create, update
 and leave unchanged. Choose **Import products** to commit. A conflicting edit invalidates the preview. Check the
-batch again after reviewing the current catalogue. New products use the unit Each and require a configured tax code.
-Existing products retain their tax class, unit, supplier, barcodes and branch prices. Use the existing import tool
-for direct Excel files, additional columns or larger jobs. The audit records a digest and counts, without copying
+batch again after reviewing the current catalogue. New products default to Each and require a configured tax class.
+Optional columns include Unit, Department, Category, Supplier, Online, Barcodes, Pack Barcode and Pack Qty.
+Keep leading zeroes by using text cells for codes. Blank optional fields preserve existing values. Existing
+units, tax classes, pack sizes and branch prices stay intact. The audit records a digest and counts without copying
 the spreadsheet into the audit chain.
 
 ### Counting across a branch
@@ -215,8 +216,8 @@ for reconciliation. The local process neither starts new subscription terms nor 
 ## Moving a till and recovering a box
 
 1. Keep the source, encrypted profile and backup. Use the existing transfer service for the signed export and
-   import. Confirm the destination has the shop, register, receipt ranges and fiscal identifiers. The v2 archive
-   inventory and preflight do not perform that transfer.
+   import. Confirm the destination has the shop, register, receipt ranges and fiscal identifiers. The signed download and
+   preflight in v2 do not transfer authority.
 2. Keep the old writer fenced. The importing destination also refuses shop changes until verification marks it ready.
    On a move notice even an already connected till repeats its handshake. Unsent documents stay queued.
    An ambiguous commit needs reconciliation at both ends before changing authority.
@@ -237,9 +238,9 @@ for reconciliation. The local process neither starts new subscription terms nor 
 See [Workflow coverage](day4/workflows.md) and the workbook's Day 4 evidence sheet. The rehearsal uses disposable
 PostgreSQL 18 databases on port 5499, local providers, a Linux display and temporary signing material. Hardware,
 Windows, live payouts and callbacks, actual fiscal equipment, a real mail/SMS delivery and production migration
-remain outside that evidence. The tests exercise imported state and the move protocol separately from the v1
-transfer engine.
+remain outside that evidence. Signed transfer tests use the retained transfer engine on upgraded schemas.
+The device relocation tests exercise the v2 move protocol and queued sales separately.
 
-Keep the established service for full relay fulfilment, business verification uploads, direct workbook imports
-and signing and applying a transferable archive. Use the existing installation tools for licence activation
-and machine replacement. A section opening successfully does not certify every action in it.
+Keep the established service for relay fulfilment, pending v1 waits and changes of shop authority.
+Use the installation tools for licence activation and machine replacement. See the [local follow-up](day4/local.md)
+for the signed download, evidence submission and commissioning steps.

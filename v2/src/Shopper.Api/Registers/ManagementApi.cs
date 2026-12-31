@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Npgsql;
 using Shopper.Api.Setup;
 using Shopper.Application.Access;
+using Shopper.Application.Archives;
 using Shopper.Application.Management;
 using Shopper.Application.Registers;
 using Shopper.Application.Verification;
@@ -16,9 +17,36 @@ internal static class ManagementApi
 {
     public static void MapManagement(this RouteGroupBuilder api)
     {
+        api.MapGet("/manage/exports/{job:guid}", DownloadAsync);
         api.MapPost("/manage/login", LoginAsync).RequireRateLimiting(Services.SignInLimit);
+        api.MapPost("/manage/kyb/upload", UploadAsync);
         api.MapGet("/manage", ReadAsync);
         api.MapPost("/manage", ChangeAsync);
+    }
+
+    private static async Task<IResult> DownloadAsync(
+        Guid job,
+        HttpContext http,
+        ArchiveDownload download,
+        NpgsqlDataSource source,
+        CancellationToken ct
+    )
+    {
+        http.Response.Headers.CacheControl = "private, no-store";
+        var bytes = await download.ReadAsync(await ResolveAsync(http, source, ct), job, ct);
+        return Results.File(bytes, "application/zip", $"shopper-{job}.shopper");
+    }
+
+    private static async Task<IResult> UploadAsync(
+        KybUpload upload,
+        HttpContext http,
+        NpgsqlDataSource source,
+        ManagementDesk desk,
+        CancellationToken ct
+    )
+    {
+        var grant = await desk.IssueKybAsync(await ResolveAsync(http, source, ct), upload, ct);
+        return Results.Json(grant, ContractsJson.Default.KybGrant);
     }
 
     private static async Task<IResult> LoginAsync(

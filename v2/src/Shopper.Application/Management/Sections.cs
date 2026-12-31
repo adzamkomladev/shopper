@@ -1,6 +1,7 @@
 using Npgsql;
 using Shopper.Application.Access;
 using Shopper.Contracts;
+using Shopper.Domain;
 using Shopper.Persistence;
 using Shopper.Persistence.Commands;
 
@@ -8,6 +9,34 @@ namespace Shopper.Application.Management;
 
 public sealed partial class ManagementDesk
 {
+    public async Task<DeskView> ReadAsync(
+        CommandContext context,
+        string? section,
+        string? search,
+        string? day,
+        int? page,
+        CancellationToken ct,
+        int? days = null
+    )
+    {
+        if (page is < 0 or > 100000 || search?.Length > 200)
+            throw new RuleException("MALFORMED", "Use a shorter search or return to the first page.");
+        await using var db = await source.OpenConnectionAsync(ct);
+        var access = await OpenAsync(db, context, ct);
+        var selected = string.IsNullOrEmpty(section) ? access.Sections[0].Value : section;
+        if (selected == "kyb" && access.ReviewOffice && access.Sections.Any(s => s.Value == selected))
+            access.Banks = await paystack.SettlementBanksAsync(ct);
+        return await access.ViewAsync(
+            selected,
+            search?.Trim() ?? "",
+            string.IsNullOrEmpty(day) ? Accra.Day(DateTimeOffset.UtcNow) : Desk.Date(day),
+            page ?? 0,
+            null,
+            ct,
+            days ?? 30
+        );
+    }
+
     private static readonly (string Key, string Label, string Permission, bool Global)[] Sections =
     [
         ("catalogue", "Catalogue", "product.read", false),
@@ -105,7 +134,20 @@ public sealed partial class ManagementDesk
             site,
             checkout,
             gateways,
-            texts.Ready && site.LinkSecret is { Length: >= 32 }
+            texts.Ready && site.LinkSecret is { Length: >= 32 },
+            office.Id != Guid.Empty
+                && office.Id != org
+                && available.Any(s => s.Value == "kyb")
+                && await db.FirstAsync(
+                    $"""
+                    SELECT true FROM member m JOIN role_permission rp ON rp.org_id=m.org_id AND rp.role_id=m.role_id
+                    JOIN permission p ON p.org_id=m.org_id AND p.id=rp.permission_id
+                    WHERE m.org_id={office.Id} AND m.deactivated_at IS NULL AND p.code={Platform.ConsoleAccess.Review}
+                    LIMIT 1
+                    """,
+                    r => r.GetBoolean(0),
+                    ct
+                )
         );
     }
 }

@@ -5,8 +5,7 @@ using Shopper.Sync;
 namespace Shopper.Desktop.Features.Management;
 
 /// <summary>
-/// Everything that runs the shop apart from selling. The server says which sections and tasks this person has, so nothing is
-/// offered that would be refused. It needs the server: these changes are never kept for later.
+/// Everything that runs the shop apart from selling. The server decides what is offered; changes are never kept for later.
 /// </summary>
 /// <param name="proof">Who is asking: a cashier's session on this till, or a password sign-in.</param>
 /// <param name="changed">Told after every change, so a till fetches it at once.</param>
@@ -61,7 +60,7 @@ public sealed partial class ManagementPage(ShopClient client, string proof, Acti
 
     protected override void Render()
     {
-        if (_form is null)
+        if (_form is null && !Saving)
             Shortcuts();
         At(_searchAt, SearchCommand);
         using (Content("Management").Direction(Axis.Row).MinHeight(0))
@@ -78,6 +77,8 @@ public sealed partial class ManagementPage(ShopClient client, string proof, Acti
             }
             if (_form is { } form)
                 Place(form);
+            else if (Saving)
+                SaveDialog();
         }
     }
 
@@ -126,7 +127,6 @@ public sealed partial class ManagementPage(ShopClient client, string proof, Acti
                 if (asked != _asked)
                     return;
                 (_view, _section) = (view, view.Section);
-                // What the rows are for, as the server read it.
                 if (view.Section == DeadStock)
                 {
                     _days = view.Days;

@@ -22,6 +22,14 @@ builder.AddShopper(database);
 
 var app = builder.Build();
 await DatabaseStart.PrepareAsync(database, app.Lifetime.ApplicationStopping);
+if (args is ["setup"])
+{
+    Environment.ExitCode = await SetupInput.RunAsync(
+        app.Services.GetRequiredService<CommandRunner>(),
+        app.Lifetime.ApplicationStopping
+    );
+    return;
+}
 if (args.Contains("demo"))
 {
     var made = await app.Services.GetRequiredService<DemoShop>().CreateAsync(Build.Version, default);

@@ -39,6 +39,12 @@ internal sealed class DeskInput
     /// <summary>What somebody else saved here while this box was being changed.</summary>
     public string? Elsewhere { get; private set; }
 
+    /// <summary>The file this box names, as it was when the form last read it. What is sent is what was looked at.</summary>
+    public byte[]? Bytes { get; set; }
+
+    /// <summary>A PDF's hash and the id the server gave it. A retry of the same file does not upload it again.</summary>
+    public (string Hash, string Id)? Uploaded { get; set; }
+
     public string Value
     {
         get

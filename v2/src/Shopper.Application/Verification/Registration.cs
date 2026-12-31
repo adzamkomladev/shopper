@@ -23,16 +23,7 @@ public sealed class Registration(CommandRunner commands, NpgsqlDataSource source
 {
     public Task StartAsync(SignupForm form, string version, CancellationToken ct)
     {
-        var email = form.Email?.Trim().ToLowerInvariant();
-        if (email is not { Length: <= 254 } || !MailAddress.TryCreate(email, out var address) || address.Address != email)
-            throw new RuleException("EMAIL_INVALID", "Enter your email address.");
-        var name = form.Name?.Trim();
-        var shop = form.ShopName?.Trim();
-        if (name is not { Length: > 0 and <= 120 } || shop is not { Length: > 0 and <= 120 })
-            throw new RuleException("NAME_INVALID", "Enter your name and the shop’s name.");
-        if (form.Offer is not ("cloud" or "box"))
-            throw new RuleException("OFFER_INVALID", "Choose Cloud or Box.");
-        var code = ShopCode(form.ShopCode);
+        var (name, email, shop, code, _) = Validate(form);
         var id = Guid.CreateVersion7();
         var digest = Digest(site.Token("registration", id));
         return commands.RunAsync(
@@ -131,6 +122,21 @@ public sealed class Registration(CommandRunner commands, NpgsqlDataSource source
     private static AuditDetails About(Guid id) => new(new JsonObject { ["registrationId"] = id.ToString() });
 
     private static string Digest(string token) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+
+    internal static Candidate Validate(SignupForm form)
+    {
+        var email = form.Email?.Trim().ToLowerInvariant();
+        if (email is not { Length: <= 254 } || !MailAddress.TryCreate(email, out var address) || address.Address != email)
+            throw new RuleException("EMAIL_INVALID", "Enter your email address.");
+        var name = form.Name?.Trim();
+        var shop = form.ShopName?.Trim();
+        if (name is not { Length: > 0 and <= 120 } || shop is not { Length: > 0 and <= 120 })
+            throw new RuleException("NAME_INVALID", "Enter your name and the shop’s name.");
+        if (form.Offer is not ("cloud" or "box"))
+            throw new RuleException("OFFER_INVALID", "Choose Cloud or Box.");
+        var code = ShopCode(form.ShopCode);
+        return new(name, email, shop, code, form.Offer);
+    }
 
     private static string ShopCode(string? value)
     {

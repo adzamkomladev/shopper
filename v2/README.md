@@ -11,6 +11,8 @@ The rules for working here are in [AGENTS.md](AGENTS.md). See [Day 1 evidence](d
 receipts, public site, operator console and Linux package. See [Day 4 management and handover](docs/day4.md)
 for staff tasks, stock recovery, billing and shop moves.
 
+For a new standalone shop, follow [first owner setup](docs/day4/local.md) before enrolling registers.
+
 ## Develop
 
 Needs the .NET 10 SDK, Bun and Docker.

@@ -43,22 +43,24 @@ internal sealed partial record Desk
     {
         var rows = await Db.QueryAsync(
             $"""
-            SELECT id,status,created_at,rows,missing_blobs,error FROM export_job WHERE org_id={Org}
+            SELECT id,status,created_at,rows,missing_blobs,error,requested_by={Actor},
+              EXISTS(SELECT FROM archive_file f WHERE f.org_id=e.org_id AND f.key='exports/'||e.id::text||'/archive.shopper')
+            FROM export_job e WHERE org_id={Org}
               AND (status ILIKE {Pattern} OR id::text ILIKE {Pattern})
             ORDER BY created_at DESC,id LIMIT {Limit} OFFSET {Offset}
             """,
             r => new DeskRow(
                 r.GetGuid(0).ToString(),
                 $"Archive · {r.Time(2):dd MMM yyyy HH:mm}",
-                $"{r.GetInt64(3)} rows · {r.GetInt32(4)} missing files · {r.GetGuid(0)} {r.Text(5)}",
+                $"{r.GetInt64(3)} rows · {(r.GetBoolean(7) ? "Signed and verified" : $"{r.GetInt32(4)} files to check in storage")} · {r.GetGuid(0)} {r.Text(5)}",
                 r.GetString(1),
                 "",
-                []
+                r.GetString(1) == "inventoried" && r.GetBoolean(6) ? [new("download", "Download archive", [])] : []
             ),
             ct
         );
         return new(
-            "Inventory the shop before exporting. A completed inventory still needs a signed archive and restore check.",
+            "Start an inventory, then download your signed archive. The first download captures the shop. Check the file before moving.",
             [new("start", "Start inventory", [], true)],
             rows
         );
@@ -66,6 +68,8 @@ internal sealed partial record Desk
 
     private static async Task ExportAsync(CommandScope scope, DeskEdit edit, CancellationToken ct)
     {
+        if (edit.Action != "start" || edit.Id != "")
+            throw Denied();
         var result = await ArchiveExports.StartAsync(scope, edit.RequestId, ct);
         if (result.Audit != null)
             await scope.AuditAsync("export.archive.start", result.Audit, ct);

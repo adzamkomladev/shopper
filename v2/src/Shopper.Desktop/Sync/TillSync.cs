@@ -41,7 +41,15 @@ internal sealed class TillSync(Exchange exchange) : IAsyncDisposable
     public void Start() => _running = Task.Run(LoopAsync);
 
     /// <summary>Something was sold, or the server said to look.</summary>
-    public void Nudge() => _nudge.Release();
+    public void Nudge()
+    {
+        // A price save can finish as the window closes. The next sync sees it on reopening.
+        lock (_nudge)
+        {
+            if (!_stop.IsCancellationRequested)
+                _nudge.Release();
+        }
+    }
 
     /// <summary>The live connection came back, perhaps to a replaced or restored server: introduce the till again.</summary>
     public void Reconnected()
@@ -68,8 +76,11 @@ internal sealed class TillSync(Exchange exchange) : IAsyncDisposable
     {
         await _stop.CancelAsync();
         await _running;
-        _stop.Dispose();
-        _nudge.Dispose();
+        lock (_nudge)
+        {
+            _nudge.Dispose();
+            _stop.Dispose();
+        }
     }
 
     private async Task LoopAsync()

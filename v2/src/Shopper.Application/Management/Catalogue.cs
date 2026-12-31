@@ -98,7 +98,7 @@ internal sealed partial record Desk
         return new("Find a product by name, SKU or barcode. Shop prices apply wherever there is no branch price.", actions, rows);
     }
 
-    private async Task ProductAsync(CommandScope scope, DeskEdit edit, CancellationToken ct)
+    private async Task ProductAsync(CommandScope scope, DeskEdit edit, CancellationToken ct, Spreadsheet? details = null)
     {
         var add = edit.Action == "add";
         var id = add ? edit.RequestId : Guid.Parse(edit.Id);
@@ -174,6 +174,8 @@ internal sealed partial record Desk
             if (inserted > 0)
                 await ReferenceHistory.RememberAsync(scope, "barcode", barcode, "", ct);
         }
+        if (details != null)
+            await DetailsAsync(scope, id, details, ct);
         await PublishProductAsync(scope, id, price, ct);
     }
 

@@ -138,17 +138,29 @@ public sealed partial class ShopClient : IDisposable
         CancellationToken ct
     ) => SendAsync(new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(body, bodyShape) }, shape, ct);
 
-    private async Task<TOut> SendAsync<TOut>(HttpRequestMessage request, JsonTypeInfo<TOut> shape, CancellationToken ct)
+    private Task<TOut> SendAsync<TOut>(HttpRequestMessage request, JsonTypeInfo<TOut> shape, CancellationToken ct) =>
+        SendAsync(
+            request,
+            async (content, token) => await content.ReadFromJsonAsync(shape, token) ?? throw new JsonException("Empty answer"),
+            ct
+        );
+
+    private async Task<TOut> SendAsync<TOut>(
+        HttpRequestMessage request,
+        Func<HttpContent, CancellationToken, Task<TOut>> read,
+        CancellationToken ct,
+        TimeSpan? timeout = null
+    )
     {
         using var sent = request;
         // Its own clock, so that a server too slow to answer is told from one that was never reached.
         using var patience = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        patience.CancelAfter(RequestTimeout);
+        patience.CancelAfter(timeout ?? RequestTimeout);
         try
         {
             using var response = await _http.SendAsync(sent, patience.Token);
             if (response.IsSuccessStatusCode)
-                return await response.Content.ReadFromJsonAsync(shape, patience.Token) ?? throw new JsonException("Empty answer");
+                return await read(response.Content, patience.Token);
             // A gateway's or a crash's answer says nothing about this request; a limiter's says to wait.
             var refusal = await RefusalAsync(response, patience.Token);
             // Storage that is switched off is the server's own answer, not a fault.

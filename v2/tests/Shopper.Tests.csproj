@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsAotCompatible>false</IsAotCompatible>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <!-- Test names read as sentences; tests run on xunit's own context. -->
+    <NoWarn>$(NoWarn);CA1707;CA2007;xUnit1051</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <!-- Started as its own process, never loaded: these tests see what a shop's box runs. -->
+    <ProjectReference Include="../src/apps/iris/Shopper.Apps.Iris.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../src/lib/application/Shopper.Lib.Application.csproj" />
+    <ProjectReference Include="../src/apps/lily/Shopper.Apps.Lily.csproj" />
+    <ProjectReference Include="../src/lib/jobs/Shopper.Lib.Jobs.csproj" />
+    <None Update="fixtures/**" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="fixtures/**/*.ts" CopyToOutputDirectory="Never" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-dotnet@v5
         with: { global-json-file: v2/global.json }
-      - run: dotnet build tests/Shopper.Tests -c Release
+      - run: dotnet build tests -c Release
       - name: Start the Windows print spooler
         shell: pwsh
         run: |
@@ -30,7 +30,7 @@ jobs:
         shell: pwsh
         run: |
           $test = 'Shopper.Tests.Tills.WindowsPrinterTests.Windows_lists_its_printers_and_a_wrong_name_or_port_is_a_reason_and_not_a_crash'
-          dotnet tests/Shopper.Tests/bin/Release/net10.0/Shopper.Tests.dll -failSkips -method $test -result-junit "$env:RUNNER_TEMP/enumeration.xml"
+          dotnet tests/bin/Release/net10.0/Shopper.Tests.dll -failSkips -method $test -result-junit "$env:RUNNER_TEMP/enumeration.xml"
           $result = $LASTEXITCODE
           [xml]$report = Get-Content "$env:RUNNER_TEMP/enumeration.xml"
           if ($result -ne 0 -or @($report.testsuites.testsuite.testcase | Where-Object name -eq $test).Count -ne 1) { throw 'Enumeration test failed or did not run' }
@@ -55,7 +55,7 @@ jobs:
           SHOPPER_PRINTER: Shopper CI Printer
         run: |
           $test = 'Shopper.Tests.Tills.WindowsPrinterTests.A_test_page_goes_out_whole'
-          dotnet tests/Shopper.Tests/bin/Release/net10.0/Shopper.Tests.dll -failSkips -method $test -result-junit "$env:RUNNER_TEMP/page.xml"
+          dotnet tests/bin/Release/net10.0/Shopper.Tests.dll -failSkips -method $test -result-junit "$env:RUNNER_TEMP/page.xml"
           $result = $LASTEXITCODE
           [xml]$report = Get-Content "$env:RUNNER_TEMP/page.xml"
           if ($result -ne 0 -or @($report.testsuites.testsuite.testcase | Where-Object name -eq $test).Count -ne 1) { throw 'Print test failed or did not run' }

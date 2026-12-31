@@ -25,7 +25,7 @@ in four suites failed.
 | Receipts, credit notes, account slips and drawer commands for Epson and Xprinter over the network, Windows printer and serial connections | `PrintedBytesTests` match v1's bytes, `TillPrintingTests`, `WindowsPrinterTests` |
 | Replaying an accepted or unanswered refund after restoring a backup | `RestoredBoxTests` checks the provider receives one request |
 | Lost payment responses, changed prices and delayed receipts | `AccountRecoveryTests`, `PaymentRecoveryTests`, `SalesWindowTests`, `WalletWindowTests` |
-| Browser keyboard shortcuts, quote failures, clearing payments, duplicate deposits and revisiting receipts | `tests/browser/checkout.spec.ts` in Chromium |
+| Browser keyboard shortcuts, quote failures, clearing payments, duplicate deposits and revisiting receipts | `tests/apps/aster/browser/checkout.spec.ts` in Chromium |
 
 ## Not verified
 

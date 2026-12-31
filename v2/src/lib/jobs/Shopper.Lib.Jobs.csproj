@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Shopper.Jobs</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Runwick" />
+    <PackageReference Include="Runwick.Postgres" />
+    <ProjectReference Include="../application/Shopper.Lib.Application.csproj" />
+  </ItemGroup>
+</Project>

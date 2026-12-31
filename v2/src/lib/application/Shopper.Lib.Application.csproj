@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Shopper.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NSec.Cryptography" />
+    <ProjectReference Include="../contracts/Shopper.Lib.Contracts.csproj" />
+    <ProjectReference Include="../persistence/Shopper.Lib.Persistence.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Shopper.Persistence</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+    <ProjectReference Include="../domain/Shopper.Lib.Domain.csproj" />
+    <!-- Embedded: a published binary brings its own schema history. -->
+    <EmbeddedResource Include="Migrations/*.sql" LogicalName="%(Filename)" />
+  </ItemGroup>
+</Project>

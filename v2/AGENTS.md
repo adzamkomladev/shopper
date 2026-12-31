@@ -5,17 +5,21 @@ and live updates. NativeAOT everywhere. The older TypeScript app is one folder u
 
 ## Where things go
 
+Use lowercase flower names under `src/apps` and responsibility names under `src/lib`. Mirror each project under
+`tests/apps` or `tests/lib`. Keep shared test drivers in `tests/support`. Document each project in its own README.
+Use FusionCache if an application needs a cache.
+
 | Project | Holds | May reference |
 | --- | --- | --- |
-| `Shopper.Domain` | Money, tax, quoting, sale events, receipts, postings, audit hashing. No I/O. | nothing |
-| `Shopper.Contracts` | What travels between till and server | Domain |
-| `Shopper.Persistence` | PostgreSQL, migrations, the command pipeline, the audit chain | Domain |
-| `Shopper.Application` | Commands and queries: sales, prices, registers, sign-in | Contracts, Persistence |
-| `Shopper.Jobs` | Runwick jobs and workflows | Application |
-| `Shopper.Api` | The one box process: HTTP, pages, live hub, worker | Application, Jobs |
-| `Shopper.Web` | React pages (Inertia) | the pages' props |
-| `Shopper.Sync` | The till's HTTP and live client | Contracts |
-| `Shopper.Desktop` | The native till (CushtyUI) and its encrypted store | Domain, Sync |
+| `Shopper.Lib.Domain` | Money, tax, quoting, sale events, receipts, postings, audit hashing. No I/O. | nothing |
+| `Shopper.Lib.Contracts` | What travels between till and server | Domain |
+| `Shopper.Lib.Persistence` | PostgreSQL, migrations, the command pipeline, the audit chain | Domain |
+| `Shopper.Lib.Application` | Commands and queries: sales, prices, registers, sign-in | Contracts, Persistence |
+| `Shopper.Lib.Jobs` | Runwick jobs and workflows | Application |
+| `Shopper.Apps.Iris` | The one box process: HTTP, pages, live hub, worker | Application, Jobs |
+| `shopper-aster` | React pages (Inertia) | the pages' props |
+| `Shopper.Lib.Sync` | The till's HTTP and live client | Contracts |
+| `Shopper.Apps.Lily` | The native till (CushtyUI) and its encrypted store | Domain, Sync |
 
 ## Rules
 
@@ -37,6 +41,6 @@ and live updates. NativeAOT everywhere. The older TypeScript app is one folder u
 ```bash
 docker compose -f compose.dev.yaml up -d --wait    # PostgreSQL for development
 docker compose -f compose.test.yaml up -d --wait   # throwaway PostgreSQL for tests
-dotnet run --project tests/Shopper.Tests           # tests
+dotnet run --project tests                         # tests
 dotnet csharpier check .                           # C# format
 ```

@@ -1,0 +1,26 @@
+# The apps listen on loopback. Caddy terminates public TLS.
+{$SHOPPER_STOREFRONT_ORIGIN} {
+	reverse_proxy 127.0.0.1:5180
+}
+
+{$SHOPPER_PUBLIC_ORIGIN} {
+	handle /inertia-live* {
+		reverse_proxy 127.0.0.1:5185
+	}
+	handle {
+		reverse_proxy 127.0.0.1:5181
+	}
+}
+
+{$SHOPPER_ADMIN_ORIGIN} {
+	reverse_proxy 127.0.0.1:5182
+}
+
+{$SHOPPER_API_ORIGIN} {
+	handle /hubs/store* {
+		reverse_proxy 127.0.0.1:5185
+	}
+	handle {
+		reverse_proxy 127.0.0.1:5183
+	}
+}

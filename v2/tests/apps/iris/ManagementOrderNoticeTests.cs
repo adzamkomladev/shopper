@@ -30,7 +30,8 @@ public sealed class ManagementOrderNoticeTests
         await using var box = await Box.StartAsync(db, provider.Address);
         ShopAccountTests.Texts(box, provider);
         await SignupTests.EnableAsync(box, provider);
-        using var guest = new Browser(box.Address);
+        await using var aster = await box.StartSiblingAsync("aster");
+        using var guest = new Browser(aster.Address);
         await guest.PostAsync($"/shop/makola/orders/{order}/pay", new { key = basket.Key, method = "card" });
         var reference = (string)Assert.Single(provider.Asked, x => x.Path == "/transaction/initialize").Body!["reference"]!;
         HostedCheckout.Verify(provider, reference, 6890);
@@ -96,7 +97,8 @@ public sealed class ManagementOrderNoticeTests
         await using var box = await Box.StartAsync(db, provider.Address);
         ShopAccountTests.Texts(box, provider);
         await SignupTests.EnableAsync(box, provider);
-        using var guest = new Browser(box.Address);
+        await using var aster = await box.StartSiblingAsync("aster");
+        using var guest = new Browser(aster.Address);
         await guest.PostAsync($"/shop/makola/orders/{order}/pay", new { key = basket.Key, method = "card" });
         var reference = (string)Assert.Single(provider.Asked, x => x.Path == "/transaction/initialize").Body!["reference"]!;
         var amount = mode == "delivery" ? 8890 : 6890;

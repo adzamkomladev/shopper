@@ -1,6 +1,12 @@
 <Solution>
   <Folder Name="/src/apps/">
+    <Project Path="src/apps/aster/Shopper.Apps.Aster.csproj" />
+    <Project Path="src/apps/dahlia/Shopper.Apps.Dahlia.csproj" />
     <Project Path="src/apps/iris/Shopper.Apps.Iris.csproj" />
+    <Project Path="src/apps/lotus/Shopper.Apps.Lotus.csproj" />
+    <Project Path="src/apps/poppy/Shopper.Apps.Poppy.csproj" />
+    <Project Path="src/apps/rose/Shopper.Apps.Rose.csproj" />
+    <Project Path="src/apps/violet/Shopper.Apps.Violet.csproj" />
     <Project Path="src/apps/lily/Shopper.Apps.Lily.csproj" />
   </Folder>
   <Folder Name="/src/lib/">
@@ -9,6 +15,7 @@
     <Project Path="src/lib/domain/Shopper.Lib.Domain.csproj" />
     <Project Path="src/lib/jobs/Shopper.Lib.Jobs.csproj" />
     <Project Path="src/lib/persistence/Shopper.Lib.Persistence.csproj" />
+    <Project Path="src/lib/server/Shopper.Lib.Server.csproj" />
     <Project Path="src/lib/sync/Shopper.Lib.Sync.csproj" />
   </Folder>
   <Folder Name="/tests/">

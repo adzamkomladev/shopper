@@ -5,7 +5,8 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
-const wwwroot = path.resolve(import.meta.dirname, '../iris/wwwroot')
+const origin = 'http://localhost:5190'
+const wwwroot = path.resolve(import.meta.dirname, 'wwwroot')
 
 /** Tells the API where the dev server is: Inertia.Net reads the address from wwwroot/hot. */
 function hotFile(): Plugin {
@@ -17,23 +18,32 @@ function hotFile(): Plugin {
     configureServer(server) {
       server.httpServer?.once('listening', () => {
         fs.mkdirSync(wwwroot, { recursive: true })
-        fs.writeFileSync(file, server.resolvedUrls?.local[0] ?? 'http://localhost:5190')
+        fs.writeFileSync(file, server.resolvedUrls?.local[0] ?? origin)
       })
+      server.httpServer?.once('close', remove)
       for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => (remove(), process.exit()))
       process.once('exit', remove)
     },
   }
 }
 
-export default defineConfig(({ command }) => ({
+export default defineConfig(({ command, isSsrBuild }) => ({
   base: command === 'build' ? '/build/' : '/',
   publicDir: false,
-  plugins: [react(), tailwindcss(), inertia({ ssr: false }), hotFile()],
-  server: { port: 5190, strictPort: true },
-  build: {
-    outDir: path.join(wwwroot, 'build'),
-    emptyOutDir: true,
-    manifest: true,
-    rolldownOptions: { input: 'src/app.tsx' },
-  },
+  ssr: command === 'build' ? { noExternal: true } : {},
+  plugins: [
+    react(),
+    tailwindcss(),
+    inertia({ ssr: { entry: 'ClientApp/ssr.ts', host: '127.0.0.1', port: 13714, sourcemap: false } }),
+    hotFile(),
+  ],
+  server: { port: 5190, strictPort: true, origin },
+  build: isSsrBuild
+    ? { outDir: 'ssr', emptyOutDir: true }
+    : {
+        outDir: path.join(wwwroot, 'build'),
+        emptyOutDir: true,
+        manifest: true,
+        rolldownOptions: { input: 'ClientApp/app.tsx' },
+      },
 }))

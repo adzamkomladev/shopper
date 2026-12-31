@@ -1,0 +1,4 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/geist';
+@import '@shopper/v2-webui/theme.css';
+@source '../node_modules/@shopper/v2-webui/components';

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <AssemblyName>lotus</AssemblyName>
+    <RootNamespace>Shopper.Apps.Lotus</RootNamespace>
+    <IsAotCompatible>false</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../lib/server/Shopper.Lib.Server.csproj" />
+  </ItemGroup>
+</Project>

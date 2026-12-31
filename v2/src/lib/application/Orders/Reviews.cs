@@ -33,7 +33,7 @@ public sealed class Reviews(CommandRunner commands, PublicSite site)
             new Invitation(org, order, deadline.ToUnixTimeMilliseconds()),
             ReviewJson.Default.Invitation
         );
-        return new Uri(site.Origin!, $"/shop/{slug}/orders/{order}?r={token}").ToString();
+        return new Uri(site.Storefront!, $"/shop/{slug}/orders/{order}?r={token}").ToString();
     }
 
     public Task<OrderView?> OpenAsync(NpgsqlConnection db, Guid org, Guid order, string proof, CancellationToken ct)

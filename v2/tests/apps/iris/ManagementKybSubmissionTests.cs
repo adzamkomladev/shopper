@@ -75,7 +75,8 @@ public sealed class ManagementKybSubmissionTests
             () => box.Log,
             20
         );
-        using var reviewer = new Browser(box.Address);
+        await using var dahlia = await box.StartSiblingAsync("dahlia");
+        using var reviewer = new Browser(dahlia.Address);
         await reviewer.PostAsync(
             "/sign-in",
             new

@@ -22,12 +22,17 @@ public sealed class SignupTests
     {
         await box.KillAsync();
         box.Settings["SHOPPER_PUBLIC_ORIGIN"] = box.Address.ToString();
+        Configure(box, mail);
+        await box.StartAsync();
+    }
+
+    internal static void Configure(Box box, FakePaystack mail)
+    {
         box.Settings["SHOPPER_LINK_SECRET"] = Secret;
         box.Settings["SHOPPER_EMAIL_KEY"] = FakePaystack.Key;
         box.Settings["SHOPPER_EMAIL_FROM"] = "accounts@shopper.test";
         box.Settings["SHOPPER_EMAIL_ADDRESS"] = mail.Address.ToString();
         mail.Answers["/emails"] = () => (200, """{"id":"sent"}""");
-        await box.StartAsync();
     }
 
     internal static async Task<string> StartAsync(Browser browser, FakePaystack mail, Box box, object form)

@@ -26,7 +26,8 @@ public sealed class ManagementShortageTests
             (200, $"{{\"status\":true,\"data\":{{\"status\":\"pending\",\"id\":{Interlocked.Increment(ref nextRefund)}}}}}");
         await using var box = await Box.StartAsync(db, provider.Address);
         await SignupTests.EnableAsync(box, provider);
-        using var guest = new Browser(box.Address);
+        await using var aster = await box.StartSiblingAsync("aster");
+        using var guest = new Browser(aster.Address);
         await guest.PostAsync($"/shop/makola/orders/{order}/pay", new { key = basket.Key, method = "card" });
         var reference = (string)Assert.Single(provider.Asked, x => x.Path == "/transaction/initialize").Body!["reference"]!;
         HostedCheckout.Verify(provider, reference, 13780);

@@ -10,8 +10,14 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
     <PackageReference Include="xunit.v3.mtp-v2" />
-    <!-- Started as its own process, never loaded: these tests see what a shop's box runs. -->
+    <!-- The test runner launches each web service as a process and talks to it over HTTP. -->
+    <ProjectReference Include="../src/apps/aster/Shopper.Apps.Aster.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../src/apps/dahlia/Shopper.Apps.Dahlia.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../src/apps/iris/Shopper.Apps.Iris.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../src/apps/lotus/Shopper.Apps.Lotus.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../src/apps/poppy/Shopper.Apps.Poppy.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../src/apps/rose/Shopper.Apps.Rose.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../src/apps/violet/Shopper.Apps.Violet.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../src/lib/application/Shopper.Lib.Application.csproj" />
     <ProjectReference Include="../src/apps/lily/Shopper.Apps.Lily.csproj" />
     <ProjectReference Include="../src/lib/jobs/Shopper.Lib.Jobs.csproj" />

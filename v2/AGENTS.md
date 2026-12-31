@@ -1,7 +1,6 @@
 # Shopper v2
 
-Supermarket POS for Ghana: a native till that sells offline, and one box process that serves the browser, the API, jobs
-and live updates. NativeAOT everywhere. The older TypeScript app is one folder up and shares no code with this one.
+Supermarket POS for Ghana: a native desktop client, a NativeAOT box and separately hosted web, API, worker and SignalR services. The older TypeScript app is one folder up and shares no code with this one.
 
 ## Where things go
 
@@ -16,8 +15,14 @@ Use FusionCache if an application needs a cache.
 | `Shopper.Lib.Persistence` | PostgreSQL, migrations, the command pipeline, the audit chain | Domain |
 | `Shopper.Lib.Application` | Commands and queries: sales, prices, registers, sign-in | Contracts, Persistence |
 | `Shopper.Lib.Jobs` | Runwick jobs and workflows | Application |
-| `Shopper.Apps.Iris` | The one box process: HTTP, pages, live hub, worker | Application, Jobs |
-| `shopper-aster` | React pages (Inertia) | the pages' props |
+| `Shopper.Lib.Server` | ASP.NET Core endpoints and shared host setup | Jobs |
+| `Shopper.Apps.Aster` | Customer marketplace and shopping with Inertia.Net SSR and SPA navigation. | Server |
+| `Shopper.Apps.Iris` | Merchant signup, subscriptions, licences, archive exports and back office in an Inertia.Net SPA. | Server |
+| `Shopper.Apps.Dahlia` | Platform administration in an Inertia.Net SPA. | Server |
+| `Shopper.Apps.Rose` | Self-hosted NativeAOT API with embedded Runwick and SignalR. | Server |
+| `Shopper.Apps.Poppy` | Hosted JIT API for online shops and their tills. | Server |
+| `Shopper.Apps.Lotus` | Hosted Runwick worker and workflow recovery service. | Server |
+| `Shopper.Apps.Violet` | Hosted SignalR service for Lily and Iris. | Server |
 | `Shopper.Lib.Sync` | The till's HTTP and live client | Contracts |
 | `Shopper.Apps.Lily` | The native till (CushtyUI) and its encrypted store | Domain, Sync |
 

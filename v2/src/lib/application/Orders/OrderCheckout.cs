@@ -17,14 +17,14 @@ public sealed record OrderCheckoutView(Guid Id, string Method, string Status, st
 /// <summary>Paystack hosts card details. A committed request starts a mobile money prompt. The browser never supplies a price or a callback address.</summary>
 public sealed class OrderCheckout(CommandRunner commands, Paystack provider, PublicSite site, MomoGateways gateways)
 {
-    public bool CardAvailable => provider.Ready && site.Origin is not null;
+    public bool CardAvailable => provider.Ready && site.Storefront is not null;
 
     public async Task<bool> WalletAvailableAsync(NpgsqlConnection db, Guid org, CancellationToken ct) =>
-        site.Origin is not null && await gateways.AvailableAsync(db, org, ct);
+        site.Storefront is not null && await gateways.AvailableAsync(db, org, ct);
 
     public async Task StartAsync(CommandContext context, Guid orderId, PayOrder form, CancellationToken ct)
     {
-        if (site.Origin is null || (form.Method == "card" && !CardAvailable) || form.Method is not ("card" or "momo"))
+        if (site.Storefront is null || (form.Method == "card" && !CardAvailable) || form.Method is not ("card" or "momo"))
             throw new RuleException("UNAVAILABLE", "This shop cannot take that payment.");
         if (form.Method == "momo" && form.Network is not ("mtn" or "telecel" or "at"))
             throw new RuleException("NETWORK", "Choose the mobile money network.");
@@ -137,7 +137,7 @@ public sealed class OrderCheckout(CommandRunner commands, Paystack provider, Pub
         if (card is null)
             return;
         // A slow provider must never block the register behind the shop's write lock.
-        var callback = new Uri(site.Origin!, $"/shop/{card.Slug}/orders/{orderId}");
+        var callback = new Uri(site.Storefront!, $"/shop/{card.Slug}/orders/{orderId}");
         string? link = null;
         try
         {

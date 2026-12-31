@@ -25,7 +25,7 @@ internal sealed class OrderTextHandler(
 {
     public async Task HandleAsync(OrderText job, CancellationToken ct)
     {
-        if (!texts.Ready || job.Review && (site.LinkSecret is not { Length: >= 32 } || site.Origin is null))
+        if (!texts.Ready || job.Review && (site.LinkSecret is not { Length: >= 32 } || site.Storefront is null))
             return;
         await using var db = await source.OpenConnectionAsync(ct);
         if (await Departure.ReadAsync(db, job.OrgId, null, ct) is not null)

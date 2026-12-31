@@ -79,9 +79,10 @@ shop boxes. Use the existing v1 signing material for a migrated service.
 
 | Configuration | Purpose |
 | --- | --- |
-| `SHOPPER_PUBLIC_ORIGIN` | Public HTTPS origin with no path. Makes the shop code mandatory at staff sign-in. HTTP loopback is supported for tests. |
+| `SHOPPER_PUBLIC_ORIGIN` | Iris HTTPS origin for registration and billing. Hosted staff sign-in requires a shop code even when this setting is absent. HTTP loopback is supported for tests. |
+| `SHOPPER_STOREFRONT_ORIGIN` | Aster HTTPS origin for order callbacks and reviews. Defaults to the portal origin for existing installations. |
 | `SHOPPER_TURNSTILE_SITE` and `SHOPPER_TURNSTILE_SECRET` | Optional bot check before sending an initial sign-in code or placing an order. Set both keys with the public origin and allow its hostname in the widget, or leave both keys empty. |
-| `SHOPPER_SHOP_URL` | Optional dedicated v1 storefront origin. Point that host to the service to forward old orders, review links and products to `SHOPPER_PUBLIC_ORIGIN/shop/`. The two hosts must differ. |
+| `SHOPPER_SHOP_URL` | Optional dedicated v1 storefront origin. Point that host to Aster to forward old orders, review links and products to `SHOPPER_STOREFRONT_ORIGIN/shop/`. The two hosts must differ. |
 | `SHOPPER_LINK_SECRET` | At least 32 characters for signed links and login codes. Protect as a secret. |
 | `SHOPPER_EMAIL_KEY` and `SHOPPER_EMAIL_FROM` | Resend delivery for registration links and order mail. `SHOPPER_EMAIL_ADDRESS` overrides the service origin. |
 | `SHOPPER_SMS_KEY` and `SHOPPER_SMS_FROM` | Arkesel delivery for shop account codes and order texts. `SHOPPER_SMS_ADDRESS` overrides the service origin. |
@@ -95,13 +96,13 @@ shop boxes. Use the existing v1 signing material for a migrated service.
   request. Existing `/verify-registration` links still open with their original ID and token. Submitting
   the form completes it. Box owners use `/billing/licence` to pay and download their file.
   A payment return is checked against the provider before issuing a licence.
-- At `/shop/<shop-code>` a shopper can browse, choose a slot, order, pay or cancel an eligible order. Keep the
+- On Aster at `/shop/<shop-code>` a shopper can browse, choose a slot, order, pay or cancel an eligible order. Keep the
   order link private. The account flow uses a phone code and supports saved addresses, points and receipts.
   Mobile money uses the order phone unless the shopper enters another wallet number. After starting a payment,
   check its status before using **Change payment**. You can also change the number while waiting for a code.
   Do not approve the earlier prompt. Switching methods leaves the original reference available for
   reconciliation. If both payments succeed, the first pays the order and the second is due back to the payer.
-  For a disposable demo, `demo online` opens `/shop/makola`. It does not configure payment credentials.
+  For a disposable demo, Rose’s `demo online` seeds the database. Start Aster against that database to open `/shop/makola`. Rose’s online order settings control the box relay. The box itself has no public storefront.
 - Staff with `payment.reconcile` can open **Payments** with Alt+Y or visit `/manage/payments`.
   Press F8 to refresh. Check the provider and reference for each missing charge or outstanding refund.
   A payment may arrive after an order expires. A late Paystack payment can start an automatic refund.
@@ -136,8 +137,8 @@ TLS and the key directory have separate lifetimes. Back them up before upgrading
 the release environment’s private PEM key and distribute the public key separately.
 
 ```bash
-(cd src/apps/aster && bun install --frozen-lockfile && bun run build)
-dotnet publish src/apps/iris -c Release -r linux-x64 -o out/box
+(cd src/apps/iris && bun install --frozen-lockfile && bun run build)
+dotnet publish src/apps/rose -c Release -r linux-x64 -o out/box
 deploy/linux/package.sh out/box "$RELEASE_PRIVATE_KEY" out/shopper.tar.gz
 ```
 

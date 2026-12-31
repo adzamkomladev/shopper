@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { completeChallenge } from '../../../support/challenge'
 
-test.use({ baseURL: process.env.SHOPPER_HOSTED })
+test.use({ baseURL: process.env.SHOPPER_STOREFRONT })
 
 test('a failed card no longer needs replacing when the shopper submits their new wallet number', async ({ page }) => {
   await completeChallenge(page)

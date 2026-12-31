@@ -1,9 +1,9 @@
 # Iris
 
-Runs the shop server and serves Aster.
+Merchant signup, subscriptions, licences, archive exports and back office in an Inertia.Net SPA.
 
-Start with `Program.cs`. Register endpoints live in `Registers/`, Inertia responses in `Pages/` and SignalR connections in `Live/`. Hand business decisions to Application. The Runwick worker runs in this process.
+Owners and managers use Iris to manage shops, branches, people, stock and finances. Staff permissions determine which commands are available. See [the staff routes](../../lib/server/Pages/PagesSetup.cs) and [the React pages](ClientApp/pages/). The same client is packaged with Rose for local shops.
 
-Build Aster first. From `v2/`, run `(cd src/apps/iris && dotnet run -- --urls http://127.0.0.1:5180)`. Releases ship as `shopper`.
+Run `bun install --frozen-lockfile && bun run build` before building the host. Configure `SHOPPER_PUBLIC_ORIGIN` for registration links and `SHOPPER_API_ORIGIN` for the address displayed on **Tills**. Route `/inertia-live` to Violet. The two processes must share the same persistent `SHOPPER_KEYS` directory.
 
-[Integration tests](../../../tests/apps/iris) · [Setup and test commands](../../../README.md#develop)
+[Integration tests](../../../tests/apps/iris) · [Run locally](../../../README.md#develop)

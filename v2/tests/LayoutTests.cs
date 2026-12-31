@@ -6,6 +6,22 @@ namespace Shopper.Tests;
 public sealed class LayoutTests
 {
     [Theory]
+    [InlineData("Aster")]
+    [InlineData("Iris")]
+    [InlineData("Dahlia")]
+    public void Each_web_app_hosts_its_own_Inertia_pages(string name)
+    {
+        var app = Path.Combine(Support.CheckoutPaths.Root, "src/apps", name.ToLowerInvariant());
+        var project = XDocument.Load(Path.Combine(app, $"Shopper.Apps.{name}.csproj"));
+        Assert.Equal("Microsoft.NET.Sdk.Web", project.Root!.Attribute("Sdk")!.Value);
+        Assert.Contains(project.Descendants("PackageReference"), p => p.Attribute("Include")?.Value == "Inertia.Net");
+        var pages = Assert.Single(project.Descendants("InertiaPagesDirectory")).Value;
+        Assert.Equal("ClientApp/pages", pages);
+        Assert.NotEmpty(Directory.EnumerateFiles(Path.Combine(app, pages), "*.tsx", SearchOption.AllDirectories));
+        Assert.Contains("@vite(\"ClientApp/app.tsx\")", File.ReadAllText(Path.Combine(app, "app.html")));
+    }
+
+    [Theory]
     [InlineData("apps")]
     [InlineData("lib")]
     public void Each_project_has_documentation_and_matching_tests(string group)
@@ -47,12 +63,21 @@ public sealed class LayoutTests
     [InlineData("Persistence", "Domain")]
     [InlineData("Application", "Contracts Persistence")]
     [InlineData("Jobs", "Application")]
-    [InlineData("Iris", "Application Jobs")]
+    [InlineData("Server", "Application Jobs")]
+    [InlineData("Aster", "Server")]
+    [InlineData("Iris", "Server")]
+    [InlineData("Dahlia", "Server")]
+    [InlineData("Rose", "Server")]
+    [InlineData("Poppy", "Server")]
+    [InlineData("Lotus", "Server")]
+    [InlineData("Violet", "Server")]
     [InlineData("Sync", "Contracts")]
     [InlineData("Lily", "Domain Sync")]
     public void Projects_reference_only_what_they_may(string project, string allowed)
     {
-        var group = project is "Iris" or "Lily" ? "Apps" : "Lib";
+        var group = project is "Aster" or "Lily" or "Iris" or "Dahlia" or "Rose" or "Poppy" or "Lotus" or "Violet"
+            ? "Apps"
+            : "Lib";
         var file = Path.Combine(
             Support.CheckoutPaths.Root,
             "src",

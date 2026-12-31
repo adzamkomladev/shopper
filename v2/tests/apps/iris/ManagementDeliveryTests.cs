@@ -17,7 +17,8 @@ public sealed class ManagementDeliveryTests
         HostedCheckout.Initialize(provider);
         await using var box = await Box.StartAsync(db, provider.Address);
         await SignupTests.EnableAsync(box, provider);
-        using var guest = new Browser(box.Address);
+        await using var aster = await box.StartSiblingAsync("aster");
+        using var guest = new Browser(aster.Address);
         var url = $"/shop/makola/orders/{order}";
         await guest.PostAsync($"{url}/pay", new { key = basket.Key, method = "card" });
         var reference = (string)Assert.Single(provider.Asked, x => x.Path == "/transaction/initialize").Body!["reference"]!;

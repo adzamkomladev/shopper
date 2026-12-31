@@ -14,15 +14,17 @@ public static class Enrolment
         CancellationToken ct = default
     )
     {
-        var certificate = await ServerTrust.PinAsync(server, ct);
-        using var client = new ShopClient(server, new ServerTrust(certificate));
-        var shop = await client.ShopAsync(ct);
+        var slug = ServerTrust.ShopCode(server);
+        var origin = new Uri(server.GetLeftPart(UriPartial.Authority));
+        var certificate = slug is null ? await ServerTrust.PinAsync(origin, ct) : null;
+        using var client = new ShopClient(origin, new ServerTrust(certificate));
+        var shop = await client.ShopAsync(ct, slug);
         if (shop.Protocol != Protocol.Version)
             throw new ServerRefused(409, "PROTOCOL", "This till and the server are different versions. Update the older one.");
         var made = await client.EnrollAsync(new EnrollRequest(shop.OrgId, code, name.Trim()), ct);
         var register = new RegisterFile(
             2,
-            server,
+            origin,
             certificate,
             shop.OrgId,
             made.DeviceId,

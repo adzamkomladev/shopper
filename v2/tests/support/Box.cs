@@ -20,51 +20,97 @@ public sealed class Box : IAsyncDisposable
     private Process _process = null!;
 
     private readonly Uri? _paystack;
+    private readonly string _flower;
 
-    private Box(Database database, Uri? paystack) => (_database, _paystack) = (database, paystack);
+    private Box(Database database, string flower, Uri? paystack) =>
+        (_database, _flower, _paystack) = (database, flower, paystack);
 
     /// <summary>The revenue authority's SDC, from the next start on.</summary>
     public Uri? Sdc { get; set; }
 
     public Dictionary<string, string> Settings { get; } = [];
 
-    public Uri Address { get; private set; } = null!;
+    public Uri Address { get; } = new($"http://127.0.0.1:{FreePort()}");
     public HttpClient Http { get; private set; } = null!;
     public Process Process => _process;
     public string Log => string.Join('\n', _log.ToArray());
 
     public static async Task<Box> StartAsync(Database database, Uri? paystack = null)
     {
-        var box = new Box(database, paystack);
+        var box = CreateHost(database, "rose", paystack);
         await box.StartAsync();
         return box;
     }
 
-    public Task StartAsync() => StartAsync(Published);
+    public static Box CreateHost(Database database, string flower, Uri? paystack = null) => new(database, flower, paystack);
+
+    public static async Task<Box> StartHostAsync(Database database, string flower, Dictionary<string, string>? settings = null)
+    {
+        var host = CreateHost(database, flower);
+        if (settings is not null)
+            foreach (var setting in settings)
+                host.Settings.Add(setting.Key, setting.Value);
+        await host.StartAsync();
+        return host;
+    }
+
+    public async Task<Box> StartSiblingAsync(string flower)
+    {
+        var host = CreateHost(_database, flower, _paystack);
+        host.CopySettingsFrom(this);
+        await host.StartAsync();
+        return host;
+    }
+
+    public void CopySettingsFrom(Box source)
+    {
+        foreach (var setting in source.Settings)
+            Settings[setting.Key] = setting.Value;
+    }
+
+    public Task StartAsync() => StartAsync(null);
 
     public async Task StartAsync(string? binary)
     {
         // The port stays the same across a restart, as a till expects.
-        Address ??= new Uri($"http://127.0.0.1:{FreePort()}");
-        _process = Run(_database, _paystack, Sdc, Settings, binary, "--urls", Address.ToString());
+        _process?.Dispose();
+        _process = null!;
+        _process = HostProcess.Start(
+            _database,
+            _paystack,
+            Sdc,
+            Settings,
+            binary ?? Binary(_flower),
+            "--urls",
+            Address.ToString()
+        );
         _process.OutputDataReceived += (_, line) => _log.Enqueue(line.Data ?? "");
         _process.ErrorDataReceived += (_, line) => _log.Enqueue(line.Data ?? "");
         _process.BeginOutputReadLine();
         _process.BeginErrorReadLine();
         Http ??= new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = Address };
-        await Until.TrueAsync(
-            async () =>
-            {
-                Assert.False(_process.HasExited, $"The box stopped:\n{Log}");
-                return (await Http.GetAsync("/health")).IsSuccessStatusCode;
-            },
-            () => $"The box did not start:\n{Log}"
-        );
+        try
+        {
+            await Until.TrueAsync(
+                async () =>
+                {
+                    Assert.False(_process.HasExited, $"{_flower} stopped:\n{Log}");
+                    using var response = await Http.GetAsync("/health");
+                    return response.IsSuccessStatusCode;
+                },
+                () => $"{_flower} did not start:\n{Log}"
+            );
+        }
+        catch
+        {
+            await DisposeAsync();
+            throw;
+        }
     }
 
     public static async Task DemoAsync(Database database)
     {
-        using var process = Run(database, null, null, [], null, "demo");
+        using var process = HostProcess.Start(database, null, null, [], Binary("rose"), "demo");
         var said = await process.StandardOutput.ReadToEndAsync();
         await process.WaitForExitAsync();
         Assert.True(process.ExitCode == 0, said + await process.StandardError.ReadToEndAsync());
@@ -73,7 +119,7 @@ public sealed class Box : IAsyncDisposable
     /// <summary>Power loss: no shutdown code runs.</summary>
     public async Task KillAsync()
     {
-        if (!await ControlContainerAsync("kill"))
+        if (_flower != "rose" || !await ControlContainerAsync("kill"))
             _process.Kill();
         await _process.WaitForExitAsync();
     }
@@ -124,70 +170,23 @@ public sealed class Box : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        if (!_process.HasExited)
-            await KillAsync();
-        _process.Dispose();
-        Http.Dispose();
+        if (_process is not null)
+        {
+            if (!_process.HasExited)
+                await KillAsync();
+            _process.Dispose();
+            _process = null!;
+        }
+        Http?.Dispose();
     }
 
-    private static Process Run(
-        Database database,
-        Uri? paystack,
-        Uri? sdc,
-        Dictionary<string, string> settings,
-        string? binary,
-        params string[] arguments
-    )
-    {
-        var start = new ProcessStartInfo(binary ?? Published ?? CheckoutPaths.Iris, arguments)
-        {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            WorkingDirectory = Path.GetTempPath(),
-        };
-        start.Environment["SHOPPER_DATABASE"] = database.ConnectionString;
-        start.Environment["ASPNETCORE_ENVIRONMENT"] = "Production";
-        if (paystack is not null)
-        {
-            start.Environment["SHOPPER_PAYSTACK_KEY"] = FakePaystack.Key;
-            start.Environment["SHOPPER_PAYSTACK_WEBHOOK_SECRET"] = FakePaystack.Secret;
-            start.Environment["SHOPPER_PAYSTACK_ADDRESS"] = paystack.ToString();
-        }
-        if (sdc is not null)
-        {
-            start.Environment["SHOPPER_SDC_URL"] = sdc.ToString();
-            start.Environment["SHOPPER_SDC_KEY"] = FakeSdc.Key;
-        }
-        foreach (var setting in settings)
-            start.Environment[setting.Key] = setting.Value;
-        return Process.Start(start)!;
-    }
+    private static string Binary(string flower) =>
+        flower == "rose" ? Published ?? CheckoutPaths.Rose : CheckoutPaths.Host(flower, flower);
 
     internal static int FreePort()
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         return ((IPEndPoint)listener.LocalEndpoint).Port;
-    }
-}
-
-public static class Until
-{
-    /// <summary>Waits for something another process does. A connection refused on the way counts as "not yet".</summary>
-    public static async Task TrueAsync(Func<Task<bool>> reached, Func<string>? why = null, int seconds = 20)
-    {
-        var watch = Stopwatch.StartNew();
-        while (true)
-        {
-            try
-            {
-                if (await reached())
-                    return;
-            }
-            catch (HttpRequestException) { }
-            if (watch.Elapsed.TotalSeconds > seconds)
-                Assert.Fail(why?.Invoke() ?? $"Nothing happened within {seconds} seconds.");
-            await Task.Delay(50);
-        }
     }
 }

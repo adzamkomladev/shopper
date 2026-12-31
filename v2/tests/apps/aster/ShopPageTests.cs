@@ -7,19 +7,6 @@ namespace Shopper.Tests.BoxProcess;
 /// <summary>The public shop over HTTP, as someone with no account and no cookie finds it.</summary>
 public sealed partial class ShopPageTests
 {
-    [Fact]
-    public async Task Aster_renders_the_marketplace_in_the_host_before_hydration()
-    {
-        await using var database = await Database.EmptyAsync();
-        await OnlineShop.OpenAsync(database);
-        await using var aster = await Box.StartHostAsync(database, "aster");
-        await RenderingTests.ReadyAsync(aster);
-        var html = await aster.Http.GetStringAsync("/");
-        Assert.Contains("Shop online with Shopper</h1>", html);
-        Assert.Contains("Makola Fresh Market</", html);
-        Assert.Contains("GH₵ 68.90", await aster.Http.GetStringAsync("/shop/makola?q=Milo"));
-    }
-
     [GeneratedRegex("\"attempt\":\"([^\"]+)\"")]
     private static partial Regex Attempt();
 

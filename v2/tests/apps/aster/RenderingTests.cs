@@ -4,7 +4,20 @@ namespace Shopper.Tests.BoxProcess;
 
 public sealed class RenderingTests
 {
-    internal static Task ReadyAsync(Box host) =>
+    [Fact]
+    public async Task Aster_renders_the_marketplace_in_the_host_before_hydration()
+    {
+        await using var database = await Database.EmptyAsync();
+        await OnlineShop.OpenAsync(database);
+        await using var aster = await Box.StartHostAsync(database, "aster");
+        await ReadyAsync(aster);
+        var html = await aster.Http.GetStringAsync("/");
+        Assert.Contains("Shop online with Shopper</h1>", html);
+        Assert.Contains("Makola Fresh Market</", html);
+        Assert.Contains("GH₵ 68.90", await aster.Http.GetStringAsync("/shop/makola?q=Milo"));
+    }
+
+    private static Task ReadyAsync(Box host) =>
         Until.TrueAsync(
             async () =>
             {

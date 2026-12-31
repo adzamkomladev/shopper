@@ -31,6 +31,23 @@ internal sealed record ShopVisit(Guid OrgId, ShopHead Shop, ShopBasket Basket, S
     public const int MostLines = 100;
     private const string Cookie = "shop-basket";
 
+    public static async ValueTask<object?> CachePublicPage(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    {
+        var http = context.HttpContext;
+        var result = await next(context);
+        if (
+            result is not InertiaResult page
+            || http.Request.QueryString.HasValue
+            || http.User.Identity?.IsAuthenticated == true
+            || http.Request.Headers.ContainsKey("Authorization")
+            || http.Request.Cookies.ContainsKey(ShopAccess.Cookie)
+            || http.Request.Cookies.ContainsKey(Cookie)
+        )
+            return result;
+
+        return page.WithSsrCache(TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(5), renderBehind: true);
+    }
+
     public ShopSession SignedIn => Member ?? throw Missing();
     public Guid Branch => Shop.Branch.Id;
     public string Address => $"{Root}/{Shop.Slug}";

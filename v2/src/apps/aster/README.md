@@ -6,7 +6,13 @@ The landing page lists shops with a public catalogue. Open a shop at `/shop/{slu
 
 Run `bun install --frozen-lockfile && bun run build` before building or publishing Aster. Vite builds the browser assets and a private `ssr/embedded.js` bundle. Both use the same React pages. The browser uses `@inertia-dotnet/client` for prop handling and Vite discovery.
 
-Inertia.Net renders the initial HTML inside Aster with four V8 workers. Set `SHOPPER_SSR_WORKERS` to an integer from 1 to 64 to tune concurrency. V8 supports Linux x64 with glibc 2.39 or newer and Windows x64 or arm64. If rendering fails, Inertia falls back to the SPA. During local development, `bun run dev` provides live rendering through Vite. Stop Vite and run `bun run build` to test the embedded renderer locally.
+## Rendering
+
+Inertia.Net runs one embedded QuickJS worker. Aster prewarms `/` at startup and renews configured pages automatically. Set `SHOPPER_SSR_PREWARM` to comma-separated paths such as `/shop/makola,/shop/kaneshie`. Product paths of the form `/shop/{slug}/products/{uuid}` also work. Use paths without a query string. Check `/health/ssr` for prewarm readiness before routing traffic.
+
+The marketplace, shop home and product pages use a per-process FusionCache with a 64 MiB render budget for anonymous requests without a basket or shopper session cookie. Query strings, category pages and private pages bypass this cache. Aster still loads current data on each visit. For identical page JSON, HTML stays fresh for five minutes and can be served for five more minutes while QuickJS refreshes it.
+
+On a miss, including after a price or stock change, render-behind sends the SPA shell with current data immediately and prepares HTML in the background. Visitors with JavaScript disabled need a warm entry on these pages. During development, `bun run dev` provides live rendering through Vite. Stop Vite and run `bun run build` to test the embedded renderer locally.
 
 Use `SHOPPER_STOREFRONT_ORIGIN` for customer payment callbacks and review links. The optional `SHOPPER_SHOP_URL` redirects links from the previous storefront.
 

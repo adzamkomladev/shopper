@@ -2,7 +2,8 @@
 const CEDI = 10_000
 const PESEWA = 100
 
-const grouped = new Intl.NumberFormat('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+// QuickJS has no Intl. Group the digits of the already rounded amount for both renderers.
+export const grouped = (value: string) => value.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
 
 export function roundedPesewas(value: number) {
   const magnitude = Math.abs(value)
@@ -11,7 +12,7 @@ export function roundedPesewas(value: number) {
   return value < 0 && pieces !== 0 ? -pieces : pieces
 }
 
-export const amount = (value: number) => grouped.format(roundedPesewas(value) / 100)
+export const amount = (value: number) => grouped(typed(value))
 
 export const cedis = (value: number) => `GH₵ ${amount(value)}`
 
@@ -30,17 +31,17 @@ export function parse(text: string): number | null {
 export const quantity = (thousandths: number) => String(thousandths / 1000)
 
 /** Ghana is on UTC all year, so a sale reads the same time wherever the owner is. */
-const zone = { timeZone: 'Africa/Accra' } as const
-const clock = new Intl.DateTimeFormat('en-GB', { ...zone, hour: '2-digit', minute: '2-digit' })
-const day = new Intl.DateTimeFormat('en-GB', { ...zone, weekday: 'short', day: 'numeric', month: 'short' })
+const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec']
 
-export const time = (at: string) => clock.format(new Date(at))
+export const day = (date: Date) => `${weekdays[date.getUTCDay()]} ${date.getUTCDate()} ${months[date.getUTCMonth()]}`
+const clock = (date: Date) => date.toISOString().slice(11, 16)
+
+export const time = (at: string) => clock(new Date(at))
 
 export function when(at: string) {
   const date = new Date(at)
-  return day.format(date) === day.format(new Date())
-    ? `today ${clock.format(date)}`
-    : `${day.format(date)}, ${clock.format(date)}`
+  return day(date) === day(new Date()) ? `today ${clock(date)}` : `${day(date)}, ${clock(date)}`
 }
 
 /** What a datetime-local field needs, in Accra time. */

@@ -1,4 +1,4 @@
-// The embedded V8 isolate has ECMAScript built-ins but no browser APIs.
+// The embedded QuickJS runtime has ECMAScript built-ins but no browser APIs.
 import 'core-js/actual/url'
 import 'core-js/actual/url-search-params'
 import 'core-js/actual/atob'

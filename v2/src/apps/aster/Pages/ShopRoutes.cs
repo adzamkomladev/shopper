@@ -21,9 +21,11 @@ internal static class ShopRoutes
     public static void MapShop(this IEndpointRouteBuilder pages)
     {
         var shop = pages.MapGroup($"{ShopVisit.Root}/{{shop}}").AddEndpointFilter(ShowMissing);
-        shop.MapGet("", ShopPage.Handle).WithName("shop");
+        shop.MapGet("", ShopPage.Handle).AddEndpointFilter(ShopVisit.CachePublicPage).WithName("shop");
         shop.MapGet("/categories/{id:guid}", ShopPage.Handle).WithName("shop.category");
-        shop.MapGet("/products/{id:guid}", ShopProductPage.Handle).WithName("shop.product");
+        shop.MapGet("/products/{id:guid}", ShopProductPage.Handle)
+            .AddEndpointFilter(ShopVisit.CachePublicPage)
+            .WithName("shop.product");
         shop.MapGet("/images/{id:guid}", ShopPhotos.GetAsync).WithName("shop.photo");
         shop.MapGet("/cart", ShopCartPage.Handle).WithName("shop.cart");
         shop.MapPost("/cart", AddAsync).WithName("shop.cart.add");

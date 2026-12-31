@@ -81,6 +81,7 @@ public sealed class Enrollment(CommandRunner commands)
             new CommandContext(request.OrgId, appVersion),
             async scope =>
             {
+                var limit = commands.Licence?.ForShop(scope.OrgId).RequireActive().Terminals;
                 var known = await scope.Db.FirstAsync($"SELECT true FROM org WHERE id = {scope.OrgId}", r => r.GetBoolean(0), ct);
                 if (!known)
                     throw new RuleException("ENROLL_CODE", "That code is wrong or has expired. Ask for a new one.");
@@ -113,6 +114,16 @@ public sealed class Enrollment(CommandRunner commands)
                     );
                     return Refuse("That code is wrong or has expired. Ask for a new one.", 401, null);
                 }
+                // The command lock serializes enrolments. Refusal rolls the code consumption back.
+                if (
+                    limit is { } seats
+                    && await scope.Db.FirstAsync(
+                        $"SELECT count(*) >= {seats} FROM device_credential WHERE org_id={scope.OrgId} AND revoked_at IS NULL",
+                        r => r.GetBoolean(0),
+                        ct
+                    )
+                )
+                    throw new RuleException("CONFLICT", "Register limit reached. Revoke an unused register or add a seat.");
                 var register = await RegisterAsync(scope, branchId, request.Name.Trim(), browser, ct);
                 scope.Announce(register.StoreId, Topics.Registers, 0);
                 return Enrolled(register);

@@ -31,6 +31,7 @@ internal static class RegisterApi
         api.MapGet("/devices/staff", StaffAsync);
         api.MapPost("/cashiers/login", LoginAsync).RequireRateLimiting(Services.SignInLimit);
         api.MapPost("/prices/{productId:guid}", SetPriceAsync);
+        api.MapPost("/licence/confirmations", LicenceCheck.HandleAsync).RequireRateLimiting(Services.OrderLimit);
         api.MapManagement();
         api.MapSync();
         api.MapReceiptUploads();

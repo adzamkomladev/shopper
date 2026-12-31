@@ -18,7 +18,19 @@ var database = builder.Configuration["SHOPPER_DATABASE"]
 
 // Request URLs can contain guest credentials. Keep diagnostics without recording bearer links.
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
-builder.AddShopper(database);
+var licence = Build.LicenceIssuer is { Length: > 0 } issuer
+    ? new BoxLicence(
+        issuer,
+        builder.Configuration["SHOPPER_LICENCE_DIR"] ?? ".shopper/licence",
+        builder.Configuration["SHOPPER_MACHINE_ID_FILE"] ?? "/etc/machine-id"
+    )
+    : null;
+if (args is ["licence", ..])
+{
+    Environment.ExitCode = await LicenceInput.RunAsync(licence, args, builder.Configuration["SHOPPER_LICENCE_URL"]);
+    return;
+}
+builder.AddShopper(database, licence);
 
 var app = builder.Build();
 await DatabaseStart.PrepareAsync(database, app.Lifetime.ApplicationStopping);
@@ -32,6 +44,12 @@ if (args is ["setup"])
 }
 if (args.Contains("demo"))
 {
+    if (licence is not null)
+    {
+        Console.Error.WriteLine("Demo data is disabled on licensed boxes. Use setup for a new shop.");
+        Environment.ExitCode = 1;
+        return;
+    }
     var made = await app.Services.GetRequiredService<DemoShop>().CreateAsync(Build.Version, default);
     // "demo online" also opens its public shop, at /shop/makola.
     if (made is { } shop && args.Contains("online"))

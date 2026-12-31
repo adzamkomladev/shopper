@@ -2,6 +2,20 @@ using Shopper.Domain;
 
 namespace Shopper.Persistence.Commands;
 
+public sealed record BoxTerms(Guid Organization, int Terminals, string Status)
+{
+    public BoxTerms ForShop(Guid org) =>
+        Terminals > 0 && org != Organization
+            ? new BoxTerms(
+                Guid.Empty,
+                0,
+                "This licence belongs to another shop. Restore the matching licence or contact support. Tills can still sell."
+            )
+            : this;
+
+    public BoxTerms RequireActive() => Terminals > 0 ? this : throw new RuleException("LICENCE_LOCKED", Status);
+}
+
 /// <summary>The shop can keep trading and settle its subscription while office changes are suspended.</summary>
 public static class OfficeAccess
 {
@@ -45,6 +59,7 @@ public static class OfficeAccess
 
     public static async Task RequireAsync(CommandScope scope, CancellationToken ct)
     {
+        scope.Licence?.Invoke().ForShop(scope.OrgId).RequireActive();
         if (
             scope.Hosted
             && await scope.Db.FirstAsync(

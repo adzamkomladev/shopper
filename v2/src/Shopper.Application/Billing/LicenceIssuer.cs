@@ -4,13 +4,14 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using NSec.Cryptography;
 using Shopper.Domain;
+using Shopper.Domain.Audit;
 
 namespace Shopper.Application.Billing;
 
 public sealed record MachineRequest(string Machine, string Key);
 
 /// <summary>V1 lic/1. The issuer signs the ordered JSON values, independently of how PostgreSQL orders the object.</summary>
-public sealed class LicenceIssuer : IDisposable
+public sealed partial class LicenceIssuer : IDisposable
 {
     private readonly Key? _key;
 
@@ -62,11 +63,7 @@ public sealed class LicenceIssuer : IDisposable
         if (_key is null)
             throw new RuleException("UNAVAILABLE", "The licence issuer is not configured.");
         var issued = IsoTime.Format(now);
-        var values = FormattableString.Invariant(
-            $"""["lic/1","{id}","{org}","{SiteText(site)}","{box.Machine}","{box.Key}",{terminals},"{issued}","{until}"]"""
-        );
-        var signature = SignatureAlgorithm.Ed25519.Sign(_key, Encoding.UTF8.GetBytes(values));
-        return new JsonObject
+        var file = new JsonObject
         {
             ["format"] = "lic/1",
             ["id"] = id.ToString(),
@@ -77,49 +74,10 @@ public sealed class LicenceIssuer : IDisposable
             ["terminals"] = terminals,
             ["issuedAt"] = issued,
             ["maintenanceUntil"] = until,
-            ["signature"] = Base64Url.EncodeToString(signature),
         };
-    }
-
-    // The site is the only free text in lic/1. JSON.stringify writes all other Unicode literally,
-    // including non-BMP characters, whereas the relaxed .NET encoder still escapes some of them.
-    private static string SiteText(string site)
-    {
-        var text = new StringBuilder();
-        foreach (var c in site)
-        {
-            switch (c)
-            {
-                case '"':
-                    text.Append("\\\"");
-                    break;
-                case '\\':
-                    text.Append("\\\\");
-                    break;
-                case '\b':
-                    text.Append("\\b");
-                    break;
-                case '\t':
-                    text.Append("\\t");
-                    break;
-                case '\n':
-                    text.Append("\\n");
-                    break;
-                case '\f':
-                    text.Append("\\f");
-                    break;
-                case '\r':
-                    text.Append("\\r");
-                    break;
-                case < ' ':
-                    text.Append($"\\u{(int)c:x4}");
-                    break;
-                default:
-                    text.Append(c);
-                    break;
-            }
-        }
-        return text.ToString();
+        var message = CanonicalJson.Write(BoxLicence.Message(file));
+        file["signature"] = Base64Url.EncodeToString(SignatureAlgorithm.Ed25519.Sign(_key, Encoding.UTF8.GetBytes(message)));
+        return file;
     }
 
     public void Dispose() => _key?.Dispose();

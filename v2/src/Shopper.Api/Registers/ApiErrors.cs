@@ -18,6 +18,7 @@ internal static class ApiErrors
             var status = refused.Code switch
             {
                 "INVALID_DEVICE" or "INVALID_SESSION" or "SIGN_IN" => StatusCodes.Status401Unauthorized,
+                "LICENCE_LOCKED" => StatusCodes.Status402PaymentRequired,
                 "FORBIDDEN" or "SCOPE" or "PERMISSION_DENIED" => StatusCodes.Status403Forbidden,
                 "NO_SHOP" or "PRODUCT_UNKNOWN" or "NOT_FOUND" => StatusCodes.Status404NotFound,
                 "PROTOCOL" or "CONFLICT" => StatusCodes.Status409Conflict,

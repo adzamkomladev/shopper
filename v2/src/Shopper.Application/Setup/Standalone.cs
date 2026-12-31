@@ -25,13 +25,14 @@ public static class Standalone
             throw new RuleException("FORBIDDEN", "Use registration on the hosted service.");
         var owner = Registration.Validate(form);
         var (passwordHash, pinHash) = Credentials(password, pin);
-        var org = Guid.CreateVersion7();
+        // Transfers and relay publication must address the same shop as the hosted purchase.
+        var org = commands.Licence?.RequireActive().Organization ?? Guid.CreateVersion7();
         await commands.RunAsync<bool>(
             "org.provision",
             new CommandContext(org, version),
             async scope =>
             {
-                // Different setup attempts have distinct org IDs. Serialize the empty-database check.
+                // Unlicensed setup attempts can have distinct org IDs. Serialize the empty-database check.
                 await scope.Db.ExecuteAsync($"LOCK TABLE org IN SHARE ROW EXCLUSIVE MODE", ct);
                 if (await scope.Db.FirstAsync($"SELECT true FROM org LIMIT 1", r => r.GetBoolean(0), ct))
                     throw new RuleException("CONFLICT", "This installation already has a shop. Sign in with its existing owner.");

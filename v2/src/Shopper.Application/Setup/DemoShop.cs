@@ -31,7 +31,7 @@ public sealed class DemoShop(CommandRunner commands, NpgsqlDataSource source)
             p => p.Email,
             p => (Password: PasswordHash.Create(p.Password), Pin: PasswordHash.Create(p.Pin))
         );
-        var orgId = Guid.CreateVersion7();
+        var orgId = commands.Licence?.RequireActive().Organization ?? Guid.CreateVersion7();
         return await commands.RunAsync<Guid?>(
             "org.provision",
             new CommandContext(orgId, appVersion),

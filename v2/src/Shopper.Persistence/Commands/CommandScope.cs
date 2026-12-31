@@ -18,6 +18,8 @@ public sealed class CommandScope(NpgsqlConnection db, NpgsqlTransaction transact
 
     public Guid OrgId => Context.OrgId;
 
+    internal Func<BoxTerms>? Licence { get; init; }
+
     public required bool Hosted { get; init; }
 
     public bool Registration { get; set; }

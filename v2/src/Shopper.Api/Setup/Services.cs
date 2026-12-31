@@ -32,7 +32,11 @@ internal static class Services
     public const string SignInLimit = "sign-in";
     public const string OrderLimit = "shop-order";
 
-    public static void AddShopper(this WebApplicationBuilder builder, string database)
+    public static void AddShopper(
+        this WebApplicationBuilder builder,
+        string database,
+        Shopper.Application.Billing.BoxLicence? licence
+    )
     {
         var services = builder.Services;
         services.AddSingleton<Shopper.Application.Archives.ArchiveDownload>();
@@ -55,7 +59,8 @@ internal static class Services
         services.AddSingleton(s => new CommandRunner(
             s.GetRequiredService<NpgsqlDataSource>(),
             s.GetRequiredService<IJobOutbox>(),
-            hosted: s.GetRequiredService<PublicSite>().Origin is not null
+            hosted: s.GetRequiredService<PublicSite>().Origin is not null,
+            licence: licence is null ? null : licence.Read
         ));
         services.AddSingleton(new AppVersion(Build.Version));
         services.AddSingleton<Prices>();

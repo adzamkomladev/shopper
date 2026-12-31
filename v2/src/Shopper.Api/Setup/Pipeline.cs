@@ -39,7 +39,8 @@ internal static class Pipeline
                 // Installed v1 registers use the origin directly. Use the same routing, limits and device authentication.
                 var path = http.Request.Path;
                 if (
-                    path.StartsWithSegments("/sync")
+                    path == "/licence/confirmations"
+                    || path.StartsWithSegments("/sync")
                     || path.StartsWithSegments("/orgs")
                     || path.StartsWithSegments("/cashiers")
                     || path.StartsWithSegments("/devices")

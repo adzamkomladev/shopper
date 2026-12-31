@@ -26,7 +26,7 @@ public sealed partial class ManagementDesk
         var selected = string.IsNullOrEmpty(section) ? access.Sections[0].Value : section;
         if (selected == "kyb" && access.ReviewOffice && access.Sections.Any(s => s.Value == selected))
             access.Banks = await paystack.SettlementBanksAsync(ct);
-        return await access.ViewAsync(
+        var view = await access.ViewAsync(
             selected,
             search?.Trim() ?? "",
             string.IsNullOrEmpty(day) ? Accra.Day(DateTimeOffset.UtcNow) : Desk.Date(day),
@@ -35,6 +35,12 @@ public sealed partial class ManagementDesk
             ct,
             days ?? 30
         );
+        return selected == "billing" && commands.Licence?.ForShop(context.OrgId) is { } licence
+            ? view with
+            {
+                Description = $"{licence.Status} · {view.Description}",
+            }
+            : view;
     }
 
     private static readonly (string Key, string Label, string Permission, bool Global)[] Sections =

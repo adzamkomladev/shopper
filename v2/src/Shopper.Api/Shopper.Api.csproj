@@ -8,6 +8,7 @@
     <InertiaPagesDirectory>../Shopper.Web/src/pages</InertiaPagesDirectory>
   </PropertyGroup>
   <ItemGroup>
+    <AssemblyMetadata Include="ShopperLicenceIssuer" Value="$(SHOPPER_LICENCE_ISSUER)" />
     <PackageReference Include="AWSSDK.S3" />
     <PackageReference Include="Inertia.Net" />
     <PackageReference Include="Inertia.Net.Live.SignalR" />

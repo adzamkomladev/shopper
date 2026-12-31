@@ -242,5 +242,5 @@ remain outside that evidence. Signed transfer tests use the retained transfer en
 The device relocation tests exercise the v2 move protocol and queued sales separately.
 
 Keep the established service for relay fulfilment, pending v1 waits and changes of shop authority.
-Use the installation tools for licence activation and machine replacement. See the [local follow-up](day4/local.md)
-for the signed download, evidence submission and commissioning steps.
+See [offline box activation](day4/local.md#activating-an-installed-box) for the request code, installation,
+check-in and replacement steps. The same guide covers customer displays, signed downloads and evidence submission.

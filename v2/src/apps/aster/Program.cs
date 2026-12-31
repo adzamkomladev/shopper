@@ -6,11 +6,7 @@ var builder = ShopperHost.Create(args);
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, PagesJson.Default));
 builder.AddPages(o =>
 {
-    var renderer = builder.Configuration["SHOPPER_SSR_URL"];
-    if (!string.IsNullOrWhiteSpace(renderer))
-        o.Ssr.Urls.Add(renderer);
-    if (builder.Environment.IsDevelopment() || !string.IsNullOrWhiteSpace(renderer))
-        o.Ssr.Mode = SsrMode.Preferred;
+    o.Ssr.UseV8(options => options.Workers = builder.Configuration.GetValue("SHOPPER_SSR_WORKERS", 4));
     o.TypeScript.AddGeneratedPages();
 });
 var app = await ShopperHost.StartAsync(builder, HostRole.Storefront);

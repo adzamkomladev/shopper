@@ -8,6 +8,7 @@
     <PackageVersion Include="AWSSDK.S3" Version="4.1.100.2" />
     <PackageVersion Include="CushtyUI" Version="0.2.1" />
     <PackageVersion Include="Inertia.Net" Version="$(InertiaNetVersion)" />
+    <PackageVersion Include="Inertia.Net.Ssr.V8" Version="$(InertiaNetVersion)" />
     <PackageVersion Include="Inertia.Net.Live.SignalR" Version="$(InertiaNetVersion)" />
     <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Data.Sqlite.Core" Version="10.0.16" />

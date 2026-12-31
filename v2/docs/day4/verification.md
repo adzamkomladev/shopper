@@ -60,11 +60,10 @@ mapfile -t specs < <(find tests/apps/iris/browser -name '*.spec.ts' | sort |
 SHOPPER_IRIS_URL=http://127.0.0.1:5180 "$playwright" test -c tests/apps/iris/browser "${specs[@]}" --workers=1
 ```
 
-For the storefront tests, restart Rose on port 5186 to keep the worker running. In separate shells using the same database, start the Aster renderer and web host. Run the tests from a third shell.
+For the storefront tests, restart Rose on port 5186 to keep the worker running. Start Aster against the same database. It renders in process. Run the tests in a separate shell.
 
 ```bash
-(cd src/apps/aster && bun run build:ssr && bun run ssr)
-SHOPPER_SSR_URL=http://127.0.0.1:13714 src/apps/aster/bin/Release/net10.0/aster --urls http://127.0.0.1:5180
+src/apps/aster/bin/Release/net10.0/aster --urls http://127.0.0.1:5180
 "$playwright" test -c tests/apps/aster/browser --workers=1
 ```
 

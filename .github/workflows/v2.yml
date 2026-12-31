@@ -29,7 +29,6 @@ jobs:
           for app in aster iris dahlia; do
             (cd "src/apps/$app" && bun install --frozen-lockfile && bun run check && bun run build)
           done
-          (cd src/apps/aster && bun run build:ssr)
       - run: dotnet tool restore && dotnet csharpier check .
       - run: docker compose -f compose.test.yaml up -d --wait
       # CushtyUI draws the till's window with OpenGL ES, in software here.

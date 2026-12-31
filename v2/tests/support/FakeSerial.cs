@@ -36,13 +36,16 @@ public sealed class FakeSerial : IDisposable
 
     public void Send(string text) => _device!.Write(Encoding.Latin1.GetBytes(text));
 
-    public async Task<string> SpeedAsync()
+    public async Task AssertSpeedAsync(int baud)
     {
-        using var check = Process.Start(new ProcessStartInfo("stty", ["-F", Path, "speed"]) { RedirectStandardOutput = true })!;
+        // GNU and uutils both report the speed first. Only GNU accepts the separate "speed" argument.
+        var start = new ProcessStartInfo("stty", ["-F", Path]) { RedirectStandardOutput = true };
+        start.Environment["LC_ALL"] = "C";
+        using var check = Process.Start(start)!;
         var speed = await check.StandardOutput.ReadToEndAsync();
         await check.WaitForExitAsync();
         Assert.Equal(0, check.ExitCode);
-        return speed.Trim();
+        Assert.StartsWith($"speed {baud} baud;", speed);
     }
 
     public string Frame()

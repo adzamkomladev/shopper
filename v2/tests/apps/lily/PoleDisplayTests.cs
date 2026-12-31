@@ -16,7 +16,7 @@ public sealed class PoleDisplayTests
         var sale = new CustomerView([new(Guid.CreateVersion7(), "Milo\u001b@\f 400g", "1", 689_000)], 689_000);
         await sale.ShowAsync(devices);
         Assert.Equal(DeviceState.Connected, devices.Display.State);
-        Assert.Equal("9600", await cable.SpeedAsync());
+        await cable.AssertSpeedAsync(9600);
         var frame = cable.Frame();
         Assert.Equal("\u001b@\f\u001f$\u0001\u0001", frame[..7]);
         Assert.StartsWith("Milo", frame[7..]);
@@ -39,7 +39,7 @@ public sealed class PoleDisplayTests
         await new CustomerView([], 689_000, 11_000, true).ShowAsync(devices);
         Assert.Equal(DeviceState.Connected, devices.Display.State);
         Assert.Equal(("Change GHS 1.10", "Thank you"), cable.Rows());
-        Assert.Equal("9600", await cable.SpeedAsync());
+        await cable.AssertSpeedAsync(9600);
         await new CustomerView([], 689_000, 0).ShowAsync(devices);
         Assert.Equal(("Thank you", ""), cable.Rows());
         await CustomerView.Welcome.ShowAsync(devices);

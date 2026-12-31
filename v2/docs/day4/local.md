@@ -130,18 +130,21 @@ receipt and a fiscal document on the destination before retiring the source.
 
 ## Repeating installation and compatibility checks
 
-Use a private empty fixture directory and a disposable database. From the repository root, run
+Choose a new directory name under a private temporary folder and use a disposable database. The
+[fixture guide](verification.md) gives the build and test commands. From the repository root, run
 `vpx tests/support/licence/v2fixtures.ts <directory>` to generate an ephemeral test issuer and machine
-states. Keep the directory out of version control and evidence archives. Build the standalone box with
-the public value in `issuer.pub`. The hosted test process uses a separate build without a pin.
+states. The generator creates the directory itself. Keep it out of version control and evidence archives.
+Build the standalone box with the public value in `issuer.pub`. The hosted test process uses a separate
+build without a pin.
 
 For the .NET licence tests set `SHOPPER_BOX` and `SHOPPER_LICENCE_CLI_BOX` to the absolute path of the
 pinned executable, `SHOPPER_LICENCE_TESTS=1`, `SHOPPER_LICENCE_FIXTURES` to the fixture directory,
 `SHOPPER_LICENCE_TEST_KEY` to the path of its temporary `issuer.private` and
 `SHOPPER_LICENCE_COMMAND_FIXTURE` to the absolute path of `tests/support/licence/v2command.ts`.
 Run the licence setup, enforcement, file and command classes separately from the normal development suite.
-Use `SHOPPER_TEST_V2_BOX` with the unpinned test host for `tests/integration/licence/v2confirmation.test.ts`
-and `tests/integration/relay/v2handoff.test.ts`. These compatibility checks use the previous protocol
+Point `SHOPPER_TEST_V2_BOX` at the unpinned NativeAOT executable for `tests/integration/licence/v2confirmation.test.ts`
+and `tests/integration/relay/v2handoff.test.ts`. The relay test starts the executable with a clean environment
+that omits `DOTNET_ROOT`. These compatibility checks use the previous protocol
 against a v2 process. No production merchant credentials, registration files or shop data are needed.
 
 For the local check-in round trip in `tests/integration/licence/v2checkin.test.ts`, point

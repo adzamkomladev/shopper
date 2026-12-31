@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Net;
+using Npgsql;
 using Shopper.Desktop.Registers;
 using Shopper.Tests.Support;
 
@@ -10,10 +12,7 @@ public sealed class RestoredShopTests
     [Fact]
     public async Task A_dump_restores_the_shop_and_the_till_replays_a_later_sale_once()
     {
-        Assert.Equal(
-            "Host=127.0.0.1;Port=5499;Username=postgres;Password=test",
-            Environment.GetEnvironmentVariable("SHOPPER_TEST_POSTGRES")
-        );
+        RequireLocal(new NpgsqlConnectionStringBuilder(Database.Server));
         await using var source = await Database.EmptyAsync();
         var (shop, _) = await DemoRegister.CreateAsync(source);
         await using var box = await Box.StartAsync(source);
@@ -24,10 +23,10 @@ public sealed class RestoredShopTests
         var file = Path.Combine(Path.GetTempPath(), $"shopper-backup-{Guid.CreateVersion7()}.dump");
         try
         {
-            await RunAsync("pg_dump", "-Fc", "--no-owner", "-f", file, "-d", source.Name);
+            await RunAsync(source, "pg_dump", "-Fc", "--no-owner", "-f", file);
             Assert.True(new FileInfo(file).Length > 0);
             await using var restored = await Database.EmptyAsync();
-            await RunAsync("pg_restore", "--exit-on-error", "--no-owner", "-d", restored.Name, file);
+            await RunAsync(restored, "pg_restore", "--exit-on-error", "--no-owner", file);
             Assert.Equal(before, await SnapshotAsync(restored));
             await box.StartAsync();
             var receipt = (await till.SellAsync(cashier, WebCounter.Milo, 700_000)).Receipt!;
@@ -63,13 +62,25 @@ public sealed class RestoredShopTests
             "SELECT concat_ws('|',(SELECT count(*) FROM org),(SELECT count(*) FROM product),(SELECT count(*) FROM role_permission),(SELECT count(*) FROM sale),(SELECT count(*) FROM journal_entry),(SELECT count(*) FROM stock_movement),(SELECT count(*) FROM audit_log),(SELECT coalesce(max(chain_seq),0) FROM audit_log),(SELECT coalesce(hash,'') FROM audit_log ORDER BY chain_seq DESC LIMIT 1))"
         );
 
-    private static async Task RunAsync(string program, params string[] arguments)
+    private static void RequireLocal(NpgsqlConnectionStringBuilder connection) =>
+        Assert.True(
+            connection.Host == "localhost"
+                || (IPAddress.TryParse(connection.Host, out var address) && IPAddress.IsLoopback(address))
+        );
+
+    private static async Task RunAsync(Database database, string program, params string[] arguments)
     {
-        var start = new ProcessStartInfo(program, arguments) { RedirectStandardError = true };
-        start.Environment["PGHOST"] = "127.0.0.1";
-        start.Environment["PGPORT"] = "5499";
-        start.Environment["PGUSER"] = "postgres";
-        start.Environment["PGPASSWORD"] = "test";
+        var connection = new NpgsqlConnectionStringBuilder(database.ConnectionString);
+        Assert.Matches("^t_[0-9a-f]{32}$", database.Name);
+        Assert.Equal(database.Name, connection.Database);
+        var start = new ProcessStartInfo(program, ["-d", database.Name, .. arguments]) { RedirectStandardError = true };
+        start.Environment.Remove("PGHOSTADDR");
+        start.Environment.Remove("PGSERVICE");
+        start.Environment.Remove("PGSERVICEFILE");
+        start.Environment["PGHOST"] = connection.Host;
+        start.Environment["PGPORT"] = connection.Port.ToString();
+        start.Environment["PGUSER"] = connection.Username;
+        start.Environment["PGPASSWORD"] = connection.Password;
         using var process = Process.Start(start)!;
         var error = await process.StandardError.ReadToEndAsync();
         await process.WaitForExitAsync();

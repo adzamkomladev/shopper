@@ -46,21 +46,20 @@ cd src/Shopper.Desktop && dotnet run
 
 ## Test
 
+Install PostgreSQL 18 client tools (`pg_dump` and `pg_restore` on PATH) for backup recovery. On Linux
+install EGL, GLES, Mesa, Xvfb and XRandR for the native window tests. From `v2/`, build the web pages
+before the .NET tests. The box needs the Vite manifest even when a test signs in over HTTP without
+opening Chromium. Stop the Vite dev server first.
+
 ```bash
+(cd src/Shopper.Web && bun install --frozen-lockfile && bun run build)
 docker compose -f compose.test.yaml up -d --wait && dotnet run -c Release --project tests/Shopper.Tests
 ```
 
-`SHOPPER_BOX` and `SHOPPER_TILL` name published files to test in place of this checkout's builds.
-
-For the Chromium checkout tests, use a fresh database. Set `SHOPPER_LINK_SECRET` to a disposable secret of
-at least 32 characters. From `src/Shopper.Api` run `dotnet run -- demo online` once, then start the server on
-port 5180 with the same configuration. This seeds the public shop as well as the tills. The tests create registers,
-record sales and refunds, and add an account payment. With the parent workspace's Playwright and Chromium installed,
-run this from `v2/`.
-
-```bash
-../node_modules/.bin/playwright test -c tests/browser --workers=1
-```
+For an existing local disposable PostgreSQL 18 instance, set `SHOPPER_TEST_POSTGRES` to its Npgsql connection
+string without a database name and omit the Compose step. The tests create private databases.
+Follow [the fixture guide](docs/day4/verification.md) for Chromium, signed licences, published tills,
+Linux rollback and Windows printers. A single demo shop cannot run all the browser scenarios.
 
 ## Install a box
 

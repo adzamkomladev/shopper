@@ -33,7 +33,6 @@ test('a stale price draft is retained for review and cannot overwrite a newer pr
   await other.getByRole('button', { name: /Change to 14.00/ }).click()
   await expect(other.getByRole('status')).toContainText('Saved')
   const save = page.getByRole('button', { name: /Change to 15.00/ })
-  if (await save.isEnabled()) await save.click()
   await expect(page.getByRole('alert')).toContainText(/changed|review/i)
   await expect(page.getByLabel('New price, GH₵')).toHaveValue('15.00')
   await expect(save).toBeDisabled()

@@ -11,7 +11,7 @@ namespace Shopper.Tests.Support;
 /// </summary>
 public sealed class Database : IAsyncDisposable
 {
-    private static readonly string Server = Environment.GetEnvironmentVariable("SHOPPER_TEST_POSTGRES")
+    internal static readonly string Server = Environment.GetEnvironmentVariable("SHOPPER_TEST_POSTGRES")
         ?? "Host=127.0.0.1;Port=55432;Username=postgres;Password=test";
 
     private static readonly ConcurrentDictionary<string, Lazy<Task<string>>> Templates = new();

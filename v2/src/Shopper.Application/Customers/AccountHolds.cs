@@ -34,12 +34,15 @@ public sealed class AccountHolds(CommandRunner commands)
                         throw new RuleException("CONFLICT", "This hold was already used for something else.");
                     var renewed = await RenewAsync(scope, saved, ct);
                     return new Outcome<HoldReply>(
-                        new HoldReply(request.RequestId, saved.View, true),
+                        new HoldReply(request.RequestId, saved.View, true, IsoTime.Truncate(DateTimeOffset.UtcNow)),
                         renewed ? Audit(saved.View) : null
                     );
                 }
                 var hold = await TakeAsync(scope, body.Id, body.CustomerId, body.Kind, body.Amount, body.Points, ct);
-                return new Outcome<HoldReply>(new HoldReply(request.RequestId, hold.View), Audit(hold.View));
+                return new Outcome<HoldReply>(
+                    new HoldReply(request.RequestId, hold.View, ConfirmedAt: IsoTime.Truncate(DateTimeOffset.UtcNow)),
+                    Audit(hold.View)
+                );
             },
             ct
         );
@@ -62,7 +65,7 @@ public sealed class AccountHolds(CommandRunner commands)
                 var hold = await Hold.FindAsync(scope, id, ct);
                 if (hold?.DeviceId != register.DeviceId)
                     throw new RuleException("NOT_FOUND", "This register holds nothing under that number.");
-                if (hold.Status == Released)
+                if (hold.Status == Released && hold.RetiredHoldStart is null)
                     return new Outcome<HoldReply>(new HoldReply(request.RequestId, hold.View, true), null);
                 if (hold.Status == Consumed)
                     throw new RuleException("CONFLICT", "This hold already paid for a sale.");
@@ -81,7 +84,7 @@ public sealed class AccountHolds(CommandRunner commands)
             return false;
         await HoldChecks.RequireRoomAsync(scope, hold.CustomerId, hold.Kind, hold.Amount, hold.Points, ct);
         await scope.Db.ExecuteAsync(
-            $"UPDATE account_hold SET created_at = now(), updated_at = now() WHERE org_id = {scope.OrgId} AND id = {hold.Id}",
+            $"UPDATE account_hold SET created_at = date_trunc('milliseconds', now()), updated_at = now() WHERE org_id = {scope.OrgId} AND id = {hold.Id}",
             ct
         );
         return true;
@@ -91,8 +94,8 @@ public sealed class AccountHolds(CommandRunner commands)
     internal static Task FreeAsync(CommandScope scope, Guid id, CancellationToken ct) =>
         scope.Db.ExecuteAsync(
             $"""
-            UPDATE account_hold SET status = {Released}, updated_at = now()
-            WHERE org_id = {scope.OrgId} AND id = {id} AND status = {Held}
+            UPDATE account_hold SET status = {Released}, released_by_merge=false, updated_at = now()
+            WHERE org_id = {scope.OrgId} AND id = {id} AND (status = {Held} OR released_by_merge)
             """,
             ct
         );

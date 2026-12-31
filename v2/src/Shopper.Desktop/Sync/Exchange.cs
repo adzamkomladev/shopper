@@ -16,7 +16,8 @@ internal sealed class Exchange(
     LocalCatalogue catalogue,
     Approvals approvals,
     TillClock clock,
-    string version
+    string version,
+    Relocation relocation
 )
 {
     private readonly Outbox _outbox = new(register, store, commands);
@@ -62,7 +63,11 @@ internal sealed class Exchange(
     {
         var used = await store.ReadAsync(db => ReceiptNumbers.LastUsed(db, register));
         var sent = DateTimeOffset.UtcNow;
-        var answer = await client.HandshakeAsync(new(Guid.CreateVersion7(), version, Protocol.Version, used), ct);
+        var answer = await client.HandshakeAsync(
+            new(Guid.CreateVersion7(), version, Protocol.Version, used),
+            ct,
+            relocation.FollowAsync
+        );
         // The server read its clock somewhere in the round trip; the middle keeps the network's delay out of it.
         var middle = sent + (DateTimeOffset.UtcNow - sent) / 2;
         var offset = (long)(middle - answer.ServerTime).TotalMilliseconds;

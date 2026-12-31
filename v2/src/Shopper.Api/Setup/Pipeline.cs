@@ -18,6 +18,7 @@ internal static class Pipeline
     private static bool Public(PathString path) =>
         path.StartsWithSegments("/verify-registration")
         || path.StartsWithSegments("/statement")
+        || path.StartsWithSegments("/accept-invitation")
         || path.StartsWithSegments("/signup")
         || path.StartsWithSegments(ShopVisit.Root);
 
@@ -30,6 +31,16 @@ internal static class Pipeline
         app.Use(
             (http, next) =>
             {
+                // Installed v1 registers use the origin directly. Use the same routing, limits and device authentication.
+                var path = http.Request.Path;
+                if (
+                    path.StartsWithSegments("/sync")
+                    || path.StartsWithSegments("/orgs")
+                    || path.StartsWithSegments("/cashiers")
+                    || path.StartsWithSegments("/devices")
+                    || path.StartsWithSegments("/prices")
+                )
+                    http.Request.Path = "/api" + path;
                 var headers = http.Response.Headers;
                 headers.XContentTypeOptions = "nosniff";
                 headers["Referrer-Policy"] = "same-origin";

@@ -7,7 +7,7 @@ using Shopper.Persistence.Commands;
 namespace Shopper.Application.Billing;
 
 /// <summary>Record each renewal date once. A due reminder is not proof of purchase.</summary>
-public sealed class RenewalFlow(CommandRunner commands) : CaseFlow(commands, "renewal")
+public sealed class RenewalFlow(CommandRunner commands, BillingCheckout? checkout = null) : CaseFlow(commands, "renewal")
 {
     protected override Task<string?> KeyAsync(CommandScope scope, Guid id, CancellationToken ct) =>
         scope.Db.FirstAsync(
@@ -58,10 +58,11 @@ public sealed class RenewalFlow(CommandRunner commands) : CaseFlow(commands, "re
             var due = new DateTimeOffset(day.AddDays(-days).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
             if (due > DateTimeOffset.UtcNow)
                 return new CaseWait(due);
-            var result = await CommandRunner.StepAsync(
+            var retry = await CheckoutAttempts.StepAsync(
                 scope,
                 new Checkpoint(key, Kind, $"remind-{days}", "waiting"),
-                _ =>
+                "billing.renewal.due",
+                async current =>
                 {
                     var output = new JsonObject
                     {
@@ -69,12 +70,17 @@ public sealed class RenewalFlow(CommandRunner commands) : CaseFlow(commands, "re
                         ["days"] = days,
                         ["maintenanceUntil"] = day.ToString("yyyy-MM-dd"),
                     };
-                    return Task.FromResult(new Outcome<JsonObject>(output, new AuditDetails(output)));
+                    if (checkout is not null && await checkout.RenewalAsync(current, id, day, ct) is { } purchase)
+                    {
+                        output["purchaseId"] = purchase.ToString();
+                        await checkout.NotifyAsync(current, purchase, "renewal", ct);
+                    }
+                    return new Outcome<JsonObject>(output, new AuditDetails(output));
                 },
                 ct
             );
-            if (result.Audit is { } audit)
-                await scope.AuditAsync("billing.renewal.due", audit, ct);
+            if (retry is not null)
+                return retry;
         }
         return await EndAsync(scope, id, key, "closed", "billing.renewal.record", ct);
     }

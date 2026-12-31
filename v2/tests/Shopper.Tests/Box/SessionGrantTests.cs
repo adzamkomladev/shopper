@@ -7,7 +7,7 @@ using Shopper.Tests.Support;
 namespace Shopper.Tests.BoxProcess;
 
 /// <summary>T06: the running box records a v1 sign-in its backup lost, but only from what this shop's key signed.</summary>
-public sealed class SessionGrantTests
+public sealed partial class SessionGrantTests
 {
     private const string Key = "5f0c7a6be2d14c0f9a3b8e7d6c5b4a39281706f5e4d3c2b1a09f8e7d6c5b4a39";
     private static readonly JsonNode Signed = Golden.Data["session"]!;

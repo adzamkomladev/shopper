@@ -4,7 +4,7 @@ using Shopper.Sync;
 namespace Shopper.Desktop.Features.Start;
 
 /// <summary>Joins this computer to a shop. Seen once in a till's life, by whoever installs it.</summary>
-public sealed partial class EnrolPage(RegisterHome home, Action<RegisterFile> joined) : TillPage
+public sealed partial class EnrolPage(RegisterHome home, Action<RegisterFile> joined, Action manage) : TillPage
 {
     private const int CodeLength = 6;
     private readonly TextEditor _server = new();
@@ -36,7 +36,20 @@ public sealed partial class EnrolPage(RegisterHome home, Action<RegisterFile> jo
                 .FillWidth()
                 .MinHeight(52)
                 .Disabled(Busy);
+            Shortcut(Keys.D1, KeyModifiers.Ctrl, ManageCommand);
+            Button("Manage the shop instead", ManageCommand, ButtonKind.Ghost)
+                .FillWidth()
+                .MinHeight(48)
+                .Tooltip("Ctrl+1")
+                .Disabled(Busy);
         }
+    }
+
+    [Command]
+    private void Manage()
+    {
+        if (!Busy)
+            manage();
     }
 
     [Command]

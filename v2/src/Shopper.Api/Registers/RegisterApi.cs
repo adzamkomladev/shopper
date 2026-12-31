@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Npgsql;
 using Shopper.Api.Setup;
 using Shopper.Application.Access;
@@ -6,6 +7,7 @@ using Shopper.Application.Changes;
 using Shopper.Application.Registers;
 using Shopper.Application.Sales;
 using Shopper.Application.Stock;
+using Shopper.Application.Verification;
 using Shopper.Contracts;
 using Shopper.Domain;
 using Shopper.Domain.Access;
@@ -23,10 +25,13 @@ internal static class RegisterApi
         app.MapGet("/health", HealthAsync);
         var api = app.MapGroup("/api").AddEndpointFilter(ApiErrors.HandleAsync).WithMetadata(new RequestSize(LargestBody));
         api.MapGet("/shop", ShopAsync);
+        api.MapGet("/orgs/{slug}", LegacyShopAsync).RequireRateLimiting(Services.SignInLimit);
         api.MapPost("/devices/enroll", EnrollAsync);
+        api.MapPost("/devices/relocate", RelocateAsync).RequireRateLimiting(Services.SignInLimit);
         api.MapGet("/devices/staff", StaffAsync);
         api.MapPost("/cashiers/login", LoginAsync).RequireRateLimiting(Services.SignInLimit);
         api.MapPost("/prices/{productId:guid}", SetPriceAsync);
+        api.MapManagement();
         api.MapSync();
         api.MapReceiptUploads();
         api.MapPost("/sync/stock", StockAsync);
@@ -72,6 +77,38 @@ internal static class RegisterApi
             : Results.Json(shop, ContractsJson.Default.ShopResponse);
     }
 
+    /// <summary>The installed v1 host resolves the printed shop code before redeeming its single-use enrolment code.</summary>
+    private static async Task<IResult> LegacyShopAsync(
+        string slug,
+        string? optional,
+        NpgsqlDataSource source,
+        PublicSite site,
+        CancellationToken ct
+    )
+    {
+        var current = slug == "current";
+        var hosted = site.Origin is not null;
+        if (current && hosted && optional == "1")
+            return Results.Text("null", "application/json");
+        await using var db = await source.OpenConnectionAsync(ct);
+        var shop = await db.FirstAsync(
+            $"""
+            SELECT id,name FROM org
+            WHERE (({current} AND NOT {hosted}) OR (NOT {current} AND slug={slug.Trim().ToLowerInvariant()}))
+              AND ({hosted} OR id=(SELECT id FROM org ORDER BY id LIMIT 1))
+            """,
+            r => new JsonObject { ["id"] = r.GetGuid(0).ToString(), ["name"] = r.GetString(1) },
+            ct
+        );
+        return shop is null
+            ? Results.Json<JsonNode>(
+                new JsonObject { ["error"] = "Record not found" },
+                DomainJson.Default.JsonNode,
+                statusCode: 404
+            )
+            : Results.Json<JsonNode>(shop, DomainJson.Default.JsonNode);
+    }
+
     private static async Task<IResult> EnrollAsync(EnrollRequest request, Enrollment enrollment, CancellationToken ct)
     {
         if (request.Name.Trim() is not { Length: > 0 and <= 60 } || request.Code.Length != 6)
@@ -81,6 +118,13 @@ internal static class RegisterApi
             ? Results.Json(refused!, ContractsJson.Default.ErrorResponse, statusCode: status)
             : Results.Json(register, ContractsJson.Default.EnrollResponse, statusCode: status);
     }
+
+    private static async Task<IResult> RelocateAsync(RelocateRequest request, Relocation relocation, CancellationToken ct) =>
+        Results.Json(
+            await relocation.ClaimAsync(request, Build.Version, ct),
+            ContractsJson.Default.EnrollResponse,
+            statusCode: 201
+        );
 
     private static async Task<IResult> StaffAsync(HttpContext http, NpgsqlDataSource source, CancellationToken ct)
     {

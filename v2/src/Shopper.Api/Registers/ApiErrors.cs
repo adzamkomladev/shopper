@@ -23,6 +23,7 @@ internal static class ApiErrors
                 "PROTOCOL" or "CONFLICT" => StatusCodes.Status409Conflict,
                 "NOT_ELIGIBLE" or "MOMO_OFF" or "CREDIT_LIMIT" or "LOYALTY_OFF" or "ARCHIVED" or "POINTS_SHORT" =>
                     StatusCodes.Status409Conflict,
+                "MOVING" => StatusCodes.Status423Locked,
                 "MALFORMED" => StatusCodes.Status400BadRequest,
                 "FILE_TOO_LARGE" => StatusCodes.Status413PayloadTooLarge,
                 "STORAGE_OFF" => StatusCodes.Status503ServiceUnavailable,

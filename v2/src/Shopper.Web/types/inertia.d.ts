@@ -6,7 +6,9 @@ export interface InertiaPages {
   checkout: CheckoutPage
   customers: CustomersPage
   'signup/finish': FinishPage
+  'signup/invitation': InvitationPage
   'billing/licence': LicencePage
+  manage: ManagementPage
   operator: OperatorPage
   payments: PaymentsPage
   products: ProductsPage
@@ -67,11 +69,24 @@ export interface FinishPage {
   owner: Candidate
 }
 
+export interface InvitationPage {
+  id: string
+  token: string
+  shop: string
+  email: string
+  role: string
+}
+
 export interface LicencePage {
   shop: string
   available: boolean
   purchase: Purchase | null
   checking: boolean
+}
+
+export interface ManagementPage {
+  desk: DeskView
+  page: number
 }
 
 export interface OperatorPage {
@@ -234,6 +249,7 @@ export interface Viewer {
   mayApprove: boolean
   mayRunShifts: boolean
   mayReconcile: boolean
+  mayManage: boolean
 }
 
 export interface WaitingApproval {
@@ -288,6 +304,7 @@ export interface ProductRow {
   price: number | null
   nextPrice: number | null
   nextFrom: string | null
+  priceVersion: string
 }
 
 export interface CustomerRow {
@@ -339,6 +356,7 @@ export interface LoyaltySettings {
 export interface CustomerRights {
   edit: boolean
   manage: boolean
+  shopWide: boolean
   statements: boolean
 }
 
@@ -359,6 +377,19 @@ export interface Purchase {
   paid: boolean
   checkout: string | null
   issued: boolean
+}
+
+export interface DeskView {
+  sections: DeskOption[]
+  section: string
+  search: string
+  day: string
+  description: string
+  actions: DeskAction[]
+  rows: DeskRow[]
+  more: boolean
+  licence: boolean
+  days: number
 }
 
 export interface DirectoryPage {
@@ -391,6 +422,8 @@ export interface PaymentException {
   branch: string
   amount: number
   canRecord: boolean
+  reason: string | null
+  providerPayment: string | null
 }
 
 export interface PriceChange {
@@ -746,6 +779,27 @@ export interface AccountEntry {
   by: string | null
 }
 
+export interface DeskOption {
+  value: string
+  label: string
+}
+
+export interface DeskAction {
+  key: string
+  label: string
+  fields: DeskField[]
+  confirm: boolean
+}
+
+export interface DeskRow {
+  id: string
+  title: string
+  detail: string
+  amount: string
+  version: string
+  actions: DeskAction[]
+}
+
 export interface TenantRow {
   slug: string
   name: string
@@ -1059,6 +1113,15 @@ export interface ReturnItem {
   name: string
   unit: string
   quantity: number
+}
+
+export interface DeskField {
+  key: string
+  label: string
+  value: string
+  kind: string
+  options: DeskOption[] | null
+  required: boolean
 }
 
 export interface ReviewCheck {

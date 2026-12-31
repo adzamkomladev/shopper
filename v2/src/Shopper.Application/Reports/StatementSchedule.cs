@@ -32,40 +32,42 @@ public sealed class StatementSchedule(CommandRunner commands) : CaseFlow(command
                     || (await Grants.BranchesAsync(scope.Db, scope.OrgId, actor, ct)).Count > 0
                 )
                     throw new RuleException("FORBIDDEN", "You need customer permissions across the shop.");
-                if (
-                    settings.Schedule is not ("off" or "monthly")
-                    || settings.Day is < 1 or > 28
-                    || (settings.Schedule == "monthly" && settings.Channels.Length == 0)
-                    || settings.Channels.Any(c => c is not ("sms" or "email"))
-                    || !Money.TryParse(settings.MinBalance, out var floor)
-                    || floor < 0
-                )
-                    throw new RuleException(
-                        "MALFORMED",
-                        "Choose a day from 1 to 28, a minimum balance and how to send statements."
-                    );
-                var key = scope.OrgId.ToString();
-                var first = await scope.ClaimAsync(key, Kind, ct);
-                var channels = settings.Channels.Distinct().ToArray();
-                await scope.Db.ExecuteAsync(
-                    $"""
-                    UPDATE org SET statement_schedule={settings.Schedule},statement_day={settings.Day},
-                      statement_channels={channels},statement_min_balance={floor},updated_at=now() WHERE id={scope.OrgId}
-                    """,
-                    ct
-                );
-                scope.Stage(new CaseMoved(scope.OrgId, Kind, scope.OrgId, key, !first));
-                var audit = new JsonObject
-                {
-                    ["schedule"] = settings.Schedule,
-                    ["day"] = settings.Day,
-                    ["minBalance"] = floor,
-                    ["channels"] = new JsonArray([.. channels.Select(c => JsonValue.Create(c))]),
-                };
-                return new Outcome<bool>(true, new AuditDetails(audit) { Entity = "org", EntityId = scope.OrgId });
+                return await ApplyAsync(scope, settings, ct);
             },
             ct
         );
+
+    internal static async Task<Outcome<bool>> ApplyAsync(CommandScope scope, StatementSettings settings, CancellationToken ct)
+    {
+        if (
+            settings.Schedule is not ("off" or "monthly")
+            || settings.Day is < 1 or > 28
+            || (settings.Schedule == "monthly" && settings.Channels.Length == 0)
+            || settings.Channels.Any(c => c is not ("sms" or "email"))
+            || !Money.TryParse(settings.MinBalance, out var floor)
+            || floor < 0
+        )
+            throw new RuleException("MALFORMED", "Choose a day from 1 to 28, a minimum balance and how to send statements.");
+        var key = scope.OrgId.ToString();
+        var first = await scope.ClaimAsync(key, "statements", ct);
+        var channels = settings.Channels.Distinct().ToArray();
+        await scope.Db.ExecuteAsync(
+            $"""
+            UPDATE org SET statement_schedule={settings.Schedule},statement_day={settings.Day},
+              statement_channels={channels},statement_min_balance={floor},updated_at=now() WHERE id={scope.OrgId}
+            """,
+            ct
+        );
+        scope.Stage(new CaseMoved(scope.OrgId, "statements", scope.OrgId, key, !first));
+        var audit = new JsonObject
+        {
+            ["schedule"] = settings.Schedule,
+            ["day"] = settings.Day,
+            ["minBalance"] = floor,
+            ["channels"] = new JsonArray([.. channels.Select(c => JsonValue.Create(c))]),
+        };
+        return new Outcome<bool>(true, new AuditDetails(audit) { Entity = "org", EntityId = scope.OrgId });
+    }
 
     protected override async Task<CaseWait> AdvanceAsync(CommandScope scope, Guid id, string key, CancellationToken ct)
     {
@@ -105,7 +107,7 @@ public sealed class StatementSchedule(CommandRunner commands) : CaseFlow(command
                 step,
                 async current =>
                 {
-                    var count = await current.Db.ExecuteAsync(
+                    var deliveries = await current.Db.QueryAsync(
                         $"""
                         WITH eligible AS MATERIALIZED (
                           SELECT uuidv7() AS link,c.id,channel FROM customer c CROSS JOIN unnest({settings.Channels}) channel
@@ -122,10 +124,14 @@ public sealed class StatementSchedule(CommandRunner commands) : CaseFlow(command
                         )
                         INSERT INTO statement_delivery(org_id,customer_id,link_id,channel,period_from,period_to,actor_id)
                         SELECT {scope.OrgId},e.id,e.link,e.channel,{from},{to},{settings.Actor} FROM eligible e JOIN links l ON e.link=l.id
+                        RETURNING id
                         """,
+                        r => r.GetGuid(0),
                         ct
                     );
-                    var output = new JsonObject { ["month"] = from.ToString("yyyy-MM"), ["queued"] = count };
+                    foreach (var delivery in deliveries)
+                        current.Stage(new StatementDue(scope.OrgId, delivery));
+                    var output = new JsonObject { ["month"] = from.ToString("yyyy-MM"), ["queued"] = deliveries.Count };
                     return new Outcome<JsonObject>(output, new AuditDetails(output));
                 },
                 ct

@@ -25,7 +25,8 @@ public sealed record Viewer(
     bool MayEnroll,
     bool MayApprove,
     bool MayRunShifts,
-    bool MayReconcile
+    bool MayReconcile,
+    bool MayManage
 );
 
 internal static class PagesSetup
@@ -46,7 +47,8 @@ internal static class PagesSetup
                         user.Permissions.Contains(Permissions.EnrollDevice),
                         user.Permissions.Contains(Permissions.Discount) || user.Permissions.Contains(Permissions.ApproveRefund),
                         user.Permissions.Contains(Permissions.Sell) && user.Permissions.Contains(Permissions.OpenShift),
-                        user.Permissions.Contains(Permissions.Reconcile)
+                        user.Permissions.Contains(Permissions.Reconcile),
+                        Shopper.Application.Management.ManagementDesk.Available(user.Permissions, user.Branches)
                     )
                     : null
             );
@@ -72,9 +74,11 @@ internal static class PagesSetup
         var pages = app.MapGroup("").AddEndpointFilter(PageFilters.ShowRefusal);
         pages.MapSignIn();
         pages.MapSignup();
+        pages.MapInvitations();
         pages.MapOperators();
         pages.MapLicences();
         pages.MapProducts();
+        pages.MapManagementPages();
         pages.MapCheckout();
         pages.MapSales();
         pages.MapRefunds();
@@ -96,6 +100,10 @@ internal static class PagesSetup
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(SignInPage))]
 [JsonSerializable(typeof(ProductsPage))]
+[JsonSerializable(typeof(InvitationPage))]
+[JsonSerializable(typeof(JoinForm))]
+[JsonSerializable(typeof(ManagementPage))]
+[JsonSerializable(typeof(Shopper.Contracts.DeskView))]
 [JsonSerializable(typeof(CheckoutPage))]
 [JsonSerializable(typeof(SalesPage))]
 [JsonSerializable(typeof(SalePage))]

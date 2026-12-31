@@ -30,6 +30,17 @@ public sealed class Database : IAsyncDisposable
         return database;
     }
 
+    /// <summary>Copies an idle database for a second box in a relocation test.</summary>
+    public async Task<Database> CloneAsync()
+    {
+        await Source.DisposeAsync();
+        var copy = new Database();
+        await AdminAsync($"CREATE DATABASE {copy.Name} TEMPLATE {Name}");
+        Source = NpgsqlDataSource.Create(ConnectionString);
+        copy.Source = NpgsqlDataSource.Create(copy.ConnectionString);
+        return copy;
+    }
+
     /// <summary>The same shop before the golden day's first sale.</summary>
     public static async Task<Database> BeforeTradingAsync()
     {

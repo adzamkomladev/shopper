@@ -49,6 +49,8 @@ public sealed partial record CustomerFields(string Name, string Phone, string Ki
     [GeneratedRegex(@"^(?:[A-Z][0-9]{10}|GHA-[0-9]{9}-[0-9])\z")]
     private static partial Regex GhanaTin();
 
+    public static bool ValidTin(string value) => GhanaTin().IsMatch(value);
+
     /// <summary>The number as it is stored, 0XXXXXXXXX, or null when it is not a Ghana number.</summary>
     public static string? NormalPhone(string? typed)
     {
@@ -68,7 +70,7 @@ public sealed partial record CustomerFields(string Name, string Phone, string Ki
             throw Refused("Choose a person or a business.");
         if (Kind == CustomerKinds.Business && business is null or { Length: > 200 })
             throw Refused("Enter the business name.");
-        if (tin is not null && !GhanaTin().IsMatch(tin))
+        if (tin is not null && !ValidTin(tin))
             throw Refused("Enter a TIN like C0012345678, or a Ghana Card number like GHA-123456789-0.");
         return new CustomerFields(name, phone, Kind, business, tin);
     }

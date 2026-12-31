@@ -8,7 +8,8 @@ A supermarket till for Ghana that keeps selling when the network is down. Shoppe
 
 The rules for working here are in [AGENTS.md](AGENTS.md). See [Day 1 evidence](docs/day1.md) and
 [Day 2 progress and stock-count limitations](docs/day2.md). The [Day 3 guide](docs/day3.md) covers the checkout,
-receipts, public site, operator console and Linux package.
+receipts, public site, operator console and Linux package. See [Day 4 management and handover](docs/day4.md)
+for staff tasks, stock recovery, billing and shop moves.
 
 ## Develop
 

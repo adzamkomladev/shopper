@@ -14,13 +14,26 @@ internal static class SaleAccounts
     /// A payment on account or in points needs its own unspent hold: same customer, size, register, branch and cashier.
     /// One past its hour still settles, because the sale was made while it counted. Runs after the sale row is written.
     /// </summary>
-    public static async Task SpendAsync(CommandScope scope, SaleSnapshot sale, DateTimeOffset at, CancellationToken ct)
+    public static async Task SpendAsync(
+        CommandScope scope,
+        SaleSnapshot sale,
+        Guid? customerId,
+        DateTimeOffset at,
+        CancellationToken ct
+    )
     {
         foreach (var tender in sale.Tenders.Where(t => t.Kind is TenderKinds.Credit or TenderKinds.Loyalty))
         {
             var hold = await Hold.FindAsync(scope, tender.Id, ct);
             var matches =
-                hold is { Status: "held" }
+                customerId is not null
+                && (
+                    hold is { Status: "held" }
+                    || hold is { Status: "released", RetiredHoldStart: { } start }
+                        && customerId != hold.CustomerId
+                        && at >= IsoTime.Truncate(start)
+                        && at < start.AddHours(1)
+                )
                 && (hold.Kind, hold.CustomerId, hold.Worth) == (tender.Kind, sale.Customer!.Id, tender.Amount)
                 && hold.Points == (tender.Points is { } points ? checked((int)points) : null)
                 && (hold.DeviceId, hold.BranchId, hold.CashierId) == (sale.DeviceId, sale.BranchId, sale.CashierId);
@@ -28,7 +41,7 @@ internal static class SaleAccounts
                 throw new RuleException("INVALID_PAYMENT", "Nothing was set aside on the customer's account for this payment.");
             await scope.Db.ExecuteAsync(
                 $"""
-                UPDATE account_hold SET status = 'consumed', sale_id = {sale.Id}, updated_at = now()
+                UPDATE account_hold SET status = 'consumed', released_by_merge=false, sale_id = {sale.Id}, updated_at = now()
                 WHERE org_id = {scope.OrgId} AND id = {hold!.Id}
                 """,
                 ct
@@ -37,7 +50,7 @@ internal static class SaleAccounts
                 await scope.Db.ExecuteAsync(
                     $"""
                     INSERT INTO credit_entry (org_id, customer_id, kind, amount, sale_id, hold_id, actor_id, occurred_at)
-                    VALUES ({scope.OrgId}, {hold.CustomerId}, 'charge', {tender.Amount}, {sale.Id}, {hold.Id}, {sale.CashierId}, {at})
+                    VALUES ({scope.OrgId}, {customerId}, 'charge', {tender.Amount}, {sale.Id}, {hold.Id}, {sale.CashierId}, {at})
                     """,
                     ct
                 );
@@ -45,7 +58,7 @@ internal static class SaleAccounts
                 await scope.Db.ExecuteAsync(
                     $"""
                     INSERT INTO loyalty_entry (org_id, customer_id, reason, points, sale_id, hold_id, actor_id, occurred_at)
-                    VALUES ({scope.OrgId}, {hold.CustomerId}, 'redeem', {-hold.Points}, {sale.Id}, {hold.Id}, {sale.CashierId}, {at})
+                    VALUES ({scope.OrgId}, {customerId}, 'redeem', {-hold.Points}, {sale.Id}, {hold.Id}, {sale.CashierId}, {at})
                     """,
                     ct
                 );
@@ -95,10 +108,14 @@ internal static class SaleAccounts
     ) =>
         scope.Db.FirstAsync(
             $"""
+            WITH RECURSIVE accounts(id) AS (
+              SELECT {customerId}::uuid
+              UNION SELECT c.id FROM customer c JOIN accounts a ON c.merged_into_id=a.id WHERE c.org_id={scope.OrgId}
+            )
             SELECT t.earn_bps FROM loyalty_tier t
             WHERE t.org_id = {scope.OrgId} AND t.archived_at IS NULL AND t.earn_bps > 0 AND t.min_spend <= (
-              SELECT coalesce(sum(s.total), 0) FROM sale s JOIN customer c ON c.org_id = s.org_id AND c.id = s.customer_id
-              WHERE s.org_id = {scope.OrgId} AND (c.id = {customerId} OR c.merged_into_id = {customerId}) AND s.id <> {saleId}
+              SELECT coalesce(sum(s.total), 0) FROM sale s JOIN accounts a ON a.id = s.customer_id
+              WHERE s.org_id = {scope.OrgId} AND s.id <> {saleId}
                 AND s.occurred_at <= {at} AND s.occurred_at > {at}::timestamptz - interval '365 days')
             ORDER BY t.min_spend DESC, t.earn_bps DESC LIMIT 1
             """,

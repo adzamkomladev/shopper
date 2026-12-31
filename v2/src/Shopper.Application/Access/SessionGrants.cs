@@ -51,7 +51,7 @@ public sealed class SessionGrants(CommandRunner commands, NpgsqlDataSource sourc
 
     /// <summary>
     /// Records a lost sign-in once. A grant that does not check out records nothing, and the request's own session check
-    /// then refuses it. One the box still knows is left alone, revoked or not.
+    /// then refuses it. A v1 move omits the token hash but retains the original session and its restrictions.
     /// </summary>
     public async Task RestoreAsync(RegisterScope register, string proof, string grant, string version, CancellationToken ct)
     {
@@ -110,7 +110,15 @@ public sealed class SessionGrants(CommandRunner commands, NpgsqlDataSource sourc
               issued_at, expires_at, permissions)
             VALUES ({claims.Id}, {scope.OrgId}, {claims.DeviceId}, {claims.BranchId}, {claims.UserId}, {claims.RoleId},
               {claims.RoleName}, {claims.TokenHash}, {claims.IssuedAt}, {expiresAt}, {(JsonNode)permissions})
-            ON CONFLICT DO NOTHING
+            ON CONFLICT (id) DO UPDATE SET token_hash=excluded.token_hash,
+              expires_at=least(cashier_session.expires_at,excluded.expires_at),
+              permissions=(SELECT coalesce(jsonb_agg(code),'[]'::jsonb)
+                FROM jsonb_array_elements_text(cashier_session.permissions) code WHERE excluded.permissions ? code)
+            WHERE cashier_session.org_id=excluded.org_id AND cashier_session.device_id=excluded.device_id
+              AND cashier_session.branch_id=excluded.branch_id AND cashier_session.user_id=excluded.user_id
+              AND cashier_session.role_id=excluded.role_id AND cashier_session.issued_at=excluded.issued_at
+              AND cashier_session.revoked_at IS NULL AND cashier_session.parent_session_id IS NULL
+              AND cashier_session.token_hash LIKE 'moved:%'
             """,
             ct
         );

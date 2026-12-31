@@ -7,8 +7,8 @@ using Shopper.Domain.Access;
 namespace Shopper.Desktop.Features.Prices;
 
 /// <summary>
-/// Look up a price, and change it if your role allows. A price belongs to the whole shop, so the change needs the server;
-/// every till hears of it at once, this one included.
+/// Look up a price, and change it if your role allows. A price belongs to the whole shop or to this branch, so the change
+/// needs the server; every till it touches hears of it at once, this one included.
 /// </summary>
 public sealed partial class PricesPage(Till till, Cashier cashier, Action<string> saved) : TillPage
 {
@@ -16,7 +16,22 @@ public sealed partial class PricesPage(Till till, Cashier cashier, Action<string
     private readonly TextEditor _price = new() { MaxLength = 12 };
     private readonly TextEditor _reason = new() { MaxLength = PriceRules.LongestReason };
     private IReadOnlyList<FoundProduct>? _found;
+
+    /// <summary>What was typed when <see cref="_found"/> was read: the list is shown, and chosen from, only while it still matches.</summary>
+    private string? _listFor;
+
+    /// <summary>Counts the searches asked for.</summary>
+    private int _asked;
     private FoundProduct? _chosen;
+
+    /// <summary>The chosen product as this till last heard of it.</summary>
+    private FoundProduct? _latest;
+
+    /// <summary>The server said the price had moved on.</summary>
+    private bool _refused;
+
+    /// <summary>The last change was saved, so the panel follows the price until something is typed again.</summary>
+    private bool _settled;
     private string? _priceProblem;
     private string? _reasonProblem;
 
@@ -24,9 +39,36 @@ public sealed partial class PricesPage(Till till, Cashier cashier, Action<string
 
     public async void Refresh()
     {
-        await TryAsync(async () => _found = await till.Counter.SearchAsync(_search.Value));
-        _chosen = _found?.FirstOrDefault(p => p.Id == _chosen?.Id) ?? _chosen;
+        await ReadAsync();
         Invalidate();
+    }
+
+    /// <summary>
+    /// Reads the list, and the open product as it is now. A price being changed stays as it was opened: the server is told
+    /// which price the person was looking at, so two people cannot change it over each other.
+    /// </summary>
+    private async Task ReadAsync()
+    {
+        var (open, typed, asked) = (_chosen, _search.Value, ++_asked);
+        var worked = await TryAsync(async () =>
+        {
+            var list = await till.Counter.SearchAsync(typed);
+            var now = open is null
+                ? null
+                : list.FirstOrDefault(p => p.Id == open.Id)
+                    ?? (await till.Counter.SearchAsync(open.Sku)).FirstOrDefault(p => p.Id == open.Id);
+            // Only the answer to the latest question is kept; an older one that comes late is dropped.
+            if (asked != _asked)
+                return;
+            (_found, _listFor) = (list, typed);
+            if (open is null || _chosen?.Id != open.Id)
+                return;
+            _latest = now;
+            if (now is not null && (!cashier.May(Permissions.WriteProducts) || (_settled && _price.Length == 0)))
+                _chosen = now;
+        });
+        if (!worked && asked == _asked)
+            _found = null;
     }
 
     protected override void Render()
@@ -48,19 +90,18 @@ public sealed partial class PricesPage(Till till, Cashier cashier, Action<string
                 Products();
             }
             Box().Width(1).Fill(Colors.Border).KeepSize();
-            using (
-                Column(role: Role.Complementary, label: "Change a price")
-                    .Width(ByWidth(1200, 360, 400))
-                    .Fill(Colors.Surface)
-                    .ScrollY()
-            )
-                Panel();
+            using (Column(role: Role.Complementary, label: "Change a price").Width(ByWidth(1200, 360, 400)).Fill(Colors.Surface))
+            {
+                using (Column(id: "price-panel").Grow().MinHeight(0).ScrollY())
+                    Panel();
+                SaveBar();
+            }
         }
     }
 
     private void Products()
     {
-        if (_found is null)
+        if (_found is null || _listFor != _search.Value)
             return;
         if (_found.Count == 0)
         {
@@ -100,18 +141,23 @@ public sealed partial class PricesPage(Till till, Cashier cashier, Action<string
     private void Search() => Refresh();
 
     [Command]
-    private void First()
+    private async void First()
     {
-        if (_found is [var first, ..])
+        // Enter picks from the answer to what is typed now, asked for here if it has not come yet.
+        if (_listFor != _search.Value)
+        {
+            await ReadAsync();
+            Invalidate();
+        }
+        if (_listFor == _search.Value && _found is [var first, ..])
             Choose(first);
     }
 
     [Command]
     private void Choose(FoundProduct product)
     {
-        _chosen = product;
-        _price.SetText("");
-        _reason.SetText("");
+        (_chosen, _latest, _refused, _settled) = (product, null, false, false);
+        Clear();
         Problem = _priceProblem = _reasonProblem = null;
         if (cashier.May(Permissions.WriteProducts) && Online)
             Focus("price");

@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Npgsql;
 using Shopper.Api.Setup;
 using Shopper.Application.Access;
@@ -8,6 +9,7 @@ using Shopper.Application.Sales;
 using Shopper.Contracts;
 using Shopper.Domain;
 using Shopper.Persistence;
+using Shopper.Persistence.Commands;
 
 namespace Shopper.Api.Registers;
 
@@ -59,8 +61,23 @@ internal static class SyncApi
     {
         var register = await RegisterAuth.RequireAsync(http, source, ct);
         RequireProtocol(request.Protocol);
-        var allocation = await receipts.IssueAsync(register, request.ReceiptLastUsed, request.AppVersion, ct);
         await using var db = await source.OpenConnectionAsync(ct);
+        if (await Departure.ReadAsync(db, register.OrgId, register.DeviceId, ct) is { } moved)
+        {
+            var reply = new JsonObject
+            {
+                ["requestId"] = request.RequestId.ToString(),
+                ["appVersion"] = Build.Version,
+                ["protocol"] = request.Protocol,
+                ["serverTime"] = IsoTime.Format(DateTimeOffset.UtcNow),
+            };
+            if (moved.Message is { } message)
+                reply["relocation"] = JsonNode.Parse(message);
+            return Results.Json(reply, DomainJson.Default.JsonNode);
+        }
+        await db.CloseAsync();
+        var allocation = await receipts.IssueAsync(register, request.ReceiptLastUsed, request.AppVersion, ct);
+        await db.OpenAsync(ct);
         // A restore can lose any queue independently. A customer created through a sale also counts
         // because the later customer upload acknowledges that same creation without another audit.
         var held = await db.FirstAsync(
@@ -125,6 +142,7 @@ internal static class SyncApi
     )
     {
         var register = await RegisterAuth.RequireAsync(http, source, ct);
+        CheckClient(http);
         var size = Math.Clamp(limit ?? ChangeFeed.LargestPage, 1, ChangeFeed.LargestPage);
         var page = await ChangeFeed.PullAsync(source, register.OrgId, register.StoreId, cursor, size, bootstrapped ?? false, ct);
         return Results.Json(page, ContractsJson.Default.PullResponse);
@@ -141,10 +159,18 @@ internal static class SyncApi
     private static async Task<IResult> SnapshotAsync(HttpContext http, NpgsqlDataSource source, CancellationToken ct)
     {
         var register = await RegisterAuth.RequireAsync(http, source, ct);
+        CheckClient(http);
         return Results.Json(
             await Snapshots.BuildAsync(source, register.OrgId, register.StoreId, ct),
             ContractsJson.Default.SnapshotResponse
         );
+    }
+
+    // Older v2 clients omit the header. Their signed handshake still negotiates the protocol.
+    private static void CheckClient(HttpContext http)
+    {
+        if (http.Request.Headers.TryGetValue(Protocol.Header, out var value))
+            RequireProtocol(int.TryParse(value, out var version) ? version : -1);
     }
 
     private static void RequireProtocol(int protocol)

@@ -13,7 +13,8 @@ public sealed record ProductRow(
     string? Barcode,
     long? Price,
     long? NextPrice,
-    DateTimeOffset? NextFrom
+    DateTimeOffset? NextFrom,
+    string PriceVersion
 );
 
 public sealed record PriceChange(long Amount, DateTimeOffset From, string? Reason, string? By);
@@ -66,12 +67,12 @@ public static class ProductList
         var words = SearchText.Words(text);
         return db.QueryAsync(
             $"""
-            SELECT p.id, p.sku, p.name, p.base_unit, c.code, coalesce(hit.code, b.code), now_price.amount, next.amount, next.valid_from FROM product p
+            SELECT p.id, p.sku, p.name, p.base_unit, c.code, coalesce(hit.code, b.code), now_price.amount, next.amount, next.valid_from, now_price.id FROM product p
             JOIN tax_class c ON c.org_id = p.org_id AND c.id = p.tax_class_id
             LEFT JOIN product_barcode hit ON hit.org_id=p.org_id AND hit.product_id=p.id AND hit.code={text}
             LEFT JOIN LATERAL (SELECT code FROM product_barcode WHERE org_id = p.org_id AND product_id = p.id
               ORDER BY code LIMIT 1) b ON true
-            LEFT JOIN LATERAL (SELECT amount FROM price WHERE org_id = p.org_id AND product_id = p.id
+            LEFT JOIN LATERAL (SELECT id,amount FROM price WHERE org_id = p.org_id AND product_id = p.id
               AND (branch_id IS NULL OR branch_id = {branchId}::uuid) AND valid_from <= now() AND (valid_to IS NULL OR valid_to > now())
               ORDER BY branch_id NULLS LAST, valid_from DESC, id DESC LIMIT 1) now_price ON true
             LEFT JOIN LATERAL (SELECT amount, valid_from FROM price WHERE org_id = p.org_id AND product_id = p.id
@@ -92,7 +93,8 @@ public static class ProductList
                 r.Text(5),
                 r.Maybe<long>(6),
                 r.Maybe<long>(7),
-                r.Maybe<DateTimeOffset>(8)
+                r.Maybe<DateTimeOffset>(8),
+                r.Maybe<Guid>(9)?.ToString() ?? ""
             ),
             ct
         );

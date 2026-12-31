@@ -110,7 +110,7 @@ internal static class Uploads
         {
             return (await accept(), null);
         }
-        catch (RuleException refused)
+        catch (RuleException refused) when (refused.Code != "MOVING")
         {
             return (null, new Rejection(refused.Code, refused.Message));
         }

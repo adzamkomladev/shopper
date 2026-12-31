@@ -36,6 +36,7 @@ internal static class Provision
                 """,
                 ct
             );
+            await Billing.BillingSchedule.StartAsync(scope, ct);
             await scope.Db.ExecuteAsync($"INSERT INTO onboarding (org_id) VALUES ({id})", ct);
         }
         await scope.AuditAsync(

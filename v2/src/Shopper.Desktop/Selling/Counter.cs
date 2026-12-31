@@ -53,11 +53,16 @@ public sealed partial class Counter(
     /// <summary>Takes a payment. The one that covers the total completes the sale in the same transaction.</summary>
     /// <param name="shown">The basket the cashier was looking at: a scan that slipped in since is shown first.</param>
     /// <param name="tender">Null finishes a basket that MoMo has covered by now.</param>
-    public async Task<PaymentTaken> PayAsync(Cashier cashier, BasketView shown, SaleTender? tender)
+    public Task<PaymentTaken> PayAsync(Cashier cashier, BasketView shown, SaleTender? tender) =>
+        PayAsync(cashier, shown, tender, null);
+
+    private async Task<PaymentTaken> PayAsync(Cashier cashier, BasketView shown, SaleTender? tender, DateTimeOffset? confirmed)
     {
+        var now = cashier.Require(Permissions.Sell, clock.Read().Server);
+        // A delayed upload after a merge must still date the sale inside the renewed reservation.
+        var earliest = await RenewHoldsAsync(cashier, shown, confirmed > now ? confirmed.Value : now);
         var (device, server) = clock.Read();
-        var at = cashier.Require(Permissions.Sell, server);
-        await RenewHoldsAsync(cashier, shown, server);
+        var at = cashier.Require(Permissions.Sell, server < earliest ? earliest : server);
         return await commands.RunAsync(cashier.Actor(device), db =>
         {
             var shift = shifts.RequireOpen(db);

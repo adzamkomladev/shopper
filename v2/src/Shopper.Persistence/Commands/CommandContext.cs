@@ -88,4 +88,6 @@ public sealed record OrderCollection(Guid OrgId, Guid Order, Guid Payment, bool 
 
 public sealed record ShopCodeRequested(Guid OrgId, Guid Login, int Send) : Job(OrgId);
 
-public sealed record OrderTextDue(Guid OrgId, Guid OrderId, bool Review) : Job(OrgId);
+public sealed record IdentityCodeRequested(Guid OrgId, Guid Case, int Send) : Job(OrgId);
+
+public sealed record OrderTextDue(Guid OrgId, Guid OrderId, bool Review, string? Status = null) : Job(OrgId);

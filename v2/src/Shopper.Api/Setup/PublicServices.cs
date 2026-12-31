@@ -41,6 +41,7 @@ internal static class PublicServices
         services.AddSingleton<ShopChallenge>();
         services.AddSingleton<ProfileEdits>();
         services.AddSingleton<Registration>();
+        services.AddSingleton<Invitations>();
         services.AddSingleton(new PlatformOffice(Guid.TryParse(config["SHOPPER_PLATFORM_ORG"], out var id) ? id : Guid.Empty));
         services.AddSingleton<ConsoleAccess>();
         services.AddSingleton<BusinessReviews>();
@@ -49,6 +50,7 @@ internal static class PublicServices
         services.AddSingleton<Queues>();
         services.AddSingleton(_ => new LicenceIssuer(config["SHOPPER_LICENCE_SIGNING_KEY"]));
         services.AddSingleton<LicenceSales>();
+        services.AddSingleton<BillingCheckout>();
         services.AddSingleton<OrderCheckout>();
         services.AddSingleton<Reviews>();
         services.AddSingleton<Activations>();

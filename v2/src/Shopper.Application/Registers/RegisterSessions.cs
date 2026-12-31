@@ -18,7 +18,8 @@ public static class RegisterSessions
         string proof,
         string? permission,
         string appVersion,
-        CancellationToken ct
+        CancellationToken ct,
+        bool originalOnly = false
     )
     {
         await using var db = await source.OpenConnectionAsync(ct);
@@ -26,6 +27,7 @@ public static class RegisterSessions
             $"""
             SELECT user_id, role_name FROM cashier_session WHERE org_id = {register.OrgId} AND device_id = {register.DeviceId}
               AND branch_id = {register.BranchId} AND token_hash = {CanonicalJson.Sha256(proof)}
+              AND (NOT {originalOnly} OR parent_session_id IS NULL)
               AND revoked_at IS NULL AND issued_at <= now() AND expires_at > now()
               AND (parent_session_id IS NULL OR (({permission is null} OR ({permission
                 is Permissions.Sell

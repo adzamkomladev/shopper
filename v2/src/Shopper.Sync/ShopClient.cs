@@ -24,6 +24,7 @@ public sealed partial class ShopClient : IDisposable
             return;
         _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", device.Token);
         _http.DefaultRequestHeaders.Add(Protocol.DeviceHeader, device.DeviceId.ToString());
+        _http.DefaultRequestHeaders.Add(Protocol.Header, Protocol.Version.ToString());
     }
 
     public Task<ShopResponse> ShopAsync(CancellationToken ct = default) =>
@@ -44,14 +45,44 @@ public sealed partial class ShopClient : IDisposable
             ct
         );
 
-    public Task<HandshakeResponse> HandshakeAsync(HandshakeRequest request, CancellationToken ct = default) =>
+    public Task<EnrollResponse> RelocateAsync(RelocateRequest request, CancellationToken ct) =>
         PostAsync(
+            "/api/devices/relocate",
+            request,
+            ContractsJson.Default.RelocateRequest,
+            ContractsJson.Default.EnrollResponse,
+            ct
+        );
+
+    public async Task<HandshakeResponse> HandshakeAsync(
+        HandshakeRequest request,
+        CancellationToken ct = default,
+        Func<JsonElement, CancellationToken, Task>? relocate = null
+    )
+    {
+        var reply = await PostAsync(
             "/api/sync/handshake",
             request,
             ContractsJson.Default.HandshakeRequest,
-            ContractsJson.Default.HandshakeResponse,
+            ContractsJson.Default.JsonElement,
             ct
         );
+        // A v1 move handshake deliberately omits the allocation and all held counts. Never treat them as zero.
+        if (reply.ValueKind == JsonValueKind.Object && !reply.TryGetProperty("receipts", out _))
+        {
+            if (relocate != null && reply.TryGetProperty("relocation", out var message))
+                await relocate(message, ct);
+            throw new ServerRefused(423, "MOVING", "The shop is moving. Keep this till and its queued work until handover.");
+        }
+        try
+        {
+            return reply.Deserialize(ContractsJson.Default.HandshakeResponse) ?? throw new JsonException();
+        }
+        catch (JsonException error)
+        {
+            throw new ServerUnreachable("The shop returned an invalid handshake.", error, true);
+        }
+    }
 
     public Task<PushResponse> PushAsync(PushRequest request, CancellationToken ct = default) =>
         PostAsync("/api/sync/push", request, ContractsJson.Default.PushRequest, ContractsJson.Default.PushResponse, ct);

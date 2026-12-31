@@ -9,8 +9,11 @@ public sealed record Checkpoint(string InstanceId, string Type, string Step, str
 /// <summary>
 /// Every mutation runs here: one transaction holding the organization's lock, its audit row, and the jobs it announces.
 /// </summary>
-public sealed class CommandRunner(NpgsqlDataSource source, IJobOutbox jobs)
+public sealed class CommandRunner(NpgsqlDataSource source, IJobOutbox jobs, bool hosted = true)
 {
+    /// <summary>A standalone box can inherit cloud invoices in an archive. Only the hosted service owns those terms.</summary>
+    public bool Hosted { get; } = hosted;
+
     public async Task<T> RunAsync<T>(
         string name,
         CommandContext context,
@@ -20,9 +23,12 @@ public sealed class CommandRunner(NpgsqlDataSource source, IJobOutbox jobs)
     {
         await using var connection = await source.OpenConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
-        var scope = new CommandScope(connection, transaction, context, jobs);
+        var scope = new CommandScope(connection, transaction, context, jobs) { Hosted = Hosted };
         // Taken before any business lock: commands of one organization queue here and cannot deadlock or fork the chain.
         await connection.ExecuteAsync($"SELECT pg_advisory_xact_lock(hashtextextended({context.OrgId.ToString()}, 0))", ct);
+        if (name is not ("user.login" or "cashier.login"))
+            await Departure.RequireAuthorityAsync(connection, context.OrgId, ct, claiming: name == "device.relocate");
+        await OfficeAccess.CheckAsync(scope, name, ct);
         var outcome = await run(scope);
         if (outcome.Audit is { } audit)
             await scope.AuditAsync(name, audit, ct);

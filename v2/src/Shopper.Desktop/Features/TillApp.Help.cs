@@ -31,6 +31,8 @@ public sealed partial class TillApp
                 Hint("Shift", "Alt+H");
             if (_cashier!.May(Permissions.OpenShift))
                 Hint("Cash drop or open without sale", "Alt+K / Alt+J");
+            if (MayManage)
+                Hint("Management", "Ctrl+1");
             if (MaySeeStock)
                 Hint("Stock", "Ctrl+4");
             Hint("Sync or register status", "F8 / F10");

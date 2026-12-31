@@ -24,9 +24,9 @@ public sealed partial class ReturnPage
     {
         Typing = _pin;
         // Outside what scrolls: whoever approves this always sees how much it is.
-        using (Column().Pad(20).PadBottom(8).KeepSize())
+        using (Column().Pad(20).PadTop(12).PadBottom(8).KeepSize())
             Worth();
-        using (Column().Grow().MinHeight(0).ScrollY().Pad(20).PadTop(6).PadBottom(8).Gap(14))
+        using (Column().Grow().MinHeight(0).ScrollY().Pad(20).PadTop(6).PadBottom(8).Gap(12))
         {
             using (Segmented(label: "How it goes back").FillWidth().Fill(Colors.Background).Border(1, Colors.Border))
             {
@@ -52,7 +52,7 @@ public sealed partial class ReturnPage
             if (found.NeedsManager)
                 Approval();
         }
-        using (Column().Pad(20).PadTop(8).Gap(12).KeepSize())
+        using (Column().Pad(20).PadTop(8).PadBottom(12).Gap(8).KeepSize())
         {
             // Here and not above, where a refused PIN's reason could be scrolled out of sight.
             ProblemBanner();

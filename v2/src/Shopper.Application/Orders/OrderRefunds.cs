@@ -141,16 +141,26 @@ public sealed class OrderRefunds(CommandRunner commands, NpgsqlDataSource source
         await using var db = await source.OpenConnectionAsync(ct);
         var rows = await db.QueryAsync(
             $"""
-            SELECT r.org_id,r.id FROM order_refund r JOIN order_payment p ON p.org_id=r.org_id AND p.id=r.order_payment_id
-            WHERE r.order_payment_id={payment} AND p.provider='paystack' AND r.status IN ('pending','requested','failed')
-              AND r.reason IN ('late_payment','duplicate_payment') AND r.amount={sent.Amount} AND {sent.Currency}='GHS'
-              AND (r.provider_reference IS NULL OR r.provider_reference={sent.RefundId} OR r.provider_reference={sent.RefundReference}
-                   OR (r.status='failed' AND {sent.Kind}='refund.processed' AND {sent.RefundId}::text IS NOT NULL))
+            SELECT r.org_id,r.id,r.status,r.provider_reference FROM order_refund r
+            JOIN order_payment p ON p.org_id=r.org_id AND p.id=r.order_payment_id
+            WHERE r.order_payment_id={payment} AND p.provider='paystack' AND r.amount={sent.Amount} AND {sent.Currency}='GHS'
+              AND (r.reason IN ('late_payment','duplicate_payment','declined','cancelled','short_pick')
+                OR (r.reason IN ('not_accepted','not_fulfilled','uncollected')
+                  AND r.provider_reference IN ({sent.RefundId},{sent.RefundReference})))
             """,
-            r => (r.GetGuid(0), r.GetGuid(1)),
+            r => (Org: r.GetGuid(0), Id: r.GetGuid(1), Status: r.GetString(2), Reference: r.Text(3)),
             ct
         );
-        return rows is [var match] ? match : default;
+        // A cancelled half-pick can produce two equal refunds. Include processed rows when checking for a replay.
+        var named = rows.Where(r => r.Reference != null && (r.Reference == sent.RefundId || r.Reference == sent.RefundReference))
+            .ToList();
+        if (named is [var match])
+            return match.Status == "processed" ? default : (match.Org, match.Id);
+        if (rows is not [var only] || only.Status == "processed")
+            return default;
+        return only.Reference == null || (only.Status == "failed" && sent.Kind == "refund.processed" && sent.RefundId != null)
+            ? (only.Org, only.Id)
+            : default;
     }
 
     /// <summary>Only a success can follow a failure, or settle a refund still waiting to be sent.</summary>
@@ -183,5 +193,5 @@ public sealed class OrderRefunds(CommandRunner commands, NpgsqlDataSource source
         );
 
     private static AuditDetails About(Guid id, string status) =>
-        new(new JsonObject { ["refundId"] = id.ToString(), ["status"] = status });
+        new(new JsonObject { ["refundId"] = id.ToString(), ["status"] = status }) { Entity = "order_refund", EntityId = id };
 }

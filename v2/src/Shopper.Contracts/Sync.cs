@@ -62,7 +62,13 @@ public sealed record SignaturesReply(IReadOnlyList<JsonElement> Signatures);
 public sealed record StoreSignal(Guid StoreId, string Topic, long Head);
 
 /// <summary>A price change from the native till, made by the person signed in there.</summary>
-public sealed record SetPriceRequest(long Amount, string Reason, bool ThisBranchOnly = false, DateTimeOffset? ValidFrom = null);
+public sealed record SetPriceRequest(
+    long Amount,
+    string Reason,
+    bool ThisBranchOnly = false,
+    DateTimeOffset? ValidFrom = null,
+    string? ExpectedVersion = null
+);
 
 public sealed record SetPriceResponse(Price Price, long? PreviousAmount);
 

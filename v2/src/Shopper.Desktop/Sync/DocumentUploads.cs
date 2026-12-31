@@ -130,7 +130,7 @@ internal sealed partial class DocumentUploads(RegisterFile register, ShopClient 
                 await SettleAsync(lane, document, result, refused);
                 settled = true;
             }
-            catch (Exception failed) when (failed is ServerRefused or ServerUnreachable)
+            catch (Exception failed) when (failed is ServerRefused { Code: not "MOVING" } or ServerUnreachable)
             {
                 await PostponeAsync(lane, document, failed.Message);
                 break;

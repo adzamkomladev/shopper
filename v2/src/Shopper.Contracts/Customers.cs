@@ -70,7 +70,12 @@ public sealed record HoldView(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? Value = null
 );
 
-public sealed record HoldReply(Guid RequestId, HoldView Hold, [property: JsonIgnore] bool Replayed = false);
+public sealed record HoldReply(
+    Guid RequestId,
+    HoldView Hold,
+    [property: JsonIgnore] bool Replayed = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? ConfirmedAt = null
+);
 
 public sealed record AccountPaymentUpload(Guid RequestId, string Proof, AccountPaymentEvent Payment) : RegisterUpload(Proof);
 

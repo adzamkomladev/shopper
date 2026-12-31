@@ -19,7 +19,8 @@ internal sealed record Hold(
     Guid DeviceId,
     Guid BranchId,
     Guid CashierId,
-    bool Lapsed = false
+    bool Lapsed = false,
+    DateTimeOffset? RetiredHoldStart = null
 )
 {
     /// <summary>What the hold pays. A point is worth what it was when the hold was taken.</summary>
@@ -35,7 +36,7 @@ internal sealed record Hold(
         scope.Db.FirstAsync(
             $"""
             SELECT id, customer_id, kind, amount, points, point_value, status, device_id, branch_id, cashier_id,
-              created_at <= now() - interval '1 hour' FROM account_hold
+              created_at <= now() - interval '1 hour', CASE WHEN released_by_merge THEN created_at END FROM account_hold
             WHERE org_id = {scope.OrgId} AND id = {id} FOR UPDATE
             """,
             r => new Hold(
@@ -49,7 +50,8 @@ internal sealed record Hold(
                 r.GetGuid(7),
                 r.GetGuid(8),
                 r.GetGuid(9),
-                r.GetBoolean(10)
+                r.GetBoolean(10),
+                r.IsDBNull(11) ? null : r.Time(11)
             ),
             ct
         );

@@ -23,7 +23,7 @@ public sealed class Till : IAsyncDisposable
     private readonly LiveConnection _live;
     private readonly TillSync _sync;
 
-    private Till(RegisterFile register, RegisterSecrets secrets, LocalStore store, TillClock clock)
+    private Till(RegisterHome home, RegisterFile register, RegisterSecrets secrets, LocalStore store, TillClock clock)
     {
         Register = register;
         Store = store;
@@ -45,7 +45,9 @@ public sealed class Till : IAsyncDisposable
         Returns = new ReturnDesk(register, Client, store, commands, catalogue, Shifts, Approvals, clock, Version);
         Settings = new SettingsDesk(register, store, commands, clock);
         Printing = new PrintDesk(register, store, commands, Shifts, clock);
-        _sync = new TillSync(new Exchange(register, Client, store, commands, catalogue, Approvals, clock, Version));
+        _sync = new TillSync(
+            new Exchange(register, Client, store, commands, catalogue, Approvals, clock, Version, new Relocation(home, register))
+        );
         _live = new LiveConnection(register.Server, trust, device, _sync.Nudge, _sync.Reconnected);
     }
 
@@ -82,7 +84,7 @@ public sealed class Till : IAsyncDisposable
                 db.First($"SELECT clock_offset_ms FROM till_state WHERE device_id = {register.DeviceId}", r => r.GetInt64(0))
             )
         );
-        var till = new Till(register, secrets, store, clock);
+        var till = new Till(home, register, secrets, store, clock);
         await till.Devices.ApplyAsync((await till.Settings.ReadAsync()).Value);
         return till;
     }

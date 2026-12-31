@@ -47,9 +47,16 @@ public sealed class FiscalArchives(CommandRunner commands)
         );
         foreach (var (org, store, latest, present) in waiting)
         {
-            var context = new CommandContext(org, appVersion);
-            if (!await RequestAsync(context, store, latest, ct))
-                await RequestAsync(context, store, present, ct);
+            try
+            {
+                var context = new CommandContext(org, appVersion);
+                if (!await RequestAsync(context, store, latest, ct))
+                    await RequestAsync(context, store, present, ct);
+            }
+            catch (RuleException locked) when (locked.Code == "MOVING")
+            {
+                // Leave the pending documents to the new authority without holding up other shops at boot.
+            }
         }
     }
 

@@ -39,7 +39,7 @@ public sealed class Sms(TextService settings) : IDisposable
 {
     private readonly HttpClient _client = new() { BaseAddress = settings.Address, Timeout = TimeSpan.FromSeconds(10) };
 
-    public async Task SendAsync(string phone, string message, CancellationToken ct)
+    public async Task<string?> SendAsync(string phone, string message, CancellationToken ct)
     {
         var data = new JsonObject
         {
@@ -52,11 +52,16 @@ public sealed class Sms(TextService settings) : IDisposable
         request.Content = JsonContent.Create(data, MailJson.Default.JsonObject);
         using var response = await _client.SendAsync(request, ct);
         response.EnsureSuccessStatusCode();
-        if (
-            (await response.Content.ReadFromJsonAsync(MailJson.Default.JsonObject, ct))?["status"]?.GetValue<string>()
-            != "success"
-        )
+        var reply = await response.Content.ReadFromJsonAsync(MailJson.Default.JsonObject, ct);
+        if (reply?["status"]?.GetValue<string>() != "success")
             throw new HttpRequestException("The text message was not accepted.");
+        return
+            reply["data"] is JsonArray { Count: > 0 } rows
+            && rows[0] is JsonObject first
+            && first["id"] is JsonValue value
+            && value.TryGetValue<string>(out var id)
+            ? id
+            : null;
     }
 
     public void Dispose() => _client.Dispose();

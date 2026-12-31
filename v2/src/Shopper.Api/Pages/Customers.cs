@@ -10,7 +10,10 @@ using Shopper.Persistence.Commands;
 
 namespace Shopper.Api.Pages;
 
-public sealed record CustomerRights(bool Edit, bool Manage, bool Statements);
+public sealed record CustomerRights(bool Edit, bool Manage, bool ShopWide)
+{
+    public bool Statements => Manage && ShopWide;
+}
 
 public sealed record CustomersPage(
     string Search,
@@ -52,7 +55,7 @@ public sealed record CustomersPage(
                 new CustomerRights(
                     user.Permissions.Contains(Permissions.WriteCustomers),
                     user.Permissions.Contains(Permissions.ManageCustomers),
-                    user.Branches.Length == 0 && user.Permissions.Contains(Permissions.ManageCustomers)
+                    user.Branches.Length == 0
                 )
             )
         );

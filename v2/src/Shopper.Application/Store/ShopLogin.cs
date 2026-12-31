@@ -1,5 +1,4 @@
 using System.Buffers.Text;
-using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using Shopper.Application.Verification;
@@ -174,14 +173,7 @@ public sealed class ShopLogin(CommandRunner commands, PublicSite site, TextServi
         return token;
     }
 
-    public string Code(Guid id, int send)
-    {
-        var prefix = site.Token("shop-code", id, send.ToString(CultureInfo.InvariantCulture)).AsSpan(0, 8);
-        return (uint.Parse(prefix, NumberStyles.HexNumber, CultureInfo.InvariantCulture) % 1_000_000).ToString(
-            "D6",
-            CultureInfo.InvariantCulture
-        );
-    }
+    public string Code(Guid id, int send) => site.Code("shop-code", id, send);
 
     private string Digest(Guid id, string code) => site.Token("shop-otp", id, code);
 

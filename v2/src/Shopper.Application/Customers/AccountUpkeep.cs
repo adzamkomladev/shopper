@@ -136,8 +136,8 @@ public sealed class AccountUpkeep(CommandRunner commands, NpgsqlDataSource sourc
         if (account is null)
             return null;
         var credit = await db.QueryAsync(
-            $"SELECT kind, amount, occurred_at FROM credit_entry WHERE org_id = {orgId} AND customer_id = {customerId}",
-            r => new CreditLine(r.GetString(0), r.GetInt64(1), r.Time(2)),
+            $"SELECT kind, amount, occurred_at, reason FROM credit_entry WHERE org_id = {orgId} AND customer_id = {customerId}",
+            r => new CreditLine(r.GetString(0), r.GetInt64(1), r.Time(2), r.Text(3)),
             ct
         );
         var points = await db.QueryAsync(

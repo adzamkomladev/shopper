@@ -8,7 +8,16 @@ using Shopper.Domain.Sales;
 
 namespace Shopper.Desktop.Selling;
 
-public sealed record FoundProduct(Guid Id, string Sku, string Name, string Unit, long? Price, string? MatchedBarcode = null);
+public sealed record FoundProduct(
+    Guid Id,
+    string Sku,
+    string Name,
+    string Unit,
+    long? Price,
+    string? MatchedBarcode = null,
+    string PriceVersion = "",
+    bool BranchPrice = false
+);
 
 /// <summary>
 /// The products, prices and taxes this till sells from. Kept in memory between changes, so a scan does not read the whole
@@ -65,14 +74,20 @@ public sealed class LocalCatalogue(Guid orgId, Guid branchId)
                 .Select(id => references.Products.GetValueOrDefault(id))
                 .OfType<Product>()
                 .Take(MostResults)
-                .Select(p => new FoundProduct(
-                    p.Id,
-                    p.Sku,
-                    p.Name,
-                    p.BaseUnit,
-                    references.PriceAt(p.Id, branchId, at)?.Amount,
-                    p.Id == exact ? query : null
-                )),
+                .Select(p =>
+                {
+                    var current = references.PriceAt(p.Id, branchId, at);
+                    return new FoundProduct(
+                        p.Id,
+                        p.Sku,
+                        p.Name,
+                        p.BaseUnit,
+                        current?.Amount,
+                        p.Id == exact ? query : null,
+                        current?.Id.ToString() ?? "",
+                        current?.BranchId != null
+                    );
+                }),
         ];
     }
 

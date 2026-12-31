@@ -35,25 +35,12 @@ public sealed class LoyaltyProgramme(CommandRunner commands)
     /// <summary>Switching points off keeps every balance; customers can spend them again when it is switched on.</summary>
     public Task<LoyaltySettings> SetAsync(CommandContext context, LoyaltySettings settings, CancellationToken ct)
     {
-        if (settings is not { EarnBps: >= 0 and <= 10_000, PointValue: >= 0, ExpiryDays: >= 0 and <= 3_650 })
-            throw new RuleException("LOYALTY_INVALID", "Check the points settings.");
-        if (settings.Enabled && settings is not { EarnBps: > 0, PointValue: > 0 })
-            throw new RuleException("LOYALTY_INVALID", "Say how much customers earn and what a point is worth first.");
         return commands.RunAsync(
             "loyalty.settings.set",
             context,
             async scope =>
             {
-                var before = await LoyaltySettings.ReadAsync(scope.Db, scope.OrgId, ct);
-                await scope.Db.ExecuteAsync(
-                    $"""
-                    UPDATE org SET loyalty_enabled = {settings.Enabled}, loyalty_earn_bps = {settings.EarnBps},
-                      loyalty_point_value = {settings.PointValue}, loyalty_expiry_days = {settings.ExpiryDays}, updated_at = now()
-                    WHERE id = {scope.OrgId}
-                    """,
-                    ct
-                );
-                await AccountWakes.EveryoneAsync(scope, ct);
+                var before = await ApplyAsync(scope, settings, ct);
                 var audit = new AuditDetails(settings.View())
                 {
                     Entity = "org",
@@ -65,5 +52,24 @@ public sealed class LoyaltyProgramme(CommandRunner commands)
             },
             ct
         );
+    }
+
+    internal static async Task<LoyaltySettings> ApplyAsync(CommandScope scope, LoyaltySettings settings, CancellationToken ct)
+    {
+        if (settings is not { EarnBps: >= 0 and <= 10_000, PointValue: >= 0, ExpiryDays: >= 0 and <= 3_650 })
+            throw new RuleException("LOYALTY_INVALID", "Check the points settings.");
+        if (settings.Enabled && settings is not { EarnBps: > 0, PointValue: > 0 })
+            throw new RuleException("LOYALTY_INVALID", "Say how much customers earn and what a point is worth first.");
+        var before = await LoyaltySettings.ReadAsync(scope.Db, scope.OrgId, ct);
+        await scope.Db.ExecuteAsync(
+            $"""
+            UPDATE org SET loyalty_enabled = {settings.Enabled}, loyalty_earn_bps = {settings.EarnBps},
+              loyalty_point_value = {settings.PointValue}, loyalty_expiry_days = {settings.ExpiryDays}, updated_at = now()
+            WHERE id = {scope.OrgId}
+            """,
+            ct
+        );
+        await AccountWakes.EveryoneAsync(scope, ct);
+        return before;
     }
 }

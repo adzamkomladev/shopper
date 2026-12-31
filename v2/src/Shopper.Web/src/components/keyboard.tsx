@@ -26,6 +26,11 @@ export function Keyboard() {
     F1: show,
     'Ctrl+/': show,
     'Ctrl+Shift+L': () => router.post(routes.signOut.url()),
+    // Some browsers keep Ctrl+1 for their own tabs, so Alt+M does the same.
+    ...(viewer.mayManage && {
+      'Ctrl+1': () => router.visit(routes.manage.url()),
+      'Alt+M': () => router.visit(routes.manage.url()),
+    }),
     ...(viewer.maySell && { 'Alt+S': () => router.visit(routes.checkout.url()) }),
     ...(viewer.mayRunShifts && {
       'Alt+H': () => router.visit(routes.shifts.url()),
@@ -37,6 +42,14 @@ export function Keyboard() {
     ...(viewer.maySeeSales && { 'Alt+P': () => router.visit(routes.sales.url()) }),
   }
   const hints = [
+    ...(viewer.mayManage
+      ? [
+          ['Management', 'Ctrl+1 or Alt+M'],
+          ['Search or refresh a management list', '/ or F8'],
+          ['Management tasks, in order', 'Alt+1 to 9'],
+          ['Previous or next page', '[ or ]'],
+        ]
+      : []),
     ...(viewer.maySell
       ? [
           ['Checkout', 'Alt+S'],

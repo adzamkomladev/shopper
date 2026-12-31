@@ -76,7 +76,7 @@ public sealed partial class Counter
             var tender = onAccount
                 ? new SaleTender(id, kind, meant)
                 : new SaleTender(id, kind, hold.Hold.Value ?? 0, Points: points);
-            return await PayAsync(cashier, basket, tender);
+            return await PayAsync(cashier, basket, tender, hold.ConfirmedAt);
         }
         catch
         {
@@ -86,7 +86,7 @@ public sealed partial class Counter
         }
     }
 
-    private Task<HoldReply> HoldAsync(
+    private async Task<HoldReply> HoldAsync(
         Cashier cashier,
         Guid id,
         Guid customerId,
@@ -106,22 +106,36 @@ public sealed partial class Counter
             onAccount ? amount : null,
             onAccount ? null : (int)points
         );
-        return OnlineAsync(() => client.HoldAsync(new(Guid.CreateVersion7(), cashier.Session.Token, body), ct));
+        var result = await OnlineAsync(() => client.HoldAsync(new(Guid.CreateVersion7(), cashier.Session.Token, body), ct));
+        if (result.Hold.Status != "held")
+            throw new RuleException(
+                "INVALID_PAYMENT",
+                "This customer payment is no longer reserved. Remove it and take another payment."
+            );
+        return result;
     }
 
     /// <summary>
     /// After an hour the server may give what it set aside to another till, so a basket that stood that long asks for it
     /// again, under the same id.
     /// </summary>
-    private async Task RenewHoldsAsync(Cashier cashier, BasketView basket, DateTimeOffset now)
+    private async Task<DateTimeOffset> RenewHoldsAsync(Cashier cashier, BasketView basket, DateTimeOffset now)
     {
         if (basket.Customer is not { } customer)
-            return;
-        foreach (var old in basket.Payments.Where(p => p.OnAccount && now - p.At > HoldAge))
+            return now;
+        var earliest = now;
+        foreach (var old in basket.Payments.Where(p => p.OnAccount))
         {
+            if (old.At > earliest)
+                earliest = old.At;
+            if (now - old.At <= HoldAge)
+                continue;
             var (id, kind, amount, points) = (old.Tender.Id, old.Tender.Kind, old.Tender.Amount, old.Tender.Points ?? 0);
-            await HoldAsync(cashier, id, customer.Id, kind, amount, points, CancellationToken.None);
+            var reply = await HoldAsync(cashier, id, customer.Id, kind, amount, points, CancellationToken.None);
+            if (reply.ConfirmedAt is { } held && held > earliest)
+                earliest = held;
         }
+        return earliest;
     }
 
     /// <summary>Frees what was set aside. Best effort: the server lets it lapse within the hour anyway.</summary>

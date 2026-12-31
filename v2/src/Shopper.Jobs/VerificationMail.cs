@@ -19,6 +19,32 @@ internal sealed class VerificationHandler(NpgsqlDataSource source, PublicSite si
     public async Task HandleAsync(VerificationMail job, CancellationToken cancellationToken)
     {
         await using var db = await source.OpenConnectionAsync(cancellationToken);
+        if (job.OrgId != job.RequestId)
+        {
+            var email = await db.FirstAsync(
+                $"""
+                SELECT email FROM invitation WHERE org_id={job.OrgId} AND id={job.RequestId} AND status='pending' AND expires_at>now()
+                  AND token_digest={Shopper.Domain.Audit.CanonicalJson.Sha256(site.Token("invitation", job.RequestId))}
+                """,
+                r => r.GetString(0),
+                cancellationToken
+            );
+            if (email is null)
+                return;
+            await db.CloseAsync();
+            var link = new Uri(
+                site.Origin!,
+                $"/accept-invitation?id={job.RequestId}&token={site.Token("invitation", job.RequestId)}"
+            );
+            await mail.SendAsync(
+                job.RequestId,
+                email,
+                "Join your shop on Shopper",
+                $"Use this private invitation within seven days.\n\n{link}\n\nIf you did not expect this invitation, ignore it.",
+                cancellationToken
+            );
+            return;
+        }
         var address = await db.FirstAsync(
             $"""
             SELECT email FROM registration_request WHERE id={job.OrgId} AND completed_at IS NULL AND expires_at>now()
@@ -44,7 +70,15 @@ public sealed class PublicMail(PublicSite site) : IDisposable
 {
     private readonly HttpClient _client = new() { BaseAddress = site.Mail, Timeout = TimeSpan.FromSeconds(15) };
 
-    public async Task SendAsync(Guid delivery, string to, string subject, string text, CancellationToken ct, byte[]? pdf = null)
+    public async Task<string?> SendAsync(
+        Guid delivery,
+        string to,
+        string subject,
+        string text,
+        CancellationToken ct,
+        byte[]? pdf = null,
+        string filename = "receipt.pdf"
+    )
     {
         var email = new JsonObject
         {
@@ -55,7 +89,7 @@ public sealed class PublicMail(PublicSite site) : IDisposable
         };
         if (pdf is not null)
             email["attachments"] = new JsonArray(
-                new JsonObject { ["filename"] = "receipt.pdf", ["content"] = Convert.ToBase64String(pdf) }
+                new JsonObject { ["filename"] = filename, ["content"] = Convert.ToBase64String(pdf) }
             );
         using var request = new HttpRequestMessage(HttpMethod.Post, "emails");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", site.Key);
@@ -63,6 +97,10 @@ public sealed class PublicMail(PublicSite site) : IDisposable
         request.Content = JsonContent.Create(email, MailJson.Default.JsonObject);
         using var response = await _client.SendAsync(request, ct);
         response.EnsureSuccessStatusCode();
+        if (response.Content.Headers.ContentLength == 0)
+            return null;
+        var reply = await response.Content.ReadFromJsonAsync(MailJson.Default.JsonObject, ct);
+        return reply?["id"] is JsonValue value && value.TryGetValue<string>(out var id) ? id : null;
     }
 
     public void Dispose() => _client.Dispose();

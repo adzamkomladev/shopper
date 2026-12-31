@@ -28,6 +28,8 @@ export function CustomerPanel({ file, number, may, points, onClose }: Props) {
   const { customer, account } = file
   const done = () => setDoing(null)
   const archived = customer.archivedAt !== null
+  // A limit or an archive applies at every branch, so a manager of only some branches cannot change it.
+  const everywhere = may.manage && may.shopWide
   const archive = () =>
     router.visit(archived ? routes.customers.restore(customer.id) : routes.customers.archive(customer.id), {
       preserveScroll: true,
@@ -64,10 +66,10 @@ export function CustomerPanel({ file, number, may, points, onClose }: Props) {
               Take a payment
             </Button>
           )}
-          <div className="grid auto-cols-fr grid-flow-col gap-2">
-            {may.manage && !archived && <Button onClick={() => setDoing('limit')}>Credit limit</Button>}
+          <div className="grid auto-cols-fr grid-flow-col gap-2 empty:hidden">
+            {everywhere && !archived && <Button onClick={() => setDoing('limit')}>Credit limit</Button>}
             {may.edit && !archived && <Button onClick={() => setDoing('edit')}>Edit</Button>}
-            {may.manage && <Button onClick={archive}>{archived ? 'Bring back' : 'Archive'}</Button>}
+            {everywhere && <Button onClick={archive}>{archived ? 'Bring back' : 'Archive'}</Button>}
           </div>
           {may.statements && !archived && (
             <Link

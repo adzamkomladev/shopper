@@ -26,7 +26,7 @@ public sealed partial class TillApp
         if (sender != _drawer)
             return;
         (_counter, _prices, _sales, _settings, _drawer, _at) = (null, null, null, null, null, Screen.Checkout);
-        var page = new ClosedPage(_cashier!, report, OpenNext, SignOut);
+        var page = new ClosedPage(_cashier!, report, OpenNext, SignOut, MayManage ? ManageBeforeShift : null);
         _start = page;
         page.Open();
         Invalidate();
@@ -34,7 +34,7 @@ public sealed partial class TillApp
 
     private void OpenNext()
     {
-        _start = new ShiftPage(_till!, _cashier!, StartSelling, SignOut);
+        _start = new ShiftPage(_till!, _cashier!, StartSelling, SignOut, MayManage ? ManageBeforeShift : null);
         Invalidate();
     }
 }

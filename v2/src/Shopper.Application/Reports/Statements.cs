@@ -7,28 +7,10 @@ using Shopper.Persistence.Commands;
 
 namespace Shopper.Application.Reports;
 
-public sealed record StatementPeriod(DateOnly From, DateOnly To);
-
-public sealed record StatementEntry(string Kind, string? Method, long Amount, long Balance, DateTimeOffset OccurredAt);
-
-public sealed record StatementShop(string Name);
-
-public sealed record StatementCustomer(string Name, string Phone);
-
-public sealed record StatementDocument(
-    int V,
-    StatementShop Shop,
-    StatementCustomer Customer,
-    StatementPeriod Period,
-    long Opening,
-    List<StatementEntry> Entries,
-    long Closing
-);
-
 internal sealed record StatementKey(Guid LinkId, Guid OrgId, Guid CustomerId, DateOnly From, DateOnly To, long Exp);
 
 /// <summary>V1 public links are credentials. The signature and the live, revocable row are both required.</summary>
-public sealed class Statements(CommandRunner commands, string? secret)
+public sealed partial class Statements(CommandRunner commands, string? secret)
 {
     public Task<string> IssueAsync(CommandContext context, Guid customer, StatementPeriod period, CancellationToken ct)
     {
@@ -109,45 +91,54 @@ public sealed class Statements(CommandRunner commands, string? secret)
                 );
                 if (account is null)
                     return new(null, null);
-                var start = link.From.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-                var end = link.To.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc).AddDays(1);
-                var opening = await scope.Db.FirstAsync(
-                    $"""
-                    SELECT coalesce(sum(amount),0)::bigint FROM credit_entry
-                    WHERE org_id={link.OrgId} AND customer_id={link.CustomerId} AND occurred_at<{start}
-                    """,
-                    r => r.GetInt64(0),
-                    ct
-                );
-                var entries = await scope.Db.QueryAsync(
-                    $"""
-                    SELECT kind,method,amount,({opening}::bigint+sum(amount) OVER (ORDER BY occurred_at,id))::bigint,occurred_at
-                    FROM credit_entry WHERE org_id={link.OrgId} AND customer_id={link.CustomerId}
-                    AND occurred_at>={start} AND occurred_at<{end} ORDER BY occurred_at,id
-                    """,
-                    r => new StatementEntry(
-                        r.GetString(0),
-                        r.IsDBNull(1) ? null : r.GetString(1),
-                        r.GetInt64(2),
-                        r.GetInt64(3),
-                        r.Time(4)
-                    ),
-                    ct
-                );
-                return new(
-                    new StatementDocument(
-                        1,
-                        new(account.Shop),
-                        new(account.Name, account.Phone),
-                        new(link.From, link.To),
-                        opening,
-                        entries,
-                        entries.LastOrDefault()?.Balance ?? opening
-                    ),
-                    About(link.LinkId)
-                );
+                var document = await DocumentAsync(scope, link, account.Shop, new(account.Name, account.Phone), ct);
+                return new(document, About(link.LinkId));
             },
             ct
+        );
+    }
+
+    private static async Task<StatementDocument> DocumentAsync(
+        CommandScope scope,
+        StatementKey link,
+        string shop,
+        StatementCustomer customer,
+        CancellationToken ct
+    )
+    {
+        var start = link.From.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var end = link.To.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc).AddDays(1);
+        var opening = await scope.Db.FirstAsync(
+            $"""
+            SELECT coalesce(sum(amount),0)::bigint FROM credit_entry
+            WHERE org_id={link.OrgId} AND customer_id={link.CustomerId} AND occurred_at<{start}
+            """,
+            r => r.GetInt64(0),
+            ct
+        );
+        var entries = await scope.Db.QueryAsync(
+            $"""
+            SELECT kind,method,amount,({opening}::bigint+sum(amount) OVER (ORDER BY occurred_at,id))::bigint,occurred_at
+            FROM credit_entry WHERE org_id={link.OrgId} AND customer_id={link.CustomerId}
+            AND occurred_at>={start} AND occurred_at<{end} ORDER BY occurred_at,id
+            """,
+            r => new StatementEntry(
+                r.GetString(0),
+                r.IsDBNull(1) ? null : r.GetString(1),
+                r.GetInt64(2),
+                r.GetInt64(3),
+                r.Time(4)
+            ),
+            ct
+        );
+        return new(
+            1,
+            new(shop),
+            customer,
+            new(link.From, link.To),
+            opening,
+            entries,
+            entries.LastOrDefault()?.Balance ?? opening
         );
     }
 

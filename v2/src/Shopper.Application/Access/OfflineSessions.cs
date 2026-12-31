@@ -86,7 +86,7 @@ public sealed class OfflineSessions(CommandRunner commands, SessionGrants grants
                     $"""
                     SELECT token_hash={hash} AND parent_session_id={offline.ParentSessionId} AND device_id={register.DeviceId}
                         AND branch_id={register.BranchId} AND revoked_at IS NULL
-                    FROM cashier_session WHERE org_id={scope.OrgId} AND id={id}
+                    FROM cashier_session WHERE org_id={scope.OrgId} AND id={id} AND token_hash NOT LIKE 'moved:%'
                     """,
                     r => (bool?)r.GetBoolean(0),
                     ct
@@ -113,7 +113,14 @@ public sealed class OfflineSessions(CommandRunner commands, SessionGrants grants
                     INSERT INTO cashier_session (id,org_id,device_id,branch_id,user_id,role_id,role_name,token_hash,
                         issued_at,expires_at,permissions,parent_session_id)
                     VALUES ({id},{scope.OrgId},{register.DeviceId},{register.BranchId},{parent.User},{parent.Role},{parent.Name},
-                        {hash},{offline.IssuedAt},{parent.Until},{(JsonNode)permissions},{offline.ParentSessionId}) ON CONFLICT DO NOTHING
+                        {hash},{offline.IssuedAt},{parent.Until},{(JsonNode)permissions},{offline.ParentSessionId})
+                    ON CONFLICT (id) DO UPDATE SET token_hash=excluded.token_hash,
+                        expires_at=least(cashier_session.expires_at,excluded.expires_at)
+                    WHERE cashier_session.org_id=excluded.org_id AND cashier_session.device_id=excluded.device_id
+                        AND cashier_session.branch_id=excluded.branch_id AND cashier_session.user_id=excluded.user_id
+                        AND cashier_session.role_id=excluded.role_id AND cashier_session.issued_at=excluded.issued_at
+                        AND cashier_session.parent_session_id=excluded.parent_session_id AND cashier_session.revoked_at IS NULL
+                        AND excluded.permissions @> cashier_session.permissions AND cashier_session.token_hash LIKE 'moved:%'
                     """,
                     ct
                 );

@@ -1,0 +1,27 @@
+import { expect, test } from '@playwright/test'
+
+test.use({ baseURL: process.env.SHOPPER_WEB_URL || 'http://127.0.0.1:5180' })
+
+test('dead stock can be checked for a day and period by keyboard', async ({ page }) => {
+  await page.goto('/sign-in')
+  await page.getByLabel('Email').fill('ama@makola.test')
+  await page.getByLabel('Password').fill('makola-owner')
+  await page.keyboard.press('Enter')
+  await page.waitForURL((url) => !url.pathname.includes('sign-in'))
+  await page.goto('/manage?section=dead-stock')
+  await expect(page.getByRole('heading', { name: 'Dead stock' })).toBeVisible()
+  const day = page.getByLabel('As of')
+  await day.fill('2026-10-31')
+  await expect(page).toHaveURL(/day=2026-10-31/)
+  const days = page.getByLabel('Days without sales')
+  await expect(days.locator('option')).toHaveText(['30 days', '60 days', '90 days'])
+  await days.focus()
+  await page.keyboard.press('End')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/days=90/)
+  await expect(days).toHaveValue('90')
+  await expect(page.getByText(/no sales for 90 days/i)).toBeVisible()
+  await page.reload()
+  await expect(day).toHaveValue('2026-10-31')
+  await expect(days).toHaveValue('90')
+})

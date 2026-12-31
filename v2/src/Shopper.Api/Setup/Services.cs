@@ -19,6 +19,7 @@ using Shopper.Application.Sales;
 using Shopper.Application.Setup;
 using Shopper.Application.Shifts;
 using Shopper.Application.Stock;
+using Shopper.Application.Verification;
 using Shopper.Contracts;
 using Shopper.Domain;
 using Shopper.Jobs;
@@ -50,10 +51,16 @@ internal static class Services
             json.RespectRequiredConstructorParameters = true;
         });
         services.AddSingleton(_ => NpgsqlDataSource.Create(database));
-        services.AddSingleton<CommandRunner>();
+        services.AddSingleton(s => new CommandRunner(
+            s.GetRequiredService<NpgsqlDataSource>(),
+            s.GetRequiredService<IJobOutbox>(),
+            hosted: s.GetRequiredService<PublicSite>().Origin is not null
+        ));
         services.AddSingleton(new AppVersion(Build.Version));
         services.AddSingleton<Prices>();
+        services.AddSingleton<Shopper.Application.Management.ManagementDesk>();
         services.AddSingleton<Enrollment>();
+        services.AddSingleton<Relocation>();
         services.AddSingleton<ReceiptBlocks>();
         services.AddSingleton<CashierLogin>();
         services.AddSingleton<SaleAcceptance>();

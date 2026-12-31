@@ -101,13 +101,13 @@ internal static class OrderSettlement
             0,
             lines,
             totals,
+            Money.Subtract(amount, totals.Gross),
+            amount,
             0,
-            totals.Gross,
-            0,
-            totals.Gross,
+            amount,
             null,
             null,
-            [new SaleTender(payment, method, totals.Gross, payment.ToString())]
+            [new SaleTender(payment, method, amount, payment.ToString())]
         );
         var names = await DocumentRecords.NamesAsync(
             scope,

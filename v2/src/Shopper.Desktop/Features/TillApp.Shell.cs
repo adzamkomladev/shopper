@@ -14,11 +14,14 @@ public sealed partial class TillApp
         Settings,
         Stock,
         Shift,
+        Management,
     }
 
     private void Working()
     {
-        // v1's numbers. Its Ctrl+1 is the dashboard, which v2 does not have yet.
+        // v1's numbers, with Management where its dashboard was.
+        if (MayManage)
+            Shortcut(Keys.D1, KeyModifiers.Ctrl, GoCommand(Screen.Management));
         Shortcut(Keys.F1, HelpCommand);
         Shortcut(Keys.Slash, KeyModifiers.Ctrl, HelpCommand);
         Shortcut(Keys.S, KeyModifiers.Alt, GoCommand(Screen.Checkout));
@@ -43,11 +46,15 @@ public sealed partial class TillApp
         Shortcut(Keys.L, KeyModifiers.Ctrl | KeyModifiers.Shift, SignOutCommand);
         using (Column().Grow())
         {
-            using (Row().MinHeight(56).PadX(24).Gap(16).ItemsCenter().Fill(Colors.Surface).KeepSize())
+            var narrow = Below(1200);
+            using (Row().MinHeight(56).PadX(narrow ? 12 : 24).Gap(narrow ? 8 : 16).ItemsCenter().Fill(Colors.Surface).KeepSize())
             {
-                Icon(Look.Receipt, role: Role.Decoration).Size(24).TextColor(Colors.AccentText);
+                if (!narrow)
+                    Icon(Look.Receipt, role: Role.Decoration).Size(24).TextColor(Colors.AccentText);
                 using (Tabs(label: "Screens"))
                 {
+                    if (MayManage)
+                        To("Management", Screen.Management, "Ctrl+1");
                     To("Checkout", Screen.Checkout, "Ctrl+2");
                     To("Prices", Screen.Prices, "Ctrl+3");
                     if (MaySeeStock)
@@ -82,6 +89,7 @@ public sealed partial class TillApp
                         Screen.Sales => _sales!,
                         Screen.Settings => _settings!,
                         Screen.Shift => _drawer!,
+                        Screen.Management => _management!,
                         _ => (View)_counter!,
                     }
                 );
@@ -109,7 +117,9 @@ public sealed partial class TillApp
         using (Row(role: Role.Status).Gap(8).ItemsCenter().Tooltip(status.Problem))
         {
             Box().Size(8).Radius(4).Fill(colour);
-            Button(Server(status.Server), ToggleStatusCommand, ButtonKind.Ghost).MinHeight(44).Tooltip("Register status · F10");
+            // Beside a manager's seven tabs there is no room for the longer words. The status dialog has them.
+            var words = Below(1200) && status.Server == ServerState.Offline ? "Offline" : Server(status.Server);
+            Button(words, ToggleStatusCommand, ButtonKind.Ghost).MinHeight(44).Tooltip("Register status · F10");
             if (status.Blocked > 0)
                 Text($"{status.Blocked} refused, call support").Small().Bold().TextColor(Colors.Error);
             else if (status.Pending > 0)
@@ -137,6 +147,8 @@ public sealed partial class TillApp
             _stock!.Open();
         else if (screen == Screen.Shift)
             _drawer!.Open();
+        else if (screen == Screen.Management)
+            _management!.Open();
         else if (screen == Screen.Prices)
         {
             _prices!.Refresh();

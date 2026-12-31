@@ -57,16 +57,25 @@ public sealed class FiscalLane(CommandRunner commands, NpgsqlDataSource source, 
             ct
         );
         foreach (var store in waiting)
-            await commands.RunAsync(
-                "fiscal.resume",
-                new CommandContext(store.OrgId, appVersion),
-                scope =>
-                {
-                    scope.Stage(store);
-                    return Task.FromResult(new Outcome<bool>(true, null));
-                },
-                ct
-            );
+        {
+            try
+            {
+                await commands.RunAsync(
+                    "fiscal.resume",
+                    new CommandContext(store.OrgId, appVersion),
+                    scope =>
+                    {
+                        scope.Stage(store);
+                        return Task.FromResult(new Outcome<bool>(true, null));
+                    },
+                    ct
+                );
+            }
+            catch (RuleException locked) when (locked.Code == "MOVING")
+            {
+                // Leave the pending documents to the new authority without holding up other shops at boot.
+            }
+        }
     }
 
     /// <summary>Queues a document v1 gave up on. This lane never gives up by itself.</summary>
@@ -149,8 +158,8 @@ public sealed class FiscalLane(CommandRunner commands, NpgsqlDataSource source, 
                 {
                     var mark = Signed(sent.Id, (from.Sale, from.Refund), signed);
                     await FiscalCopy.IssueAsync(scope, from.Sale, from.Order, from.Refund, mark.Payload, ct);
-                    // An online invoice belongs to the shop. No desktop register issued it.
-                    if (from.Order is null)
+                    // Online invoices and their credit notes have no issuing register.
+                    if (from.Sale is not null || from.Refund is not null)
                         await ChangeFeed.RecordAsync(scope, [mark], [storeId], ct);
                 }
                 if (from.Hour is { } hour)

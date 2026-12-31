@@ -48,7 +48,8 @@ export function Field({ label, note, needs, big, className = '', id: suppliedId,
   const fallback = useId()
   const id = suppliedId ?? fallback
   const [wrong, setWrong] = useState(false)
-  const decimal = rest.inputMode === 'decimal'
+  // A decimal field is a price unless it brings its own pattern.
+  const decimal = rest.inputMode === 'decimal' && !rest.pattern
   const problem = wrong ? (decimal ? 'Enter 12.50 or 1,250.00.' : needs) : rest.problem
   delete rest.problem
   // What a big field shows before anyone types is what it will send, so it looks like a value.

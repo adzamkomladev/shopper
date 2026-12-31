@@ -59,7 +59,7 @@ export default function Customers({ search, customers = [], selected, loyalty, m
           onFind={(text) => go({ search: text }, ['search', 'customers'])}
           actions={
             <>
-              {may.manage && loyalty && (
+              {may.manage && may.shopWide && loyalty && (
                 <Button look="quiet" onClick={() => setAside('points')}>
                   Points
                 </Button>

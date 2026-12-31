@@ -24,10 +24,16 @@ public sealed class TestTill : IAsyncDisposable
     public static string NewFolder() => Directory.CreateTempSubdirectory("shopper-till-").FullName;
 
     /// <summary>Set up with a manager's code, against a real box.</summary>
-    public static async Task<TestTill> EnrolAsync(Box box, Database database, Shop shop, string name = "Till 2")
+    public static async Task<TestTill> EnrolAsync(
+        Box box,
+        Database database,
+        Shop shop,
+        string name = "Till 2",
+        Uri? address = null
+    )
     {
         var home = RegisterHome.Take(NewFolder())!;
-        var register = await Enrolment.JoinAsync(home, box.Address, await CodeAsync(database, shop), name);
+        var register = await Enrolment.JoinAsync(home, address ?? box.Address, await CodeAsync(database, shop), name);
         return new TestTill(home, await Till.OpenAsync(home, register));
     }
 

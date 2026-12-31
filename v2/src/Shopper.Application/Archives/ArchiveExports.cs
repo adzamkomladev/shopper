@@ -16,31 +16,36 @@ public sealed class ArchiveExports(CommandRunner commands, NpgsqlDataSource sour
             context,
             async scope =>
             {
-                await ArchiveFiles.RequireAsync(scope, "export.run", ct);
-                if (!await scope.ClaimAsync(Key(scope.OrgId, job), "export-archive", ct))
-                    return new Outcome<bool>(false, null);
-                if (
-                    await scope.Db.FirstAsync(
-                        $"SELECT true FROM export_job WHERE org_id={scope.OrgId} AND status='running'",
-                        r => r.GetBoolean(0),
-                        ct
-                    )
-                )
-                    throw new RuleException("CONFLICT", "An archive is already running.");
-                await scope.Db.ExecuteAsync(
-                    $"""
-                    INSERT INTO export_job (id,org_id,requested_by) VALUES ({job},{scope.OrgId},{context.ActorId})
-                    """,
-                    ct
-                );
-                scope.Stage(new ExportRequested(scope.OrgId, job));
-                return new Outcome<bool>(
-                    true,
-                    new AuditDetails(new JsonObject { ["jobId"] = job.ToString() }) { Entity = "export_job", EntityId = job }
-                );
+                return await StartAsync(scope, job, ct);
             },
             ct
         );
+
+    internal static async Task<Outcome<bool>> StartAsync(CommandScope scope, Guid job, CancellationToken ct)
+    {
+        await ArchiveFiles.RequireAsync(scope, "export.run", ct);
+        if (!await scope.ClaimAsync(Key(scope.OrgId, job), "export-archive", ct))
+            return new Outcome<bool>(false, null);
+        if (
+            await scope.Db.FirstAsync(
+                $"SELECT true FROM export_job WHERE org_id={scope.OrgId} AND status='running'",
+                r => r.GetBoolean(0),
+                ct
+            )
+        )
+            throw new RuleException("CONFLICT", "An archive is already running.");
+        await scope.Db.ExecuteAsync(
+            $"""
+            INSERT INTO export_job (id,org_id,requested_by) VALUES ({job},{scope.OrgId},{scope.Context.ActorId})
+            """,
+            ct
+        );
+        scope.Stage(new ExportRequested(scope.OrgId, job));
+        return new Outcome<bool>(
+            true,
+            new AuditDetails(new JsonObject { ["jobId"] = job.ToString() }) { Entity = "export_job", EntityId = job }
+        );
+    }
 
     public async Task<string> AttemptAsync(CommandContext context, Guid job, int attempt, CancellationToken ct)
     {

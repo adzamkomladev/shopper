@@ -52,7 +52,15 @@ internal sealed class TillSync(Exchange exchange) : IAsyncDisposable
 
     public async Task OnceAsync(CancellationToken ct)
     {
-        await exchange.RunAsync(() => SayAsync(ServerState.Online, null), ct);
+        try
+        {
+            await exchange.RunAsync(() => SayAsync(ServerState.Online, null), ct);
+        }
+        catch (ServerRefused)
+        {
+            exchange.Forget();
+            throw;
+        }
         await SayAsync(ServerState.Online, null);
     }
 
@@ -83,7 +91,6 @@ internal sealed class TillSync(Exchange exchange) : IAsyncDisposable
             }
             catch (ServerRefused no)
             {
-                exchange.Forget();
                 await SayAsync(no.Status == 409 ? ServerState.Outdated : ServerState.Refused, no.Message);
             }
             catch (OperationCanceledException) when (_stop.IsCancellationRequested)

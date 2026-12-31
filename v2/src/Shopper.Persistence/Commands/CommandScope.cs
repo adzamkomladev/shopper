@@ -18,6 +18,8 @@ public sealed class CommandScope(NpgsqlConnection db, NpgsqlTransaction transact
 
     public Guid OrgId => Context.OrgId;
 
+    public required bool Hosted { get; init; }
+
     public bool Registration { get; set; }
     public CommandTable Runs => Registration ? CommandTable.RegistrationRun : CommandTable.Run;
     internal CommandTable Steps => Registration ? CommandTable.RegistrationStep : CommandTable.Step;

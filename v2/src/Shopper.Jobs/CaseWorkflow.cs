@@ -1,5 +1,6 @@
 using Runwick;
 using Shopper.Application.Workflows;
+using Shopper.Domain;
 using Shopper.Persistence.Commands;
 
 namespace Shopper.Jobs;
@@ -37,7 +38,18 @@ internal sealed class CaseWorkflowHandler(IEnumerable<CaseFlow> flows, AppVersio
         {
             var state = await wf.StepAsync(
                 "advance",
-                () => flow.NextAsync(context, input.Id, input.Key, cancellationToken),
+                async () =>
+                {
+                    try
+                    {
+                        return await flow.NextAsync(context, input.Id, input.Key, cancellationToken);
+                    }
+                    catch (RuleException transfer) when (transfer.Code == "MOVING")
+                    {
+                        // A transfer can be cancelled. Pause without exhausting the workflow's failure retries.
+                        return new CaseWait(DateTimeOffset.UtcNow.AddDays(1));
+                    }
+                },
                 turn.ToString()
             );
             if (state.Ended)

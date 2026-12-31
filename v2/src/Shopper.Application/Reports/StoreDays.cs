@@ -43,7 +43,7 @@ public sealed class StoreDays(CommandRunner commands, IMomoProvider provider)
             ct
         );
 
-    private static async Task<bool> QueueAsync(CommandScope scope, Guid store, DateOnly day, CancellationToken ct)
+    internal static async Task<bool> QueueAsync(CommandScope scope, Guid store, DateOnly day, CancellationToken ct)
     {
         var key = Key(scope.OrgId, store, day);
         if (
@@ -108,6 +108,30 @@ public sealed class StoreDays(CommandRunner commands, IMomoProvider provider)
                         """,
                         ct
                     );
+                if (step is "reminder" or "close")
+                {
+                    var branches = await scope.Db.QueryAsync(
+                        $"SELECT id FROM branch WHERE org_id={scope.OrgId} AND store_id={store}",
+                        r => r.GetGuid(0),
+                        ct
+                    );
+                    var summary =
+                        branches.Count == 0
+                            ? new DayComparison(0, 0, [])
+                            : await DayComparison.ReadAsync(scope.Db, scope.OrgId, [.. branches], day, ct);
+                    result["missing"] = summary.Snapshot()["missing"]!.DeepClone();
+                    if (step == "close")
+                    {
+                        var snapshot = summary.Snapshot();
+                        await scope.Db.ExecuteAsync(
+                            $"UPDATE store_day SET summary={snapshot} WHERE org_id={scope.OrgId} AND store_id={store} AND day={day}",
+                            ct
+                        );
+                        snapshot["storeId"] = store.ToString();
+                        snapshot["day"] = day.ToString("yyyy-MM-dd");
+                        await scope.AuditAsync("store-day.summary", new AuditDetails(snapshot), ct);
+                    }
+                }
                 if (step == "close")
                 {
                     await scope.Db.ExecuteAsync(

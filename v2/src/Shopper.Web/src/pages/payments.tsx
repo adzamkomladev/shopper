@@ -110,20 +110,32 @@ function Row({ row }: { row: PaymentException }) {
       </p>
       <p className="rounded-lg bg-sunk p-3">{instruction(row, provider)}</p>
       <dl className="grid gap-3 text-sm sm:grid-cols-2">
-        <div>
-          <dt className="text-quiet">Payment reference</dt>
-          <dd className="select-all">{row.reference}</dd>
-        </div>
-        {row.refundId && (
-          <div>
-            <dt className="text-quiet">{provider} refund ID</dt>
-            <dd className="select-all">{row.refundId}</dd>
-          </div>
+        {row.reason && <Detail label="Reason" value={reason(row.reason)} />}
+        {row.kind === 'refund' && <Detail label="Refund ID" value={row.id} />}
+        <Detail label="Payment reference" value={row.reference} />
+        {row.providerPayment && row.providerPayment !== row.reference && (
+          <Detail label={`${provider} payment reference`} value={row.providerPayment} />
         )}
+        {row.refundId && <Detail label={`${provider} refund receipt`} value={row.refundId} />}
       </dl>
       {row.canRecord && <RecordRefund id={row.id} />}
     </article>
   )
+}
+
+function Detail({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-quiet">{label}</dt>
+      <dd className="select-all">{value}</dd>
+    </div>
+  )
+}
+
+/** The server sends a code such as `late_payment`; the page shows it as a sentence. */
+function reason(code: string) {
+  const text = code.replaceAll('_', ' ').trim()
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 function state(row: PaymentException) {

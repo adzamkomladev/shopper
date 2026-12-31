@@ -1,6 +1,6 @@
 namespace Shopper.Desktop.Features;
 
-/// <summary>Signing out and closing the window, which both ask before unsaved stock is thrown away.</summary>
+/// <summary>Signing out and closing the window, which both ask before unsaved work is thrown away.</summary>
 public sealed partial class TillApp
 {
     private enum Leaving
@@ -9,14 +9,20 @@ public sealed partial class TillApp
         Close,
     }
 
+    private bool Unsaved => _stock?.Unsaved == true || _management?.Unsaved == true;
+
     private void AskToDiscard()
     {
         if (_leaving is not { } way)
             return;
+        var stock = _stock?.Unsaved == true;
         using (Dialog().Width(480).Pad(24).Gap(16).OnDismiss(StayCommand))
         {
-            DialogTitle("Discard unsaved stock?");
-            Text("The count or delivery on the Stock screen has not been saved.").Wrap();
+            DialogTitle(stock ? "Discard unsaved stock?" : "Discard unsaved changes?");
+            if (stock)
+                Text("The count or delivery on the Stock screen has not been saved.").Wrap();
+            if (_management?.Unsaved == true)
+                Text("The form open in Management has not been saved.").Wrap();
             using (Row().Gap(12))
             {
                 Spacer();
@@ -30,7 +36,7 @@ public sealed partial class TillApp
     /// <summary>A person closing the window is asked first. A computer shutting down is not held up.</summary>
     public override bool OnCloseRequested(UiContext ui, CloseReason reason)
     {
-        if (_discarded || _stock?.Unsaved != true || reason is CloseReason.Shutdown or CloseReason.LogOff)
+        if (_discarded || !Unsaved || reason is CloseReason.Shutdown or CloseReason.LogOff)
             return base.OnCloseRequested(ui, reason);
         _leaving = Leaving.Close;
         Invalidate();
@@ -40,7 +46,7 @@ public sealed partial class TillApp
     [Command]
     private void SignOut()
     {
-        if (_stock?.Unsaved != true)
+        if (!Unsaved)
         {
             Leave();
             return;
@@ -66,6 +72,11 @@ public sealed partial class TillApp
 
     private async void Leave()
     {
+        if (_password is { } session)
+        {
+            LeavePassword(session);
+            return;
+        }
         if (_cashier is not { } leaving)
             return;
         AskWho();

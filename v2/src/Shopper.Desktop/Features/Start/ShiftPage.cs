@@ -5,7 +5,7 @@ using Shopper.Domain.Access;
 namespace Shopper.Desktop.Features.Start;
 
 /// <summary>Counts what is in the drawer before the first sale, so the last count of the day has something to match.</summary>
-public sealed partial class ShiftPage(Till till, Cashier cashier, Action opened, Action signOut) : TillPage
+public sealed partial class ShiftPage(Till till, Cashier cashier, Action opened, Action signOut, Action? manage) : TillPage
 {
     private readonly TextEditor _float = new() { MaxLength = 10 };
 
@@ -34,9 +34,20 @@ public sealed partial class ShiftPage(Till till, Cashier cashier, Action opened,
                 Keypad(decimals: true, height: 52);
                 Button("Open the shift", OpenCommand, ButtonKind.Primary).FillWidth().MinHeight(56).Disabled(Busy);
             }
-            Button("Sign out", LeaveCommand, ButtonKind.Ghost).MinHeight(48).FillWidth();
+            using (Row().Gap(8))
+            {
+                if (manage is not null)
+                {
+                    Shortcut(Keys.D1, KeyModifiers.Ctrl, ManageCommand);
+                    Button("Management", ManageCommand, ButtonKind.Ghost).MinHeight(48).Share().Tooltip("Ctrl+1");
+                }
+                Button("Sign out", LeaveCommand, ButtonKind.Ghost).MinHeight(48).Share();
+            }
         }
     }
+
+    [Command]
+    private void Manage() => manage?.Invoke();
 
     [Command]
     private async void Open()

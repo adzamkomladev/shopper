@@ -1,6 +1,7 @@
 using Shopper.Contracts;
 using Shopper.Domain;
 using Shopper.Domain.Access;
+using Shopper.Sync;
 
 namespace Shopper.Desktop.Features.Prices;
 
@@ -27,6 +28,8 @@ public sealed partial class PricesPage
                 else
                     Text("No price yet").FontSize(28).Bold();
                 Text(Look.Each(product.Unit)).Muted();
+                if (product.Price is not null)
+                    Text(product.BranchPrice ? "This branch’s own price" : "Whole shop price").Bold();
             }
             if (!cashier.May(Permissions.WriteProducts))
             {
@@ -39,6 +42,13 @@ public sealed partial class PricesPage
                     "Prices change on the shop’s server, and it cannot be reached. Selling goes on at the current prices."
                 );
             ProblemBanner();
+            if (Moved)
+            {
+                Shortcut(Keys.F5, UseLatestCommand);
+                Banner(NoticeKind.Warning, "This price changed after you opened it. What you typed is kept.", id: "moved");
+                Button("Use the latest price", UseLatestCommand).FillWidth().MinHeight(48).Tooltip("F5").Disabled(Busy);
+            }
+            Where(product);
             using (
                 Field(
                     "New price, GH₵",
@@ -55,17 +65,28 @@ public sealed partial class PricesPage
             using (Row().Gap(8).WrapItems())
                 foreach (var reason in Reasons)
                     Button(reason, BecauseCommand(reason), id: reason).PadX(12).MinHeight(44).Focusable(false);
+            Starts();
+        }
+    }
+
+    /// <summary>Stays in sight while the boxes above it scroll on a small screen.</summary>
+    private void SaveBar()
+    {
+        if (_chosen is null || !cashier.May(Permissions.WriteProducts))
+            return;
+        Divider();
+        using (Column().Pad(20).KeepSize())
             Button(
                     Busy ? "Saving…"
-                        : Typed is { } to ? Format($"Change to {Money.ToDecimal(to)}")
-                        : "Change the price",
+                        : Typed is not { } to ? (_later ? "Schedule the price" : "Change the price")
+                        : _later ? Format($"Schedule {Money.ToDecimal(to)}")
+                        : Format($"Change to {Money.ToDecimal(to)}"),
                     SaveCommand,
                     ButtonKind.Primary
                 )
                 .FillWidth()
                 .MinHeight(56)
                 .Disabled(Busy || !Online);
-        }
     }
 
     private long? Typed => Money.TryParse(_price.Value, out var next) && next is > 0 and <= PriceRules.Highest ? next : null;
@@ -101,18 +122,42 @@ public sealed partial class PricesPage
             : amount > PriceRules.Highest ? "That is not a price. Was it a barcode?"
             : null;
         _reasonProblem = reason.Length == 0 ? "Say why, in a few words." : null;
-        if (_priceProblem is not null || _reasonProblem is not null)
+        var from = From;
+        _startProblem = _later && !(from > DateTimeOffset.UtcNow) ? "Choose a day and time from now on." : null;
+        if (_priceProblem is not null || _reasonProblem is not null || _startProblem is not null)
         {
-            Focus(_priceProblem is not null ? "price" : "reason");
+            Focus(
+                _priceProblem is not null ? "price"
+                : _reasonProblem is not null ? "reason"
+                : "starts-day"
+            );
             return;
         }
-        var change = new SetPriceRequest(amount, reason);
-        if (!await OnceAsync(() => till.Client.SetPriceAsync(product.Id, change, cashier.Session.Token)))
+        var branch = ThisBranch(product);
+        var change = new SetPriceRequest(amount, reason, branch, from, product.PriceVersion);
+        var done = await OnceAsync(() => till.Client.SetPriceAsync(product.Id, change, cashier.Session.Token));
+        var here = _chosen?.Id == product.Id;
+        if (!done)
+        {
+            if (Refusal is not ServerRefused { Code: "CONFLICT" })
+                return;
+            // The till fetches the newer price while the person reads why theirs was not saved.
+            till.Nudge();
+            if (here)
+                (_refused, _settled, Problem) = (true, false, null);
             return;
+        }
         till.Nudge();
-        _price.SetText("");
-        _reason.SetText("");
-        saved($"{product.Name} is now {Money.ToDecimal(amount)}");
+        var place = branch ? "in this branch" : "for the whole shop";
+        saved(
+            from is { } start
+                ? $"{product.Name} changes to {Money.ToDecimal(amount)} {place} on {Accra.Clock(start)[..16]}"
+                : $"{product.Name} is now {Money.ToDecimal(amount)} {place}"
+        );
+        if (!here)
+            return;
+        Clear();
+        (_refused, _settled) = (false, true);
         Focus("search");
     }
 }

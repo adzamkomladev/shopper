@@ -48,7 +48,7 @@ public sealed class SaleUpload(SaleAcceptance sales, ReceiptBlocks receipts, Off
                 }
                 accepted.Add(await sales.AcceptAsync(register, sale, proof?.Proof ?? "", ct));
             }
-            catch (RuleException refused)
+            catch (RuleException refused) when (refused.Code != "MOVING")
             {
                 rejected.Add(new RejectedSale(id, refused.Code, refused.Message));
             }

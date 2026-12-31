@@ -64,6 +64,8 @@ public sealed class Relays(ConsoleAccess access, LicenceIssuer issuer)
                         """,
                         ct
                     );
+                if (enable)
+                    await BillingSchedule.StartAsync(scope, ct);
                 return audit;
             },
             ct

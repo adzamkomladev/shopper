@@ -1,7 +1,6 @@
 using System.Text.Json.Nodes;
 using Npgsql;
 using Shopper.Application.Access;
-using Shopper.Application.Ledger;
 using Shopper.Application.Payments;
 using Shopper.Application.Verification;
 using Shopper.Contracts;
@@ -11,7 +10,7 @@ using Shopper.Persistence.Commands;
 
 namespace Shopper.Application.Billing;
 
-public sealed class LicenceSales(
+public sealed partial class LicenceSales(
     CommandRunner commands,
     NpgsqlDataSource source,
     Paystack provider,
@@ -39,7 +38,7 @@ public sealed class LicenceSales(
                 r.GetInt32(3),
                 r.GetInt32(4),
                 r.GetBoolean(5),
-                r.Text(6),
+                BillingCheckout.Verified(r.Text(6)),
                 r.GetBoolean(7)
             ),
             ct
@@ -114,78 +113,13 @@ public sealed class LicenceSales(
             return;
         var result = await provider.VerifyAsync(reference.ToString(), sale.Amount, ct);
         if (result.Status == MomoStatus.Confirmed)
-            await PayAsync(context, sale.Id, sale.Amount, ct);
+            await SettleAsync(
+                context,
+                new ProviderEvent("charge.success", reference.ToString(), sale.Amount, Currency: "GHS"),
+                false,
+                ct
+            );
     }
-
-    public async Task<bool> ApplyAsync(ProviderEvent sent, string version, CancellationToken ct)
-    {
-        if (
-            sent is not { Kind: "charge.success", Currency: "GHS", Amount: long amount }
-            || !Guid.TryParseExact(sent.Reference, "D", out var id)
-        )
-            return false;
-        await using var db = await source.OpenConnectionAsync(ct);
-        var org = await db.FirstAsync(
-            $"""
-            SELECT org_id FROM licence_purchase WHERE reference={sent.Reference} AND id={id} AND kind='licence'
-            """,
-            r => r.GetGuid(0),
-            ct
-        );
-        await db.CloseAsync();
-        return org != Guid.Empty && await PayAsync(new CommandContext(org, version), id, amount, ct);
-    }
-
-    private Task<bool> PayAsync(CommandContext context, Guid id, long amount, CancellationToken ct) =>
-        commands.RunAsync(
-            "billing.licence.paid",
-            context,
-            async scope =>
-            {
-                var now = DateTimeOffset.UtcNow;
-                var vat = await scope.Db.FirstAsync(
-                    $"""
-                    UPDATE licence_purchase SET status='paid',paid_at={now},updated_at={now}
-                    WHERE org_id={scope.OrgId} AND id={id} AND reference={id.ToString()} AND kind='licence'
-                      AND status='open' AND amount={amount} RETURNING vat
-                    """,
-                    r => (long?)r.GetInt64(0),
-                    ct
-                );
-                if (vat is null)
-                    return new Outcome<bool>(false, null);
-                await scope.Db.ExecuteAsync(
-                    $"""
-                    INSERT INTO payment_event (org_id,provider,key,reference,kind)
-                    VALUES ({scope.OrgId},'paystack',{$"charge.success:{id}"},{id.ToString()},'charge.success')
-                    """,
-                    ct
-                );
-                await scope.Db.ExecuteAsync(
-                    $"""
-                    INSERT INTO ledger_account (org_id,code,name,type,system_key)
-                    VALUES ({scope.OrgId},'4090','Box licence revenue','income','licence_revenue')
-                    ON CONFLICT (org_id,system_key) DO NOTHING
-                    """,
-                    ct
-                );
-                await Journal.PostAsync(
-                    scope,
-                    new JournalEntry("licence", id, now, null, "Box licence"),
-                    [
-                        new("receivables", amount),
-                        new("licence_revenue", Money.Subtract(vat.Value, amount)),
-                        new("vat", -vat.Value),
-                    ],
-                    ct
-                );
-                return new Outcome<bool>(
-                    true,
-                    new AuditDetails(new JsonObject { ["purchaseId"] = id.ToString(), ["amount"] = amount })
-                );
-            },
-            ct
-        );
 
     internal static async Task AuthorizeAsync(CommandScope scope, CancellationToken ct)
     {

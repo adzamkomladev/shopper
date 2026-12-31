@@ -12,6 +12,7 @@
     <ProjectReference Include="../Shopper.Domain/Shopper.Domain.csproj" />
     <ProjectReference Include="../Shopper.Sync/Shopper.Sync.csproj" />
     <PackageReference Include="CushtyUI" />
+    <PackageReference Include="NSec.Cryptography" />
     <PackageReference Include="Microsoft.Data.Sqlite.Core" />
     <PackageReference Include="SQLite3MC.PCLRaw.bundle" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />

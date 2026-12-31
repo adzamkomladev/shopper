@@ -1,7 +1,6 @@
 using Shopper.Api.Setup;
 using Shopper.Application.Reports;
 using Shopper.Domain.Access;
-using Shopper.Domain.Receipts;
 
 namespace Shopper.Api.Pages;
 
@@ -61,20 +60,6 @@ internal static class StatementRoutes
         var doc = await links.OpenAsync(token, Build.Version, ct);
         if (doc is null)
             return Results.NotFound();
-        var paper = new PdfPaper();
-        paper.Line(doc.Shop.Name, true);
-        paper.Line("ACCOUNT STATEMENT  GHS");
-        paper.Line(doc.Customer.Name, true);
-        paper.Line($"{doc.Period.From:yyyy-MM-dd} to {doc.Period.To:yyyy-MM-dd}");
-        paper.Rule();
-        paper.Amount("Opening balance", doc.Opening);
-        foreach (var entry in doc.Entries)
-        {
-            paper.Amount($"{entry.OccurredAt:yyyy-MM-dd}  {entry.Kind} {entry.Method}", entry.Amount);
-            paper.Amount("  Balance", entry.Balance);
-        }
-        paper.Rule();
-        paper.Amount("Closing balance", doc.Closing, true);
-        return Results.File(paper.Finish(), "application/pdf", $"statement-{doc.Period.From:yyyy-MM-dd}.pdf");
+        return Results.File(doc.Pdf(), "application/pdf", $"statement-{doc.Period.From:yyyy-MM-dd}.pdf");
     }
 }

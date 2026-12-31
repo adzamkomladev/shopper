@@ -7,6 +7,8 @@ namespace Shopper.Contracts;
 
 public sealed record EnrollRequest(Guid OrgId, string Code, string Name);
 
+public sealed record RelocateRequest(Guid OrgId, Guid DeviceId, string Code);
+
 public sealed record ReceiptCodes(string BranchCode, string DeviceCode);
 
 public sealed record EnrollResponse(

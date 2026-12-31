@@ -49,7 +49,8 @@ internal static class SignInRoutes
         return Results.Redirect(
             may.Contains(Permissions.WriteProducts) ? "/products"
             : may.Contains(Permissions.Sell) ? "/checkout"
-            : "/products"
+            : may.Contains(Permissions.ReadProducts) ? "/products"
+            : "/manage"
         );
     }
 

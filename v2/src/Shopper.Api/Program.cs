@@ -3,6 +3,7 @@ using Shopper.Api.Pages;
 using Shopper.Api.Registers;
 using Shopper.Api.Setup;
 using Shopper.Application.Archives;
+using Shopper.Application.Billing;
 using Shopper.Application.Fiscal;
 using Shopper.Application.Setup;
 using Shopper.Persistence.Commands;
@@ -37,6 +38,13 @@ await app.Services.GetRequiredService<FiscalLane>().ResumeAsync(Build.Version, a
 await app
     .Services.GetRequiredService<FiscalArchives>()
     .ResumeAsync(app.Services.GetRequiredService<NpgsqlDataSource>(), Build.Version, app.Lifetime.ApplicationStopping);
+await BillingSchedule.ResumeAsync(
+    app.Services.GetRequiredService<NpgsqlDataSource>(),
+    app.Services.GetRequiredService<CommandRunner>(),
+    Build.Version,
+    app.Lifetime.ApplicationStopping,
+    app.Services.GetRequiredService<BillingCheckout>()
+);
 app.UseShopper();
 app.MapRegisterApi();
 app.MapPages();

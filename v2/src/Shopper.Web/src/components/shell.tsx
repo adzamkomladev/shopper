@@ -9,6 +9,7 @@ import {
   LogOut,
   Monitor,
   ScanBarcode,
+  Store,
   Tags,
   Undo2,
   Users,
@@ -35,6 +36,7 @@ export function Shell({ children, aside, at, ref }: ShellProps) {
     { href: '/products', label: 'Products', icon: Tags, show: true },
     { href: '/checkout', label: 'Checkout', icon: ScanBarcode, show: viewer.maySell },
     { href: '/shifts', label: 'Shift', icon: Banknote, show: viewer.mayRunShifts },
+    { href: '/manage', label: 'Management', icon: Store, show: viewer.mayManage },
     { href: '/sales', label: 'Sales', icon: BarChart3, show: viewer.maySeeSales },
     { href: '/refunds', label: 'Returns', icon: Undo2, show: viewer.mayRefund },
     { href: '/manage/approvals', label: 'Approvals', icon: ClipboardCheck, show: viewer.mayApprove },
@@ -43,17 +45,19 @@ export function Shell({ children, aside, at, ref }: ShellProps) {
     { href: '/tills', label: 'Tills', icon: Monitor, show: viewer.mayEnroll },
   ].filter((link) => link.show)
   const extra = links.slice(4)
+  // Approvals and payments live under /manage but have their own entries.
+  const current = (href: string) => (href === '/manage' ? here.split('?')[0] === href : here.startsWith(href))
   return (
     <div ref={ref} className="flex h-dvh flex-col">
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4 lg:px-6">
         <img src="/icon.svg" alt="Shopper" className="size-7" />
-        <nav aria-label="Main" className="hidden h-full gap-1 lg:flex">
+        <nav aria-label="Main" className="hidden h-full min-w-0 gap-1 overflow-x-auto lg:flex">
           {links.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              aria-current={here.startsWith(link.href) ? 'page' : undefined}
-              className="flex items-center whitespace-nowrap border-b-2 border-transparent px-2 pt-0.5 font-medium text-quiet hover:text-ink aria-[current=page]:border-brand aria-[current=page]:text-ink xl:px-3"
+              aria-current={current(link.href) ? 'page' : undefined}
+              className="flex items-center whitespace-nowrap border-b-2 border-transparent px-2 pt-0.5 font-medium text-quiet -outline-offset-2 hover:text-ink aria-[current=page]:border-brand aria-[current=page]:text-ink xl:px-3"
             >
               {link.label}
             </Link>
@@ -82,7 +86,7 @@ export function Shell({ children, aside, at, ref }: ShellProps) {
           <Link
             key={link.href}
             href={link.href}
-            aria-current={here.startsWith(link.href) ? 'page' : undefined}
+            aria-current={current(link.href) ? 'page' : undefined}
             className={`${index < 4 ? 'flex' : 'hidden sm:flex'} h-14 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 px-1 text-xs text-quiet aria-[current=page]:font-semibold aria-[current=page]:text-brand`}
           >
             <link.icon size={20} aria-hidden />
@@ -94,7 +98,7 @@ export function Shell({ children, aside, at, ref }: ShellProps) {
             <button
               type="button"
               aria-haspopup="dialog"
-              className={`flex h-14 min-w-11 flex-col items-center justify-center gap-0.5 px-1 text-xs sm:hidden ${extra.some((link) => here.startsWith(link.href)) ? 'font-semibold text-brand' : 'text-quiet'}`}
+              className={`flex h-14 min-w-11 flex-col items-center justify-center gap-0.5 px-1 text-xs sm:hidden ${extra.some((link) => current(link.href)) ? 'font-semibold text-brand' : 'text-quiet'}`}
               onClick={() => menu.current?.showModal()}
             >
               <Ellipsis size={20} aria-hidden />
@@ -122,7 +126,7 @@ export function Shell({ children, aside, at, ref }: ShellProps) {
                 <Link
                   key={link.href}
                   href={link.href}
-                  aria-current={here.startsWith(link.href) ? 'page' : undefined}
+                  aria-current={current(link.href) ? 'page' : undefined}
                   onClick={() => menu.current?.close()}
                   className="flex min-h-12 items-center gap-3 rounded-lg px-3 font-medium hover:bg-sunk aria-[current=page]:bg-sunk aria-[current=page]:text-brand"
                 >

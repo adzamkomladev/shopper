@@ -14,23 +14,28 @@ internal sealed record StockChanges(Dictionary<Guid, long> Deltas, Guid[] Skippe
         StockDocument document,
         DateTimeOffset at,
         bool restored,
-        CancellationToken ct
+        CancellationToken ct,
+        DateTimeOffset[]? lineTimes = null
     )
     {
         var ids = document.Lines.Select(l => l.ProductId).ToArray();
+        // A shared count sheet can span a trading day. Each shelf was counted at its own time.
+        var times = lineTimes ?? Enumerable.Repeat(at, ids.Length).ToArray();
         // A count that agreed with the books still supersedes older counts. It left no movement, only its document.
         // As in v1, a late receipt adds stock even if a newer count already included those goods.
         var rows = await scope.Db.QueryAsync(
             $"""
-            SELECT p.id, coalesce(sum(m.quantity_thousandths) FILTER (WHERE m.occurred_at <= {at}), 0)::bigint,
+            SELECT p.id, coalesce(sum(m.quantity_thousandths) FILTER (WHERE m.occurred_at <= input.counted_at), 0)::bigint,
               EXISTS (
                 SELECT 1 FROM stock_document d, jsonb_array_elements(d.payload->'lines') line
                 WHERE d.org_id = {scope.OrgId} AND d.branch_id = {branch} AND d.kind = 'count'
-                  AND d.occurred_at > {at} AND line->>'productId' = p.id::text
-                  AND coalesce((line->>'at')::timestamptz, d.occurred_at) > {at}
+                  AND d.occurred_at > input.counted_at AND line->>'productId' = p.id::text
+                  AND coalesce((line->>'at')::timestamptz, d.occurred_at) > input.counted_at
               )
-            FROM product p LEFT JOIN stock_movement m ON m.org_id = p.org_id AND m.product_id = p.id AND m.branch_id = {branch}
-            WHERE p.org_id = {scope.OrgId} AND p.id = ANY({ids}) GROUP BY p.id
+            FROM unnest({ids}::uuid[], {times}::timestamptz[]) AS input(product_id,counted_at)
+            JOIN product p ON p.org_id = {scope.OrgId} AND p.id = input.product_id
+            LEFT JOIN stock_movement m ON m.org_id = p.org_id AND m.product_id = p.id AND m.branch_id = {branch}
+            GROUP BY p.id, input.counted_at
             """,
             r => (Id: r.GetGuid(0), Before: r.GetInt64(1), Newer: r.GetBoolean(2)),
             ct

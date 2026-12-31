@@ -17,17 +17,21 @@ internal static class DocumentRecords
         Guid branchId,
         (Guid? SaleId, Guid? RefundId) source,
         CancellationToken ct,
-        Guid? orderId = null
+        Guid? orderId = null,
+        Guid? orderRefundId = null,
+        Guid? adjustmentId = null
     )
     {
         if (!receipt.Header.VatInvoice || receipt.Header.ReceiptNumber is null)
             return null;
         var id = Guid.CreateVersion7();
-        var kind = source.RefundId is null ? "invoice" : "credit_note";
+        var kind = receipt.Kind == "refund" ? "credit_note" : "invoice";
         await scope.Db.ExecuteAsync(
             $"""
-            INSERT INTO fiscal_doc (id, org_id, store_id, branch_id, kind, sale_id, refund_id, order_id, invoice_number, payload)
+            INSERT INTO fiscal_doc (id, org_id, store_id, branch_id, kind, sale_id, refund_id, order_id, order_refund_id,
+              adjustment_credit_id, adjustment_invoice_id, invoice_number, payload)
             VALUES ({id}, {scope.OrgId}, {storeId}, {branchId}, {kind}, {source.SaleId}, {source.RefundId}, {orderId},
+              {orderRefundId}, {(kind == "credit_note" ? adjustmentId : null)}, {(kind == "invoice" ? adjustmentId : null)},
               {receipt.Header.ReceiptNumber}, {FiscalInvoice.Of(receipt)})
             """,
             ct
@@ -63,7 +67,8 @@ internal static class DocumentRecords
         CommandScope scope,
         Guid branchId,
         IEnumerable<Guid> productIds,
-        CancellationToken ct
+        CancellationToken ct,
+        DateTimeOffset? asOf = null
     )
     {
         var products = productIds.Distinct().ToArray();
@@ -71,6 +76,7 @@ internal static class DocumentRecords
             $"""
             SELECT DISTINCT ON (product_id) product_id, unit_cost FROM stock_movement
             WHERE org_id = {scope.OrgId} AND branch_id = {branchId} AND product_id = ANY({products}) AND unit_cost IS NOT NULL
+              AND ({asOf}::timestamptz IS NULL OR occurred_at <= {asOf})
             ORDER BY product_id, occurred_at DESC, id DESC
             """,
             r => (Product: r.GetGuid(0), Cost: r.GetInt64(1)),

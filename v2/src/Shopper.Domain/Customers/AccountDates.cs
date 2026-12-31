@@ -1,9 +1,12 @@
 namespace Shopper.Domain.Customers;
 
 /// <summary>A line of the credit ledger: a debt is positive, a payment negative.</summary>
-public sealed record CreditLine(string Kind, long Amount, DateTimeOffset At)
+public sealed record CreditLine(string Kind, long Amount, DateTimeOffset At, string? Reason = null)
 {
     public const string Interest = "interest";
+    public const string CarriedInterest = "Interest carried over";
+
+    public bool IsPrincipal => Kind != Interest && !(Kind == "transfer" && Reason == CarriedInterest);
 }
 
 /// <summary>A line of the points ledger. An expiry names the lot it lapses.</summary>
@@ -61,7 +64,7 @@ public static class AccountDates
     /// </summary>
     public static long Overdue(IReadOnlyCollection<CreditLine> lines, int termsDays, DateTimeOffset at)
     {
-        var principal = lines.Where(l => l.Kind != CreditLine.Interest && l.At <= at).OrderBy(l => l.At).ToList();
+        var principal = lines.Where(l => l.IsPrincipal && l.At <= at).OrderBy(l => l.At).ToList();
         var credit = -Money.Sum(principal.Where(l => l.Amount < 0).Select(l => l.Amount));
         var overdue = 0L;
         foreach (var debt in principal.Where(l => l.Amount > 0))

@@ -1,5 +1,6 @@
 using Shopper.Desktop.Devices;
 using Shopper.Desktop.Features.Drawer;
+using Shopper.Desktop.Features.Management;
 using Shopper.Desktop.Features.Prices;
 using Shopper.Desktop.Features.Sales;
 using Shopper.Desktop.Features.Selling;
@@ -55,7 +56,7 @@ public sealed partial class TillApp : App
             if (home.Read() is { } register)
                 await OpenAsync(register);
             else
-                _start = new EnrolPage(home, Joined);
+                _start = new EnrolPage(home, Joined, AskForPassword);
         }
         catch (LocalStoreException broken)
         {
@@ -79,6 +80,10 @@ public sealed partial class TillApp : App
     {
         if (_stopped is { } why)
             Stopped(why);
+        else if (ManagingAlone)
+            ManagementAlone();
+        else if (_door is { } door)
+            Place(door);
         else if (_cashier is not null && _counter is not null)
             Working();
         else if (_start is { } page)
@@ -121,10 +126,10 @@ public sealed partial class TillApp : App
     private void AskWho()
     {
         (_status, _help) = (false, false);
-        (_stock, _drawer, _leaving) = (null, null, null);
+        (_stock, _drawer, _leaving, _management, _beforeShift) = (null, null, null, null, false);
         (_cashier, _counter, _prices, _sales, _settings, _at) = (null, null, null, null, null, Screen.Checkout);
         ClearCustomer();
-        var page = new SignInPage(_till!, SignedIn);
+        var page = new SignInPage(_till!, SignedIn, AskForPassword);
         _start = page;
         page.Open();
     }
@@ -132,6 +137,8 @@ public sealed partial class TillApp : App
     private async void SignedIn(Cashier cashier)
     {
         _cashier = cashier;
+        if (MayManage)
+            _management = new ManagementPage(_till!.Client, cashier.Session.Token, _till.Nudge);
         var shift = await _till!.Shifts.CurrentAsync();
         if (shift is null)
             OpenNext();
@@ -146,6 +153,9 @@ public sealed partial class TillApp : App
     private void StartSelling()
     {
         _start = null;
+        // The shift may finish opening while its manager is already in Management.
+        if (_beforeShift)
+            (_beforeShift, _at) = (false, Screen.Management);
         Action<string> say = message => _toasts.Show(message, NoticeKind.Success);
         CounterPage? counter = null;
         // A page that was signed out may still be reading its basket. It has nothing more to show anyone.
@@ -175,6 +185,7 @@ public sealed partial class TillApp : App
     {
         if (_till is { } till)
             await till.DisposeAsync().ConfigureAwait(false);
+        _password?.Client.Dispose();
         _home?.Dispose();
     }
 }

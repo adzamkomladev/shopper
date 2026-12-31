@@ -19,7 +19,8 @@ const STEPS: Record<string, string> = {
   completed: 'Completed',
   cancelled: 'Cancelled',
   expired: 'Not paid in time',
-  refunded: 'Refunded',
+  // The shop reversed its books. That says nothing about money reaching the buyer, so it is never "Refunded".
+  refunded: 'Order closed',
 }
 const ENDED = new Set(['completed', 'cancelled', 'expired', 'refunded'])
 
@@ -27,12 +28,16 @@ function help(order: OrderView) {
   if (order.status === 'placed') return `It is not paid yet. The shop keeps your items until ${time(order.heldUntil)}.`
   if (order.status === 'expired') return 'The time to pay ran out, so the items went back on sale.'
   if (order.status === 'cancelled') return 'The items went back on sale.'
+  if (order.status === 'refunded') return 'The shop closed this order.'
   return ''
 }
 
 export default function ShopOrder(props: ShopOrderPage) {
   const { shop, id, secret, order } = props
   const waitingForPhone = props.payment?.method === 'momo' && props.payment.status === 'pending'
+  // Only the provider confirming the refund lets the page say the money was sent.
+  const sent = order.status === 'refunded' && props.payment?.refund === 'processed'
+  const refunding = props.payment?.refund === 'pending' || props.payment?.refund === 'requested'
   const closed = order.status === 'cancelled' || order.status === 'expired'
   const open = !!props.payment && !props.payment.refund && ['pending', 'otp', 'expired'].includes(props.payment.status)
   const delivered = order.fulfilment === 'delivery'
@@ -40,14 +45,16 @@ export default function ShopOrder(props: ShopOrderPage) {
   return (
     <ShopFrame shop={shop} title={`Order ${order.number}`}>
       {closed && open && <LastChecks />}
-      {!ENDED.has(order.status) && (
+      {(!ENDED.has(order.status) || refunding) && (
         <Watch key={waitingForPhone ? 'prompt' : 'order'} delay={waitingForPhone ? 2000 : 10000} />
       )}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="grid gap-6">
           <div role="status" className="grid gap-1">
             <p className="num text-quiet">Order {order.number}</p>
-            <h1 className="text-3xl font-semibold tracking-tight">{STEPS[order.status] ?? order.status}</h1>
+            <h1 className="text-3xl font-semibold tracking-tight">
+              {sent ? 'Refunded' : (STEPS[order.status] ?? order.status)}
+            </h1>
             <p className="text-quiet">{help(order)}</p>
           </div>
           <Refusal />

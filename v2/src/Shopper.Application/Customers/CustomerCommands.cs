@@ -114,67 +114,47 @@ public sealed class CustomerCommands(CommandRunner commands)
 
     /// <summary>Takes a customer off the tills. Refused while they owe, are owed, hold points or have a payment half made.</summary>
     public Task<bool> ArchiveAsync(CommandContext context, Guid id, CancellationToken ct) =>
-        SetArchivedAsync(
-            "customer.archive",
-            context,
-            id,
-            true,
-            async scope =>
-            {
-                var (customer, account) = await CustomerReader.AccountAsync(scope.Db, scope.OrgId, id, ct, hold: true);
-                if (account.Balance != 0)
-                    throw new RuleException("BALANCE_NOT_ZERO", $"Settle {customer.Name}'s account first.");
-                if (account.Points != 0)
-                    throw new RuleException("POINTS_NOT_ZERO", $"{customer.Name} still has points to spend.");
-                var open = await scope.Db.FirstAsync(
-                    $"SELECT true FROM account_hold WHERE org_id = {scope.OrgId} AND customer_id = {id} AND status = 'held' LIMIT 1",
-                    r => r.GetBoolean(0),
-                    ct
-                );
-                if (open)
-                    throw new RuleException("HOLDS_OPEN", $"A till is taking a payment from {customer.Name}'s account.");
-            },
-            ct
-        );
+        commands.RunAsync("customer.archive", context, scope => SetArchivedAsync(scope, id, true, ct), ct);
 
     public Task<bool> RestoreAsync(CommandContext context, Guid id, CancellationToken ct) =>
-        SetArchivedAsync("customer.unarchive", context, id, false, _ => Task.CompletedTask, ct);
+        commands.RunAsync("customer.unarchive", context, scope => SetArchivedAsync(scope, id, false, ct), ct);
 
-    private Task<bool> SetArchivedAsync(
-        string name,
-        CommandContext context,
-        Guid id,
-        bool archived,
-        Func<CommandScope, Task> check,
-        CancellationToken ct
-    ) =>
-        commands.RunAsync(
-            name,
-            context,
-            async scope =>
-            {
-                var current = await CustomerReader.RequireAsync(scope.Db, scope.OrgId, id, true, ct);
-                if (current.MergedIntoId is not null)
-                    throw new RuleException("MERGED", "This customer was merged into another.");
-                if (current.ArchivedAt is not null == archived)
-                    return new Outcome<bool>(false, null);
-                await check(scope);
-                var saved = await scope.Db.FirstAsync(
-                    $"""
-                    UPDATE customer SET archived_at = CASE WHEN {archived} THEN now() END, version = version + 1, updated_at = now()
-                    WHERE org_id = {scope.OrgId} AND id = {id}
-                    RETURNING id, org_id, name, phone, kind, business_name, tin, version, archived_at, merged_into_id
-                    """,
-                    CustomerReader.Read,
-                    ct
-                );
-                await SaleCustomers.PublishAsync(scope, saved!, ct);
-                await AccountWakes.OneAsync(scope, id, ct);
-                var audit = new AuditDetails(new JsonObject { ["id"] = id.ToString() }) { Entity = "customer", EntityId = id };
-                return new Outcome<bool>(true, audit);
-            },
+    internal static async Task<Outcome<bool>> SetArchivedAsync(CommandScope scope, Guid id, bool archived, CancellationToken ct)
+    {
+        var current = await CustomerReader.RequireAsync(scope.Db, scope.OrgId, id, true, ct);
+        if (current.MergedIntoId is not null)
+            throw new RuleException("MERGED", "This customer was merged into another.");
+        if (current.ArchivedAt is not null == archived)
+            return new Outcome<bool>(false, null);
+        if (archived)
+        {
+            var (_, account) = await CustomerReader.AccountAsync(scope.Db, scope.OrgId, id, ct);
+            if (account.Balance != 0)
+                throw new RuleException("BALANCE_NOT_ZERO", $"Settle {current.Name}'s account first.");
+            if (account.Points != 0)
+                throw new RuleException("POINTS_NOT_ZERO", $"{current.Name} still has points to spend.");
+            var open = await scope.Db.FirstAsync(
+                $"SELECT true FROM account_hold WHERE org_id = {scope.OrgId} AND customer_id = {id} AND status = 'held' LIMIT 1",
+                r => r.GetBoolean(0),
+                ct
+            );
+            if (open)
+                throw new RuleException("HOLDS_OPEN", $"A till is taking a payment from {current.Name}'s account.");
+        }
+        var saved = await scope.Db.FirstAsync(
+            $"""
+            UPDATE customer SET archived_at = CASE WHEN {archived} THEN now() END, version = version + 1, updated_at = now()
+            WHERE org_id = {scope.OrgId} AND id = {id}
+            RETURNING id, org_id, name, phone, kind, business_name, tin, version, archived_at, merged_into_id
+            """,
+            CustomerReader.Read,
             ct
         );
+        await SaleCustomers.PublishAsync(scope, saved!, ct);
+        await AccountWakes.OneAsync(scope, id, ct);
+        var audit = new AuditDetails(new JsonObject { ["id"] = id.ToString() }) { Entity = "customer", EntityId = id };
+        return new Outcome<bool>(true, audit);
+    }
 
     /// <summary>The names of the fields an edit changed. The log masks their values, which would hide some changes.</summary>
     internal static JsonArray Changed(CustomerFields before, CustomerFields after)

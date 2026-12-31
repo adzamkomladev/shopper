@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Shopper.Application.Catalogue;
 using Shopper.Application.Customers;
 using Shopper.Application.Ledger;
 using Shopper.Application.Stock;
@@ -28,17 +29,16 @@ internal static class SaleRecords
     )
     {
         var (db, sale) = (scope.Db, recorded.Sale);
-        var receipt = ReceiptBuilder.Build(
-            sale,
-            await DocumentRecords.NamesAsync(
-                scope,
-                sale.BranchId,
-                sale.DeviceId,
-                sale.CashierId,
-                payments.ToDictionary(p => p.Key, p => p.Value.Phone),
-                ct
-            )
+        var names = await DocumentRecords.NamesAsync(
+            scope,
+            sale.BranchId,
+            sale.DeviceId,
+            sale.CashierId,
+            payments.ToDictionary(p => p.Key, p => p.Value.Phone),
+            ct
         );
+        var tin = await ReferenceHistory.SellerTinAsync(scope, at, names.Tin, ct);
+        var receipt = ReceiptBuilder.Build(sale, names with { Tin = tin });
         var payload = JsonSerializer.SerializeToNode(sale, DomainJson.Default.SaleSnapshot);
         var document = JsonSerializer.SerializeToNode(receipt, DomainJson.Default.ReceiptDocument);
         await db.ExecuteAsync(
@@ -86,7 +86,7 @@ internal static class SaleRecords
             );
         }
         await StockAlerts.RefreshAsync(scope, sale.BranchId, sale.Lines.Select(l => l.ProductId), ct);
-        await SaleAccounts.SpendAsync(scope, sale, at, ct);
+        await SaleAccounts.SpendAsync(scope, sale, customerId, at, ct);
         foreach (var (position, tender) in sale.Tenders.Index())
         {
             Guid? paymentId = payments.TryGetValue(tender.Id, out var payment) ? payment.PaymentId : null;

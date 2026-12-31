@@ -5,7 +5,7 @@ using Shopper.Domain.Shifts;
 namespace Shopper.Desktop.Features.Drawer;
 
 /// <summary>What is left when a shift has closed: its Z, and a till that sells nothing until the next one opens.</summary>
-public sealed partial class ClosedPage(Cashier cashier, ZReport report, Action next, Action signOut) : FiguresPage
+public sealed partial class ClosedPage(Cashier cashier, ZReport report, Action next, Action signOut, Action? manage) : FiguresPage
 {
     public void Open() => Focus("next");
 
@@ -30,6 +30,11 @@ public sealed partial class ClosedPage(Cashier cashier, ZReport report, Action n
             using (Row().Pad(20).Gap(12).KeepSize().Fill(Colors.Surface))
             {
                 Button("Sign out", LeaveCommand, ButtonKind.Ghost).MinHeight(56).Tooltip("Ctrl+Shift+L");
+                if (manage is not null)
+                {
+                    Shortcut(Keys.D1, KeyModifiers.Ctrl, ManageCommand);
+                    Button("Management", ManageCommand, ButtonKind.Ghost).MinHeight(56).Tooltip("Ctrl+1");
+                }
                 Spacer();
                 Button("Open the next shift", NextCommand, ButtonKind.Primary, id: "next").MinHeight(56);
             }
@@ -38,6 +43,9 @@ public sealed partial class ClosedPage(Cashier cashier, ZReport report, Action n
 
     [Command]
     private void Next() => next();
+
+    [Command]
+    private void Manage() => manage?.Invoke();
 
     [Command]
     private void Leave() => signOut();

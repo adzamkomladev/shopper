@@ -12,6 +12,12 @@ namespace Shopper.Contracts;
     RespectNullableAnnotations = true,
     RespectRequiredConstructorParameters = true
 )]
+[JsonSerializable(typeof(System.Text.Json.JsonElement))]
+[JsonSerializable(typeof(DeskView))]
+[JsonSerializable(typeof(DeskEdit))]
+[JsonSerializable(typeof(DeskLogin))]
+[JsonSerializable(typeof(DeskCredentials))]
+[JsonSerializable(typeof(DeskResult))]
 [JsonSerializable(typeof(ReceiptFile))]
 [JsonSerializable(typeof(ReceiptGrant))]
 [JsonSerializable(typeof(ReceiptLink))]
@@ -33,6 +39,7 @@ namespace Shopper.Contracts;
 [JsonSerializable(typeof(ApprovalView))]
 [JsonSerializable(typeof(ApprovalList))]
 [JsonSerializable(typeof(ApproverList))]
+[JsonSerializable(typeof(RelocateRequest))]
 [JsonSerializable(typeof(EnrollRequest))]
 [JsonSerializable(typeof(EnrollResponse))]
 [JsonSerializable(typeof(LoginRequest))]

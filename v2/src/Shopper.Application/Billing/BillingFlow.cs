@@ -8,7 +8,7 @@ using Shopper.Persistence.Commands;
 namespace Shopper.Application.Billing;
 
 /// <summary>One platform invoice per month. Raising the invoice never collects money or grants access.</summary>
-public sealed class BillingFlow(CommandRunner commands) : CaseFlow(commands, "billing")
+public sealed partial class BillingFlow(CommandRunner commands, BillingCheckout? checkout = null) : CaseFlow(commands, "billing")
 {
     public Task ScheduleAsync(CommandContext context, DateOnly period, CancellationToken ct) =>
         Commands.RunAsync(
@@ -51,25 +51,21 @@ public sealed class BillingFlow(CommandRunner commands) : CaseFlow(commands, "bi
 
     protected override async Task<CaseWait> AdvanceAsync(CommandScope scope, Guid id, string key, CancellationToken ct)
     {
+        if (!scope.Hosted)
+            return new CaseWait();
         var period = DateOnly.ParseExact(key[^10..], "yyyy-MM-dd", CultureInfo.InvariantCulture);
         var due = new DateTimeOffset(period.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
         if (due > DateTimeOffset.UtcNow)
             return new CaseWait(due);
         var existing = await scope.Db.FirstAsync(
-            $"SELECT status FROM invoice WHERE org_id={scope.OrgId} AND period_start={period}",
-            r => r.GetString(0),
+            $"SELECT id,status FROM invoice WHERE org_id={scope.OrgId} AND period_start={period}",
+            r => (Id: r.GetGuid(0), Status: r.GetString(1)),
             ct
         );
-        if (existing is not null)
-            return existing == "open" ? new CaseWait() : await EndAsync(scope, id, key, existing, "billing.settled", ct);
-        if (
-            await scope.Db.FirstAsync(
-                $"SELECT true FROM box_move WHERE org_id={scope.OrgId} AND status='open'",
-                r => r.GetBoolean(0),
-                ct
-            )
-        )
-            return new CaseWait(DateTimeOffset.UtcNow.AddDays(1));
+        if (existing.Id != Guid.Empty)
+            return existing.Status == "open"
+                ? await FollowAsync(scope, existing.Id, key, due, ct)
+                : await EndAsync(scope, id, key, existing.Status, "billing.settled", ct);
 
         var result = await CommandRunner.StepAsync(
             scope,
@@ -113,9 +109,12 @@ public sealed class BillingFlow(CommandRunner commands) : CaseFlow(commands, "bi
         );
         if (result.Audit is { } audit)
             await scope.AuditAsync("billing.invoice.issued", audit, ct);
+        // The hosted service owns recurring terms. A standalone invoice worker can still issue one period.
+        if (checkout is not null)
+            await BillingSchedule.StartAsync(scope, ct);
         return result.Output["amount"]!.GetValue<long>() == 0
             ? await EndAsync(scope, id, key, "void", "billing.settled", ct)
-            : new CaseWait();
+            : new CaseWait(DateTimeOffset.UtcNow);
     }
 
     private static async Task<(int Stores, int Registers, long Net)> PriceAsync(CommandScope scope, CancellationToken ct)

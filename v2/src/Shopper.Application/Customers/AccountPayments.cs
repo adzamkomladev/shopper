@@ -133,8 +133,10 @@ public sealed partial class AccountPayments(CommandRunner commands)
                     || (entry.ShiftId is null && entry.Amount == Money.RoundCash(saved.Amount, Money.Pesewa));
             if (
                 !same
-                || (saved.Customer, saved.Kind, saved.Method) != (payer.Id, "payment", entry.Method)
+                || (saved.Kind, saved.Method) != ("payment", entry.Method)
                 || !string.Equals(saved.Reference?.Trim(), entry.Reference, StringComparison.OrdinalIgnoreCase)
+                || saved.Customer != payer.Id
+                    && await CustomerReader.CurrentIdAsync(scope.Db, scope.OrgId, saved.Customer, ct) != payer.Id
             )
                 throw new RuleException("CONFLICT", "A different payment was already recorded under this identity.");
             return new Outcome<AcceptedAccountPayment>(new AcceptedAccountPayment(entry.Id, payer.Id, true), null);
@@ -144,7 +146,7 @@ public sealed partial class AccountPayments(CommandRunner commands)
         var amount = entry.ShiftId is null
             ? Settlement.Meant(
                 entry.Amount,
-                (await CustomerReader.AccountAsync(scope.Db, scope.OrgId, entry.CustomerId, ct)).Account.Balance
+                (await CustomerReader.AccountAsync(scope.Db, scope.OrgId, payer.Id, ct)).Account.Balance
             )
             : entry.Amount;
         await scope.Db.ExecuteAsync(

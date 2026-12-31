@@ -20,16 +20,20 @@ public sealed partial class ReturnPage
 
     private void Approval()
     {
-        using (Column(role: Role.Group, label: "Manager’s approval").Pad(16).Gap(12).Fill(Colors.Well).Radius(8))
+        using (Column(role: Role.Group, label: "Manager’s approval").Pad(12).Gap(8).Fill(Colors.Well).Radius(8))
         {
-            if (!_remote || !Approved)
-                Text("A manager has to allow this return.").Bold().Wrap();
+            // One row, so the PIN below stays in sight above the refund button on a 768 px screen.
             Shortcut(Keys.R, KeyModifiers.Alt, RemoteCommand);
-            Button(_remote ? "Use a PIN here" : "Ask remotely", RemoteCommand)
-                .FillWidth()
-                .MinHeight(44)
-                .Disabled(Busy)
-                .Tooltip("Alt+R");
+            using (Row().Gap(12).ItemsCenter())
+            {
+                if (!_remote || !Approved)
+                    Text("A manager has to allow this return.").Bold().Wrap().Grow().MinWidth(0);
+                Button(_remote ? "Use a PIN here" : "Ask remotely", RemoteCommand)
+                    .MinHeight(44)
+                    .KeepSize()
+                    .Disabled(Busy)
+                    .Tooltip("Alt+R");
+            }
             if (_remote)
             {
                 Shortcut(Keys.A, KeyModifiers.Alt, AskCommand);

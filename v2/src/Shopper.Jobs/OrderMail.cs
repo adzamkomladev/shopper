@@ -25,10 +25,13 @@ internal sealed class OrderMailHandler(
         if (string.IsNullOrEmpty(site.Key) || string.IsNullOrEmpty(site.From))
             return;
         await using var db = await source.OpenConnectionAsync(ct);
+        if (await Departure.ReadAsync(db, job.OrgId, null, ct) is not null)
+            return;
         var order = await db.FirstAsync(
             $"""
             SELECT email,receipt_number,gross,receipt->'header'->>'org',r.pdf,r.sha256 FROM online_order o JOIN order_receipt r ON r.org_id=o.org_id AND r.order_id=o.id
             WHERE o.org_id={job.OrgId} AND o.id={job.OrderId} AND email IS NOT NULL AND paid_at IS NOT NULL AND email_sent_at IS NULL
+              AND o.channel='online' AND o.status IN ('paid','accepted','picking','ready','out_for_delivery','completed')
             """,
             r => new
             {
@@ -50,7 +53,7 @@ internal sealed class OrderMailHandler(
             job.OrderId,
             order.Email,
             $"Your order {order.Number} from {order.Shop}",
-            $"Payment received for {order.Number}. Total {Money.Format(order.Gross)}. Keep your order page for collection and your receipt.",
+            $"Payment received for {order.Number}. Total {Money.Format(order.Gross)}. Your receipt is attached. Check your order page for updates.",
             ct,
             order.Pdf
         );

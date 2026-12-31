@@ -14,6 +14,14 @@ const networks = [
   { value: 'at', label: 'AT' },
 ]
 
+/** What the buyer is told about a refund. "Sent" is only ever said once the provider has confirmed it. */
+const REFUNDS: Record<string, string> = {
+  processed: 'Refund sent.',
+  pending: 'A refund is due. We’ll update this page when it’s confirmed.',
+  requested: 'A refund is due. We’ve requested it and are waiting for your payment provider to confirm.',
+  failed: 'A refund is due. The transfer failed. Contact the shop for help.',
+}
+
 export function Payment({
   shop,
   id,
@@ -39,11 +47,10 @@ export function Payment({
       <>
         {payment?.refund && (
           <p role="status">
-            {payment.refund === 'processed'
-              ? 'Refund sent.'
-              : order.status === 'paid'
+            {REFUNDS[payment.refund] ??
+              (order.status === 'paid'
                 ? 'An extra payment arrived. A refund is due.'
-                : 'A refund is due for this order.'}
+                : 'A refund is due for this order.')}
           </p>
         )}
         {order.receiptNumber && (

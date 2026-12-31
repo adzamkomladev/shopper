@@ -184,7 +184,8 @@ public sealed class OrderCheckout(CommandRunner commands, Paystack provider, Pub
             $"""
             SELECT p.id,p.method,p.status,CASE WHEN p.status='pending' THEN p.checkout_url END,
               (SELECT r.status FROM order_refund r JOIN order_payment a ON a.org_id=r.org_id AND a.id=r.order_payment_id
-               WHERE a.org_id=p.org_id AND a.order_id=p.order_id ORDER BY r.created_at DESC LIMIT 1)
+               WHERE a.org_id=p.org_id AND a.order_id=p.order_id
+               ORDER BY r.status='processed',r.reason IN ('declined','cancelled','short_pick') DESC,r.created_at DESC LIMIT 1)
             FROM order_payment p WHERE p.org_id={org} AND p.order_id={order} ORDER BY p.created_at DESC,p.id DESC LIMIT 1
             """,
             r => new OrderCheckoutView(r.GetGuid(0), r.GetString(1), r.GetString(2), r.Text(3), r.Text(4)),

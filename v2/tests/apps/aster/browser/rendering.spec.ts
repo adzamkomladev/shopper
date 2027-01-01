@@ -2,10 +2,12 @@ import { expect, test } from '@playwright/test'
 
 test.use({ baseURL: process.env.SHOPPER_WEB_URL || 'http://127.0.0.1:5180' })
 
-test('the landing page links shoppers to an open shop before JavaScript loads', async ({ browser, baseURL }) => {
+test('the landing page links shoppers to a warmed shop without JavaScript', async ({ browser, baseURL, request }) => {
   const page = await browser.newPage({ baseURL, javaScriptEnabled: false })
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Shop online with Shopper' })).toBeVisible()
+  // A previous anonymous visit triggers render-behind for the shop.
+  await expect.poll(async () => (await request.get('/shop/makola')).text()).toContain('All products</h1>')
   await page.getByRole('link', { name: 'Makola Fresh Market' }).click()
   await expect(page).toHaveURL(/\/shop\/makola$/)
   await expect(page.getByRole('heading', { name: 'All products' })).toBeVisible()

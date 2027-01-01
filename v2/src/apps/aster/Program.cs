@@ -11,6 +11,8 @@ builder
     .WithMemoryCache(_ => new MemoryCache(new MemoryCacheOptions { SizeLimit = 64 * 1024 * 1024 }))
     .WithOptions(options => options.TagsDefaultEntryOptions.Size = 1);
 builder.Services.AddSingleton<IInertiaCacheStore, RenderStore>();
+builder.Services.AddSingleton<ShopTraffic>();
+builder.Services.AddHostedService<ShopWarmer>();
 builder.AddPages(o =>
 {
     o.Ssr.UseQuickJs(options => options.Workers = 1);
@@ -18,27 +20,15 @@ builder.AddPages(o =>
     cache.PrewarmConcurrency = 1;
     cache.AutoPrewarm = true;
     cache.PrewarmPaths.Add("/");
-    var paths = builder.Configuration["SHOPPER_SSR_PREWARM"] ?? "";
-    foreach (var path in paths.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
-    {
-        if (path == "/")
-            continue;
-        var parts = path.Split('/');
-        if (
-            parts is not ["", "shop", var slug, ..]
-            || slug.Length == 0
-            || !slug.All(c => char.IsAsciiLetterOrDigit(c) || c == '-')
-            || !(parts.Length == 3 || parts is [_, _, _, "products", var id] && Guid.TryParseExact(id, "D", out _))
-        )
-            throw new InvalidOperationException($"Expected a shop or product path in SHOPPER_SSR_PREWARM: {path}");
-        cache.PrewarmPaths.Add(path);
-    }
     o.TypeScript.AddGeneratedPages();
 });
 var app = await ShopperHost.StartAsync(builder, HostRole.Storefront);
-app.MapGet("/health/ssr", (IInertiaSsrPrewarmDiagnostics diagnostics, HttpContext http) =>
+app.MapGet("/health/ssr", (IInertiaSsrPrewarmDiagnostics diagnostics, ShopTraffic traffic, HttpContext http) =>
 {
     http.Response.Headers.CacheControl = "no-store";
+    http.Response.Headers["X-Shopper-Popular-Shops"] = traffic.PopularCount.ToString(
+        System.Globalization.CultureInfo.InvariantCulture
+    );
     var targets = diagnostics.GetStatus();
     return targets.Count > 0 && targets.All(target => target.Confirmed)
         ? Results.Ok()

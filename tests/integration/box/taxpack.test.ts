@@ -2,7 +2,7 @@
 // dates, but a tax rule pack is always applied: a rate change never waits on a renewal. A pack is applied at once
 // (audited, and on to the tills through the same publish as an edited rule), and applying it again changes nothing. A pack that would rewrite a day already in
 // force, or whose rules are not what Shopper signed, changes nothing.
-import { afterAll, beforeAll, expect, test, vi } from "vite-plus/test";
+import { afterAll, afterEach, beforeAll, expect, test, vi } from "vite-plus/test";
 import { execFileSync } from "node:child_process";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -32,6 +32,7 @@ beforeAll(async () => {
   await provisionOrg(drizzle(pool, { schema }), shop, { name: "Lapsed", slug: "lapsed" });
   shopper = await generateKey();
 }, 120_000);
+afterEach(() => vi.useRealTimers());
 afterAll(async () => {
   await pool?.end();
   await fixture?.close();
@@ -56,6 +57,9 @@ const applied = () =>
     .where(and(eq(schema.auditLog.orgId, org), eq(schema.auditLog.command, "tax.pack.apply")));
 
 test("updates ended: an update is refused with both dates, a tax rule pack is applied once", async () => {
+  // The November update has shipped and the January tax rule is still in the future.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-01T12:00:00Z"));
   const tree = await boxTree();
   const backup = vi.fn(async () => {});
   const updates = boxUpdates({

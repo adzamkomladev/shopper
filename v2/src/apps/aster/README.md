@@ -8,7 +8,11 @@ Run `bun install --frozen-lockfile && bun run build` before building or publishi
 
 ## Rendering
 
-Inertia.Net runs one embedded QuickJS worker. Aster prewarms `/` at startup and renews configured pages automatically. Set `SHOPPER_SSR_PREWARM` to comma-separated paths such as `/shop/makola,/shop/kaneshie`. Product paths of the form `/shop/{slug}/products/{uuid}` also work. Use paths without a query string. Check `/health/ssr` for prewarm readiness before routing traffic.
+Inertia.Net runs one embedded QuickJS worker. At startup Aster prewarms `/` and renews it automatically. Check `/health/ssr` before routing traffic. Readiness depends only on the marketplace.
+
+Every minute each Aster instance ranks shops by anonymous visits to cacheable shop and product pages over the last 15 one-minute intervals. Inertia navigation counts too. The instance keeps aggregate counts by canonical shop slug in memory and starts fresh on restart. Warmup requests never count as visits.
+
+Aster warms the 50 busiest shop homepages in the background, one at a time, and revisits them every minute while they stay popular. Fresh HTML is reused. The `X-Shopper-Popular-Shops` header on `/health/ssr` reports how many shops the last completed pass selected, including any whose render failed. Other shop and product pages warm on demand through render-behind.
 
 The marketplace, shop home and product pages use a per-process FusionCache with a 64 MiB render budget for anonymous requests without a basket or shopper session cookie. Query strings, category pages and private pages bypass this cache. Aster still loads current data on each visit. For identical page JSON, HTML stays fresh for five minutes and can be served for five more minutes while QuickJS refreshes it.
 

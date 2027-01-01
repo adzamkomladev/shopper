@@ -45,6 +45,15 @@ internal sealed record ShopVisit(Guid OrgId, ShopHead Shop, ShopBasket Basket, S
         )
             return result;
 
+        var shop = page.Props switch
+        {
+            ShopPage catalogue => catalogue.Shop,
+            ShopProductPage product => product.Shop,
+            _ => null,
+        };
+        if (shop is not null && !http.Request.Headers.ContainsKey("X-Inertia-Prewarm"))
+            http.RequestServices.GetRequiredService<ShopTraffic>().Visit(shop.Slug);
+
         return page.WithSsrCache(TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(5), renderBehind: true);
     }
 

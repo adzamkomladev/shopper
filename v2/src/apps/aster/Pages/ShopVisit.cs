@@ -54,7 +54,7 @@ internal sealed record ShopVisit(Guid OrgId, ShopHead Shop, ShopBasket Basket, S
         if (shop is not null && !http.Request.Headers.ContainsKey("X-Inertia-Prewarm"))
             http.RequestServices.GetRequiredService<ShopTraffic>().Visit(shop.Slug);
 
-        return page.WithSsrCache(TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(5), renderBehind: true);
+        return page.WithSsrCache(duration: TimeSpan.FromHours(1), staleFor: TimeSpan.FromMinutes(10), renderBehind: true);
     }
 
     public ShopSession SignedIn => Member ?? throw Missing();

@@ -1,7 +1,7 @@
 // Tiers: a name, the spend over the trailing 365 days that earns it (money) and an earn rate in bps. The tier is worked
 // out at earn time from the customer's spend before the sale and is never stored; each earn entry keeps the rate it used.
 // CRUD is /loyalty/tiers (GET needs customer.read, the rest customer.manage); archiving takes a tier out of play.
-import { afterAll, beforeAll, expect, test } from "vite-plus/test";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vite-plus/test";
 import { v7 } from "uuid";
 import { goldenWorld } from "../../../support/sales/golden/setup";
 import { portalMember, portalOwner, type Portal } from "../../../support/api/portal";
@@ -23,6 +23,13 @@ beforeAll(async () => {
   expect((await admin.setSettings(ON)).status).toBe(200);
 });
 afterAll(async () => world?.local.close());
+
+// History evaluates the trailing year at read time. The fixture sales occurred on 1 January 2026.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-10-15T12:00:00Z"));
+});
+afterEach(() => vi.useRealTimers());
 
 test("a tier is created, listed, edited and archived, with validation, audit and roles", async () => {
   const made = await admin.createTier({ name: "Silver", minSpend: 2_400_000, earnBps: 150 });

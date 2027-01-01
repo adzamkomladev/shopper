@@ -14,7 +14,7 @@ Every minute each Aster instance ranks shops by anonymous visits to cacheable sh
 
 Aster warms the 50 busiest shop homepages in the background, one at a time, and revisits them every minute while they stay popular. Fresh HTML is reused. The `X-Shopper-Popular-Shops` header on `/health/ssr` reports how many shops the last completed pass selected, including any whose render failed. Other shop and product pages warm on demand through render-behind.
 
-The marketplace, shop home and product pages use a per-process FusionCache with a 64 MiB render budget for anonymous requests without a basket or shopper session cookie. Query strings, category pages and private pages bypass this cache. Aster still loads current data on each visit. For identical page JSON, HTML stays fresh for five minutes and can be served for five more minutes while QuickJS refreshes it.
+The marketplace, shop home and product pages use a per-process FusionCache with a 64 MiB render budget for anonymous requests without a basket or shopper session cookie. Query strings, category pages and private pages bypass this cache. Aster still loads current data on each visit. For identical page JSON, HTML stays fresh for one hour. For the next ten minutes, Aster can serve the stale HTML while QuickJS refreshes it in the background.
 
 On a miss, including after a price or stock change, render-behind sends the SPA shell with current data immediately and prepares HTML in the background. Visitors with JavaScript disabled need a warm entry on these pages. During development, `bun run dev` provides live rendering through Vite. Stop Vite and run `bun run build` to test the embedded renderer locally.
 

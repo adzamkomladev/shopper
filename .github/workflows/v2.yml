@@ -82,9 +82,9 @@ jobs:
           $till = Start-Process out/till/shopper-till.exe -PassThru
           try {
             $deadline = [DateTime]::UtcNow.AddSeconds(30)
-            while ($till.MainWindowTitle -ne 'Shopper') {
+            while ($till.MainWindowTitle -notlike '*Set up this till*') {
               if ($till.HasExited) { throw "Till exited with code $($till.ExitCode)" }
-              if ([DateTime]::UtcNow -gt $deadline) { throw 'Till window did not appear' }
+              if ([DateTime]::UtcNow -gt $deadline) { throw "Expected till setup, saw '$($till.MainWindowTitle)'" }
               Start-Sleep -Milliseconds 250
               $till.Refresh()
             }

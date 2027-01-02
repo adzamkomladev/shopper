@@ -69,6 +69,17 @@ public sealed partial class CounterPage(Till till, Cashier cashier, Action<strin
                     ScanBox();
                     Buyer();
                     Basket();
+                    if (_basket.Payments.Count > 0 || _free.Count > 0)
+                        using (
+                            Column(id: "payments", role: Role.Group, label: "Payments")
+                                .MaxHeight(200)
+                                .ScrollY()
+                                .PadX(20)
+                                .PadY(8)
+                                .Gap(8)
+                                .Fill(Colors.Surface)
+                        )
+                            Taken();
                     Hints();
                 }
             }

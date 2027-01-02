@@ -51,13 +51,13 @@ export function Shell({ children, aside, at, ref }: ShellProps) {
     <div ref={ref} className="flex h-dvh flex-col">
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4 lg:px-6">
         <img src="/icon.svg" alt="Shopper" className="size-7" />
-        <nav aria-label="Main" className="hidden h-full min-w-0 gap-1 overflow-x-auto lg:flex">
+        <nav aria-label="Main" className="hidden h-full shrink-0 lg:flex xl:gap-1">
           {links.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               aria-current={current(link.href) ? 'page' : undefined}
-              className="flex items-center whitespace-nowrap border-b-2 border-transparent px-2 pt-0.5 font-medium text-quiet -outline-offset-2 hover:text-ink aria-[current=page]:border-brand aria-[current=page]:text-ink xl:px-3"
+              className="flex items-center whitespace-nowrap border-b-2 border-transparent px-2 pt-0.5 font-medium text-quiet -outline-offset-2 hover:text-ink aria-[current=page]:border-brand aria-[current=page]:text-ink 2xl:px-3"
             >
               {link.label}
             </Link>

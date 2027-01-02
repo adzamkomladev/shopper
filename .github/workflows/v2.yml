@@ -34,6 +34,14 @@ jobs:
       # CushtyUI draws the till's window with OpenGL ES, in software here.
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libegl1 libgles2 libgl1-mesa-dri
       - run: dotnet run -c Release --project tests
+      - name: Rehearse a fresh hosted installation
+        run: |
+          for app in aster iris dahlia poppy lotus violet; do
+            dotnet publish "src/apps/$app" -c Release --no-build -o "$SHOPPER_HOSTED_PUBLISH/$app"
+          done
+          dotnet run -c Release --no-build --project tests -- -class '*PublishedServicesTests' -failSkips
+        env:
+          SHOPPER_HOSTED_PUBLISH: ${{ runner.temp }}/hosted
 
   # T01, T05 and T21. Only the separate test publish accepts --headless scripts.
   published:
@@ -55,7 +63,8 @@ jobs:
       - run: docker compose -f compose.test.yaml up -d --wait
       - run: |
           dotnet build tests -c Release
-          for suite in PublishedTillTests OneProcessTests DoorTests; do
+          tests/deploy/package.sh out/box
+          for suite in PublishedTillTests DoorTests; do
             dotnet run -c Release --no-build --project tests -- -class "*$suite"
           done
         env:

@@ -6,7 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="AWSSDK.S3" Version="4.1.100.2" />
-    <PackageVersion Include="CushtyUI" Version="0.2.1" />
+    <PackageVersion Include="CushtyUI" Version="0.3.0" />
     <PackageVersion Include="Inertia.Net" Version="$(InertiaNetVersion)" />
     <PackageVersion Include="Inertia.Net.Ssr.QuickJs" Version="$(InertiaNetVersion)" />
     <PackageVersion Include="Inertia.Net.Live.SignalR" Version="$(InertiaNetVersion)" />

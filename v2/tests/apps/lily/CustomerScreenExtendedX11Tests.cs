@@ -18,7 +18,7 @@ public sealed class CustomerScreenExtendedX11Tests
         Assert.SkipUnless(OperatingSystem.IsLinux() && File.Exists("/usr/bin/Xvfb"), "Needs Linux and Xvfb.");
         Assert.SkipUnless(NativeLibrary.TryLoad("libXrandr.so.2", out var randr), "Needs the XRandR library.");
         NativeLibrary.Free(randr);
-        var executable = CheckoutPaths.Lily;
+        var executable = Environment.GetEnvironmentVariable("SHOPPER_TILL") ?? CheckoutPaths.Lily;
         Assert.SkipUnless(File.Exists(executable), "Needs the built native till host.");
         await using var database = await Database.EmptyAsync();
         var (shop, _) = await DemoRegister.CreateAsync(database);

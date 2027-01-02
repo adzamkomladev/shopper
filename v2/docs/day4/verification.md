@@ -91,10 +91,12 @@ SHOPPER_DISPOSABLE_MANAGEMENT_FIXTURE=1 SHOPPER_BRANCH_MANAGER_FIXTURE=1 \
 
 Use the NativeAOT build prerequisites and an earlier Linux box with its matching web assets. Set
 `SHOPPER_PREVIOUS_BOX` to that executable's absolute path. Keep the current box unpinned.
+The test till needs `CushtyDevTools=true` to run `--headless` scripts. Keep that build in the
+temporary directory and omit the flag when publishing for shops.
 
 ```bash
 dotnet publish src/apps/rose -c Release -r linux-x64 -o "$lab/box"
-dotnet publish src/apps/lily -c Release -r linux-x64 -o "$lab/till"
+dotnet publish src/apps/lily -c Release -r linux-x64 -p:CushtyDevTools=true --artifacts-path "$lab/testbuild" -o "$lab/till"
 SHOPPER_BOX="$lab/box/shopper" SHOPPER_TILL="$lab/till/shopper-till" \
   SHOPPER_PREVIOUS_BOX="${SHOPPER_PREVIOUS_BOX:?previous Linux box required}" \
   dotnet "$tests" -parallelMode none -failSkips -class '*PublishedTillTests' -class '*ShopRestartTests'

@@ -168,7 +168,7 @@ assets first. The following variables enable the additional integration cases.
 | Variable | Test input |
 | --- | --- |
 | `SHOPPER_TEST_POSTGRES` | PostgreSQL connection string without a database name. The fixture creates private databases. |
-| `SHOPPER_BOX`, `SHOPPER_TILL` | Absolute paths to the published binaries. |
+| `SHOPPER_BOX`, `SHOPPER_TILL` | Absolute paths to the published binaries. For headless tests, use the [scripted till build](day4/verification.md) with `CushtyDevTools=true`. |
 | `SHOPPER_PREVIOUS_BOX` | Absolute path to a compatible earlier box for the update and rollback test. |
 | `SHOPPER_PLAYWRIGHT` | Absolute path to Playwright with Chromium installed. Hosted browser tests start their own service and fake providers. |
 | `SHOPPER_SHOTS`, `SHOPPER_LOAD_REPORT` | Output directory for browser captures and file for checkout latency, memory and database samples. |

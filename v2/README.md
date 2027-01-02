@@ -11,7 +11,8 @@ For online shops, [the hosted services](deploy/hosted/README.md) share a Postgre
 The rules for working here are in [AGENTS.md](AGENTS.md). See [Day 1 evidence](docs/day1.md) and
 [Day 2 progress and stock-count limitations](docs/day2.md). The [Day 3 guide](docs/day3.md) covers the checkout,
 receipts, public site, operator console and Linux package. See [Day 4 management and handover](docs/day4.md)
-for staff tasks, stock recovery, billing and shop moves.
+for staff tasks, stock recovery, billing and shop moves. The [Day 5 rehearsal](docs/day5.md) covers
+published services, the offline installer and open release checks.
 
 For a new standalone shop, follow [first owner setup](docs/day4/local.md) before enrolling registers.
 

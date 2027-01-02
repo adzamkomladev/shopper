@@ -10,6 +10,7 @@ Environment=ASPNETCORE_URLS=http://127.0.0.1:8080
 Environment=ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
 Environment=PGGSSENCMODE=disable
 Environment=SHOPPER_KEYS=/var/lib/shopper/keys
+Environment=SHOPPER_LICENCE_DIR=/var/lib/shopper/licence
 EnvironmentFile=/etc/shopper/box.env
 ExecStart=/opt/shopper/current/shopper
 Restart=on-failure

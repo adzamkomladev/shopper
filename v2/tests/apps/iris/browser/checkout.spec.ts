@@ -1,6 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
 
-// Run against a local, disposable box seeded with the demo shop.
 test.use({ baseURL: 'http://127.0.0.1:5180' })
 
 test.beforeEach(async ({ page }) => {
@@ -27,6 +26,10 @@ async function scan(page: Page) {
 
 test('customer lookup works before scanning and recall closes the new customer form', async ({ page }) => {
   await register(page)
+  for (const width of [1024, 1366]) {
+    await page.setViewportSize({ width, height: 700 })
+    await expect(page.getByRole('link', { name: 'Tills', exact: true })).toBeInViewport({ ratio: 1 })
+  }
   await page.keyboard.press('Alt+u')
   const search = page.getByRole('textbox', { name: 'Customer’s phone or name' })
   await expect(search).toBeFocused()

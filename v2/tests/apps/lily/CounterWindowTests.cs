@@ -68,6 +68,20 @@ public sealed class CounterWindowTests
         window.Type("1");
         window.Key(Keys.Enter);
         See(window, "Charge 68.90");
+        window.Key(Keys.F5);
+        window.Settle();
+        window.Type("20");
+        window.Key(Keys.F5);
+        See(window, "Take off Cash 20.00");
+        window.Settle();
+        // Click the visible position without letting the driver scroll the payment into view.
+        var remove = window.Find("Take off Cash 20.00", Role.Button).Bounds;
+        Assert.True(remove.Height >= 44);
+        var keypad = window.Find("Keypad", Role.Group).Bounds;
+        Assert.True(remove.Right <= keypad.X || remove.Bottom <= keypad.Y, $"{remove} overlaps {keypad}");
+        window.Click(remove.X + remove.Width / 2, remove.Y + remove.Height / 2);
+        See(window, "Charge 68.90");
+        Assert.Empty(window.FindAll("Take off Cash 20.00"));
         window.Key(Keys.F6);
         window.Settle();
         window.Type("Red cap");

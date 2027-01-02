@@ -36,7 +36,7 @@ export default function Shifts({ register, ...page }: ShiftsPage) {
       aside={
         <Link
           href={routes.checkout.url()}
-          className="hidden min-h-11 items-center gap-2 rounded-lg px-2 text-sm text-quiet hover:bg-sunk hover:text-ink lg:flex"
+          className="hidden min-h-11 items-center gap-2 rounded-lg px-2 text-sm text-quiet hover:bg-sunk hover:text-ink xl:flex"
         >
           Checkout <Key>Alt+S</Key>
         </Link>

@@ -60,7 +60,6 @@ public sealed partial class CounterPage
                 );
             if (!Settled && Lines.Count > 0)
                 Choosing();
-            Taken();
             if (Settled && _basket.Waiting)
                 Waiting();
         }

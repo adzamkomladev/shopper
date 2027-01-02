@@ -4,8 +4,8 @@ using Shopper.Tests.Support;
 namespace Shopper.Tests.Tills;
 
 /// <summary>
-/// T01 and T05 on the file a shop installs: SHOPPER_TILL names the published till. It gets an empty environment, so it
-/// cannot lean on a .NET install or anything else this machine happens to have.
+/// T01 and T05 use a NativeAOT till published with CushtyDevTools=true for headless scripts.
+/// SHOPPER_TILL names the executable. It runs with a clean environment.
 /// </summary>
 public sealed partial class PublishedTillTests
 {

@@ -35,7 +35,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libegl1 libgles2 libgl1-mesa-dri
       - run: dotnet run -c Release --project tests
 
-  # The files a shop installs, tested as they are: T01, T05 and T21.
+  # T01, T05 and T21. Only the separate test publish accepts --headless scripts.
   published:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -48,9 +48,10 @@ jobs:
         working-directory: v2/src/apps/iris
       - run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang zlib1g-dev libegl1 libgles2 libgl1-mesa-dri
+          sudo apt-get install -y --no-install-recommends clang zlib1g-dev xvfb libxrandr2 libegl1 libgles2 libgl1-mesa-dri
       - run: dotnet publish src/apps/rose -c Release -r linux-x64 -o out/box
       - run: dotnet publish src/apps/lily -c Release -r linux-x64 -o out/till
+      - run: dotnet publish src/apps/lily -c Release -r linux-x64 -p:CushtyDevTools=true --artifacts-path out/testbuild -o out/scripted
       - run: docker compose -f compose.test.yaml up -d --wait
       - run: |
           dotnet build tests -c Release
@@ -59,6 +60,10 @@ jobs:
           done
         env:
           SHOPPER_BOX: ${{ github.workspace }}/v2/out/box/shopper
+          SHOPPER_TILL: ${{ github.workspace }}/v2/out/scripted/shopper-till
+      - name: Check both display configurations on the Linux download
+        run: dotnet run -c Release --no-build --project tests -- -class '*CustomerScreenExtendedX11Tests' -failSkips
+        env:
           SHOPPER_TILL: ${{ github.workspace }}/v2/out/till/shopper-till
       - run: rm -f out/*/*.dbg out/*/*.pdb
       - uses: actions/upload-artifact@v4
@@ -72,10 +77,27 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with: { global-json-file: v2/global.json }
       - run: dotnet publish src/apps/lily -c Release -r win-x64 -o out/till
-      # The published file, started with an empty profile: it draws its first screen, and CushtyUI finds nothing wrong on it.
+      - name: Open the Windows download with a fresh profile
+        run: |
+          $till = Start-Process out/till/shopper-till.exe -PassThru
+          try {
+            $deadline = [DateTime]::UtcNow.AddSeconds(30)
+            while ($till.MainWindowTitle -ne 'Shopper') {
+              if ($till.HasExited) { throw "Till exited with code $($till.ExitCode)" }
+              if ([DateTime]::UtcNow -gt $deadline) { throw 'Till window did not appear' }
+              Start-Sleep -Milliseconds 250
+              $till.Refresh()
+            }
+          } finally {
+            if (!$till.HasExited) { $till.Kill() }
+          }
+        env:
+          SHOPPER_TILL_HOME: ${{ runner.temp }}\production
+      # Keep the headless driver out of the Windows download too.
+      - run: dotnet publish src/apps/lily -c Release -r win-x64 -p:CushtyDevTools=true --artifacts-path out/testbuild -o out/scripted
       - run: |
           Set-Content first.txt 'wait "Set up this till" button 20', 'check', 'shot out/first.png'
-          $till = Start-Process out/till/shopper-till.exe -ArgumentList '--headless', 'first.txt' -Wait -PassThru -NoNewWindow
+          $till = Start-Process out/scripted/shopper-till.exe -ArgumentList '--headless', 'first.txt' -Wait -PassThru -NoNewWindow
           if ($till.ExitCode -ne 0) { exit $till.ExitCode }
         env:
           SHOPPER_TILL_HOME: ${{ runner.temp }}\till
